@@ -1,0 +1,165 @@
+#!/usr/bin/env bash
+#
+# Builds the macOS distribution of the OXO FACTORY — the PAID factory content,
+# sold apart from the free plug-in: ONE .pkg wrapped in a .dmg. Run from
+# anywhere:
+#
+#   tools/prepare_mac_factory_installer [--skip-notarize]
+#
+# TWO FACTORIES, TWO INSTALLERS, side by side in /Library/Application Support/
+# Oxo Music/Oxo Drums (AGENTS.md "FACTORY LIBRARY"):
+#   Factory/      the FREE starter: tools/prepare_mac_installer (the plug-in)
+#   Oxo Factory/  the PAID content: THIS script
+# Each pkg mirrors ITS folder only (scripts_oxo_factory/preinstall wipes `Oxo
+# Factory`, never `Factory`), so an engine update never re-downloads the
+# content and this one never touches what the plug-in installed. The plug-in
+# shows ONE of them: the Oxo Factory when installed, else the free one — so
+# the Oxo Factory must hold every free file at the same path with the same
+# bytes (checked below, `convert_to_factory.py --check --free`).
+#
+# Source: `Shared/Resources/Oxo Factory` (git-ignored: never in the public
+# repo), or OXO_FACTORY_SRC. Version: tools/oxo_factory_version.txt (its own
+# line, not the plug-in's), override with OXO_FACTORY_VERSION; the pkg
+# version adds a timestamp build so a reinstall of the same version updates.
+#
+# SIGNING / NOTARIZATION: same env as tools/prepare_mac_installer
+# (OXO_SIGN_ID_APP signs the dmg, OXO_SIGN_ID_INSTALLER the pkg,
+# OXO_NOTARY_PROFILE notarizes both); --skip-notarize while iterating.
+#
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
+RES_DIR="$SCRIPT_DIR/mac_installer"
+FACTORY_SRC="${OXO_FACTORY_SRC:-$REPO_DIR/Shared/Resources/Oxo Factory}"
+FREE_SRC="$REPO_DIR/Shared/Resources/Factory"
+FACTORY_SECTIONS=(Samples Tracks Kits Pads)
+FACTORY_INSTALL="Library/Application Support/Oxo Music/Oxo Drums/Oxo Factory"
+
+DIST_DIR="$REPO_DIR/dist/mac_oxo_factory"
+STAGE_DIR="$DIST_DIR/stage"
+PKG_DIR="$DIST_DIR/pkgs"
+DMG_ROOT="$DIST_DIR/dmgroot"
+
+NOTARIZE=1
+for arg in "$@"; do
+    case "$arg" in
+        --skip-notarize) NOTARIZE=0 ;;
+        *) echo "Unknown option: $arg" >&2; exit 2 ;;
+    esac
+done
+
+SIGN_ID_APP="${OXO_SIGN_ID_APP:-}"
+SIGN_ID_INSTALLER="${OXO_SIGN_ID_INSTALLER:-}"
+NOTARY_PROFILE="${OXO_NOTARY_PROFILE:-}"
+
+VERSION="${OXO_FACTORY_VERSION:-$(tr -d '[:space:]' < "$SCRIPT_DIR/oxo_factory_version.txt")}"
+if [[ ! "$VERSION" =~ ^[0-9]+(\.[0-9]+)*$ ]]; then
+    echo "ERROR: not a dotted numeric version: '$VERSION' (tools/oxo_factory_version.txt)" >&2
+    exit 1
+fi
+PKG_VERSION="$VERSION.$(date +%Y%m%d%H%M)"
+PRODUCT_PKG="$DIST_DIR/OxoFactory-$VERSION-macOS.pkg"
+DMG_PATH="$DIST_DIR/OxoFactory-$VERSION-macOS.dmg"
+VOL_NAME="Oxo Factory $VERSION"
+
+echo "==> Oxo Factory $VERSION macOS installer ($FACTORY_SRC)"
+if [[ -z "$SIGN_ID_APP" || -z "$SIGN_ID_INSTALLER" ]]; then
+    echo "!!! UNSIGNED BUILD: OXO_SIGN_ID_APP / OXO_SIGN_ID_INSTALLER not set."
+    echo "!!! Gatekeeper will refuse this pkg on other Macs - local testing only."
+    if [[ $NOTARIZE -eq 1 ]]; then
+        echo "ERROR: notarization needs both signing identities. Pass --skip-notarize" >&2
+        echo "       for a local unsigned installer test." >&2
+        exit 1
+    fi
+elif [[ $NOTARIZE -eq 1 && -z "$NOTARY_PROFILE" ]]; then
+    echo "ERROR: notarization needs OXO_NOTARY_PROFILE (see xcrun notarytool" >&2
+    echo "       store-credentials), or pass --skip-notarize." >&2
+    exit 1
+fi
+[[ $NOTARIZE -eq 0 ]] && echo "==> Not notarizing (--skip-notarize): this dmg is REFUSED once downloaded"
+
+# ------------------------------------------------------------- 1. check
+for section in "${FACTORY_SECTIONS[@]}"; do
+    if [[ ! -d "$FACTORY_SRC/$section" ]]; then
+        echo "ERROR: Oxo Factory incomplete - missing $FACTORY_SRC/$section" >&2
+        exit 1
+    fi
+done
+# The factory check, + the free starter inside it (same paths, same bytes).
+python3 "$REPO_DIR/tools/packs/convert_to_factory.py" --check --out "$FACTORY_SRC" --free "$FREE_SRC" \
+    || { echo "ERROR: the Oxo Factory failed its check (above)" >&2; exit 1; }
+
+# ------------------------------------------------------------- 2. stage
+echo "==> Staging"
+rm -rf "$DIST_DIR"
+FACTORY_STAGE="$STAGE_DIR/$FACTORY_INSTALL"
+mkdir -p "$FACTORY_STAGE" "$PKG_DIR" "$DMG_ROOT"
+# -L: a file reached through a symlink ships as the real file.
+rsync -aL --exclude '.DS_Store' --exclude '.gitkeep' "$FACTORY_SRC/" "$FACTORY_STAGE/"
+for section in "${FACTORY_SECTIONS[@]}"; do mkdir -p "$FACTORY_STAGE/$section"; done
+if find "$STAGE_DIR" -type l | grep -q .; then
+    echo "ERROR: symlinks left in the staged tree:" >&2
+    find "$STAGE_DIR" -type l >&2
+    exit 1
+fi
+xattr -cr "$STAGE_DIR"
+# WORLD-READABLE (prepare_mac_installer's rule: root-owned 600 files = every
+# load fails in the host).
+chmod -R a+rX,go-w "$STAGE_DIR"
+if find "$STAGE_DIR" -type f ! -perm -004 -o -type d ! -perm -005 | grep -q .; then
+    echo "ERROR: staged files not readable by everyone:" >&2
+    find "$STAGE_DIR" -type f ! -perm -004 -o -type d ! -perm -005 >&2
+    exit 1
+fi
+
+# ---------------------------------------------------------------- 3. pkg
+echo "==> Building packages"
+chmod +x "$RES_DIR/scripts_oxo_factory/preinstall"
+# --scripts: preinstall wipes `Oxo Factory` (mirror, not merge).
+pkgbuild --quiet --root "$STAGE_DIR" \
+    --identifier com.oxo.music.oxodrums.oxofactory.pkg \
+    --version "$PKG_VERSION" --ownership recommended \
+    --scripts "$RES_DIR/scripts_oxo_factory" \
+    --install-location / "$PKG_DIR/oxo_factory.pkg"
+sed -e "s/__VERSION__/$VERSION/g" -e "s/__PKG_VERSION__/$PKG_VERSION/g" \
+    "$RES_DIR/distribution_oxo_factory.xml" > "$DIST_DIR/distribution.xml"
+PRODUCTBUILD_SIGN=()
+[[ -n "$SIGN_ID_INSTALLER" ]] && PRODUCTBUILD_SIGN=(--sign "$SIGN_ID_INSTALLER")
+productbuild --distribution "$DIST_DIR/distribution.xml" \
+    --package-path "$PKG_DIR" --resources "$RES_DIR/resources_oxo_factory" \
+    "${PRODUCTBUILD_SIGN[@]+"${PRODUCTBUILD_SIGN[@]}"}" "$PRODUCT_PKG"
+
+# ------------------------------------------------------------ 4. notarize
+notarize() { # <path>
+    echo "==> Notarizing $(basename "$1") (this waits on Apple)"
+    if ! xcrun notarytool submit "$1" --keychain-profile "$NOTARY_PROFILE" --wait; then
+        echo "ERROR: notarization failed. Get the details with:" >&2
+        echo "  xcrun notarytool history --keychain-profile \"$NOTARY_PROFILE\"" >&2
+        echo "  xcrun notarytool log <submission-id> --keychain-profile \"$NOTARY_PROFILE\"" >&2
+        exit 1
+    fi
+    xcrun stapler staple "$1"
+}
+[[ $NOTARIZE -eq 1 ]] && notarize "$PRODUCT_PKG"
+
+# ----------------------------------------------------------------- 5. dmg
+echo "==> Building dmg"
+cp -R "$PRODUCT_PKG" "$DMG_ROOT/"
+rm -f "$DMG_PATH"
+hdiutil create -quiet -volname "$VOL_NAME" -srcfolder "$DMG_ROOT" \
+    -fs HFS+ -format UDZO -ov "$DMG_PATH"
+if [[ -n "$SIGN_ID_APP" ]]; then
+    codesign --force --timestamp --sign "$SIGN_ID_APP" "$DMG_PATH"
+fi
+[[ $NOTARIZE -eq 1 ]] && notarize "$DMG_PATH"
+
+if [[ $NOTARIZE -eq 1 ]]; then
+    echo "==> Gatekeeper check"
+    spctl --assess -vv --type install "$PRODUCT_PKG"
+    spctl --assess -vv --type open --context context:primary-signature "$DMG_PATH"
+fi
+
+echo "==> Done"
+echo "pkg: $PRODUCT_PKG"
+echo "dmg: $DMG_PATH"

@@ -1,0 +1,102 @@
+#!/bin/bash
+# Oxo Drums (mac): back to a FIRST-TIME USER, step by step, each confirmed.
+#   1. preferences      `defaults` domain com.oxo.music.oxodrums
+#   2. support folder   ~/Library/Application Support/Oxo Music/Oxo Drums
+#                       (theme, themes, library location...)
+#   3. user library     ~/Music/Oxo Music/Oxo Drums (or the chosen location)
+#   4. factory libraries /Library/Application Support/Oxo Music/Oxo Drums/
+#                       Factory (free) and Oxo Factory (paid), each confirmed
+#                       (sudo; a dev symlink: only the link goes)
+# Quit the DAW first: a running host writes the preferences back on quit.
+
+set -uo pipefail
+
+DOMAIN="com.oxo.music.oxodrums"
+SUPPORT="$HOME/Library/Application Support/Oxo Music/Oxo Drums"
+FACTORY_PARENT="/Library/Application Support/Oxo Music/Oxo Drums"
+DEFAULT_LIBRARY="$HOME/Music/Oxo Music/Oxo Drums"
+
+bold() { printf '\033[1m%s\033[0m\n' "$*"; }
+note() { printf '\033[2m  %s\033[0m\n' "$*"; }
+done_() { printf '\033[32m  ✓ %s\033[0m\n' "$*"; }
+warn() { printf '\033[33m  ! %s\033[0m\n' "$*"; }
+confirm() {
+    local answer
+    read -r -p "  $1 [y/N] " answer
+    [[ "$answer" == [yY] || "$answer" == [yY][eE][sS] ]]
+}
+size_of() { du -sh "$1" 2>/dev/null | cut -f1 | tr -d ' '; }
+
+bold "Oxo Drums: reset to a first-time user"
+
+HOSTS="$(pgrep -fil 'Logic Pro|MainStage|GarageBand|Ableton Live|Bitwig Studio|REAPER|Cubase|Nuendo|Studio One|Reason' \
+    | grep -v -i 'reset_dev' | sed -E 's|^[0-9]+ ||; s|.*/([^/]+\.app)/.*|\1|' | sort -u)"
+if [[ -n "$HOSTS" ]]; then
+    warn "a host is running (it writes the preferences back when it quits):"
+    while IFS= read -r host; do note "$host"; done <<< "$HOSTS"
+    confirm "Continue anyway?" || exit 1
+fi
+
+# The user library's location must be read BEFORE the support folder goes.
+LIBRARY="$DEFAULT_LIBRARY"
+if [[ -s "$SUPPORT/library_location.txt" ]]; then
+    LIBRARY="$(head -n 1 "$SUPPORT/library_location.txt")"
+fi
+
+echo
+bold "1. Preferences ($DOMAIN)"
+if defaults read "$DOMAIN" >/dev/null 2>&1; then
+    confirm "Delete the preferences?" && defaults delete "$DOMAIN" && done_ "deleted"
+else
+    note "none"
+fi
+
+echo
+bold "2. Support folder"
+note "$SUPPORT"
+OTHERS=()
+if [[ -d "$SUPPORT" ]]; then
+    while IFS= read -r -d '' entry; do
+        OTHERS+=("$entry")
+    done < <(find "$SUPPORT" -mindepth 1 -maxdepth 1 -print0)
+fi
+if [[ ! -d "$SUPPORT" ]]; then
+    note "none"
+elif [[ ${#OTHERS[@]} -eq 0 ]]; then
+    note "empty"
+else
+    for entry in "${OTHERS[@]}"; do note "$(basename "$entry")"; done
+    if confirm "Delete these ${#OTHERS[@]} item(s)?" && rm -rf "${OTHERS[@]}"; then
+        done_ "deleted"
+        rmdir "$SUPPORT" 2>/dev/null || true
+    fi
+fi
+
+echo
+bold "3. User library (presets, tracks, kits, pads, recordings, samples, packs)"
+note "$LIBRARY"
+if [[ -e "$LIBRARY" ]]; then
+    warn "YOUR CONTENT: $(size_of "$LIBRARY"), not recoverable"
+    confirm "Delete the whole user library?" && rm -rf "$LIBRARY" && done_ "deleted"
+else
+    note "none"
+fi
+
+echo
+bold "4. Factory libraries"
+for name in "Factory" "Oxo Factory"; do
+    FACTORY="$FACTORY_PARENT/$name"
+    note "$FACTORY"
+    if [[ -L "$FACTORY" ]]; then
+        note "a dev symlink -> $(readlink "$FACTORY") (only the link goes, not the repo files)"
+        confirm "Remove the $name symlink (sudo)?" && sudo rm "$FACTORY" && done_ "removed"
+    elif [[ -e "$FACTORY" ]]; then
+        note "$(size_of "$FACTORY"), reinstalled by its pkg"
+        confirm "Delete the $name library (sudo)?" && sudo rm -rf "$FACTORY" && done_ "deleted"
+    else
+        note "none"
+    fi
+done
+
+echo
+bold "Done."

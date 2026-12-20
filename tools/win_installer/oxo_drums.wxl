@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Dialog texts for oxo_drums.wxs (overrides of WixUI's English strings).
+  The text boxes are small (Welcome ~4 lines, Finish ~3): keep them short.
+-->
+<WixLocalization Culture="en-US" xmlns="http://wixtoolset.org/schemas/v4/wxl">
+  <String Id="WelcomeDlgDescription" Value="This installs the [ProductName] VST3 plug-in (64-bit) into Common Files\VST3\OxoDrums.vst3 and its starter Factory into C:\ProgramData. Please CLOSE YOUR DAW before continuing: Windows cannot replace a plug-in that a running host has loaded." />
+  <String Id="ExitDialogDescription" Value="Start your DAW. If it does not find [ProductName], let it rescan its VST3 folders. Manual and support: oxo-music.com/products/oxo_drums" />
+  <String Id="Downgrade" Value="A newer version of [ProductName] is already installed." />
+</WixLocalization>

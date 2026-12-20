@@ -1,0 +1,617 @@
+<root version="3000" CurrentEngine="0" PreviewOutput="Master" PreviewVolume="0.7937005162239075" SendMIDICCs="true" SendMIDINotes="true">
+    <AudioFileManager name="FileManager" version="2" NumberOfSamples="1">
+        <VString name="AudioFile0Path" string="HH/HH_DMX_MPC60.wav" />
+    </AudioFileManager>
+    <MasterChannel name="MasterChannel" version="2" />
+    <BindingMap name="Bindings" version="2" />
+    <SceneManager name="Scenes" />
+    <SongSequencer name="Song">
+        <Song name="Song">
+            <SongTrack name="Track0" />
+            <SongTrack name="Track1" />
+            <SongTrack name="Track2" />
+            <SongTrack name="Track3" />
+            <SongTrack name="Track4" />
+            <SongTrack name="Track5" />
+            <SongTrack name="Track6" />
+            <SongTrack name="Track7" />
+        </Song>
+    </SongSequencer>
+    <TimeInfo name="TimeInfo" Tempo="124" />
+    <Sampler name="Sampler" version="2" beatsmode="true" inputgain="1" inputthru="true" outputgain="1" recbars="1" recbeats="0" recordsource="Master" recsecs="1" startthreshold="0.02008520066738129" stopthreshold="0.005619999952614307" />
+    <Metronome name="Metronome" version="2" Mute="true" OutputLocation="Master" />
+    <Engine name="Engine0" version="3000">
+        <SwingTemplate name="SwingTemplate" version="2" NumberOfSteps="2" S1="0.5">
+            <FixedString name="SwingTemplateName" string="Default" />
+        </SwingTemplate>
+        <EngineState name="EngineState" version="2" P0VZR="5" P10VZR="5" P11VZR="5" P12VZR="5" P13VZR="5" P14VZR="5" P15VZR="5" P16VZR="5" P17VZR="5" P18VZR="5" P19VZR="5" P1VZR="5" P20VZR="5" P21VZR="5" P22VZR="5" P23VZR="5" P2VZR="5" P3VZR="5" P4VZR="5" P5VZR="5" P6VZR="5" P7VZR="5" P8VZR="5" P9VZR="5" padSelAnchor="0" padSelItems="1">
+            <PadState name="PadState0" version="2" Atype0="3" bLoc="/Users/example/Documents/FXpansion/Geist/Content/MPC60_Collection/MPC60C_Samples/HH" layerSelAnchor="0" layerSelItems="1" />
+        </EngineState>
+        <StepPattern name="StepPattern0" version="2" MonoModeActive="false" PatternSteps="16" Resolution="1/16" SyncMode="Slave">
+            <VFixedString_64 name="PatternName" string="Pattern 1" />
+            <Track name="Track0" version="3000" Gain="1" NumberOfSteps="16" TrackLength="16">
+                <Step name="S0" State="true" />
+                <Step name="S1" State="true" Velocity="0.9450000524520874" />
+                <Step name="S2" Repeats="0.45333331823349" State="true" Velocity="0.9450000524520874" />
+                <Step name="S3" State="true" Velocity="0.9450000524520874" />
+                <Step name="S4" Shift="0.8533333539962769" State="true" Velocity="0.9450000524520874" />
+                <Step name="S5" State="true" Velocity="0.9450000524520874" />
+                <Step name="S6" State="true" Velocity="0.9450000524520874" />
+                <Step name="S7" State="true" Velocity="0.9450000524520874" />
+                <Step name="S8" State="true" Velocity="0.9450000524520874" />
+                <Step name="S9" State="true" Velocity="0.9450000524520874" />
+                <Step name="S10" State="true" Velocity="0.9450000524520874" />
+                <Step name="S11" State="true" Velocity="0.9450000524520874" />
+                <Step name="S12" State="true" Velocity="0.9450000524520874" />
+                <Step name="S13" State="true" Velocity="0.9450000524520874" />
+                <Step name="S14" State="true" Velocity="0.9450000524520874" />
+                <Step name="S15" State="true" Velocity="0.9450000524520874" />
+            </Track>
+        </StepPattern>
+        <Pad name="Pad0" version="2">
+            <Layer name="Layer0" version="3300" AmpEnvHold="0.2277654260396957" AudioFileName="HH/HH_DMX_MPC60.wav" EnvTracksPitch="true" FreeEnvHold="0.2277654260396957">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="7121" SampleLength="7121" StartSample="0" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="7121" SampleLength="7121" StartSample="0" />
+                <FixedString name="LayerName" string="HH_DMX_MPC60" />
+            </Layer>
+            <FixedString name="PadName" string="P1 HH_DMX_MPC60" />
+        </Pad>
+        <Pad name="Pad1" version="2" />
+        <Pad name="Pad2" version="2" />
+        <Pad name="Pad3" version="2" />
+        <Pad name="Pad4" version="2" />
+        <Pad name="Pad5" version="2" />
+        <Pad name="Pad6" version="2" />
+        <Pad name="Pad7" version="2" />
+        <Pad name="Pad8" version="2" />
+        <Pad name="Pad9" version="2" />
+        <Pad name="Pad10" version="2" />
+        <Pad name="Pad11" version="2" />
+        <Pad name="Pad12" version="2" />
+        <Pad name="Pad13" version="2" />
+        <Pad name="Pad14" version="2" />
+        <Pad name="Pad15" version="2" />
+        <Pad name="Pad16" version="2" />
+        <Pad name="Pad17" version="2" />
+        <Pad name="Pad18" version="2" />
+        <Pad name="Pad19" version="2" />
+        <Pad name="Pad20" version="2" />
+        <Pad name="Pad21" version="2" />
+        <Pad name="Pad22" version="2" />
+        <Pad name="Pad23" version="2" />
+        <Pad name="Pad24" version="2" />
+        <Pad name="Pad25" version="2" />
+        <Pad name="Pad26" version="2" />
+        <Pad name="Pad27" version="2" />
+        <Pad name="Pad28" version="2" />
+        <Pad name="Pad29" version="2" />
+        <Pad name="Pad30" version="2" />
+        <Pad name="Pad31" version="2" />
+        <Pad name="Pad32" version="2" />
+        <Pad name="Pad33" version="2" />
+        <Pad name="Pad34" version="2" />
+        <Pad name="Pad35" version="2" />
+        <Pad name="Pad36" version="2" />
+        <Pad name="Pad37" version="2" />
+        <Pad name="Pad38" version="2" />
+        <Pad name="Pad39" version="2" />
+        <Pad name="Pad40" version="2" />
+        <Pad name="Pad41" version="2" />
+        <Pad name="Pad42" version="2" />
+        <Pad name="Pad43" version="2" />
+        <Pad name="Pad44" version="2" />
+        <Pad name="Pad45" version="2" />
+        <Pad name="Pad46" version="2" />
+        <Pad name="Pad47" version="2" />
+        <Pad name="Pad48" version="2" />
+        <Pad name="Pad49" version="2" />
+        <Pad name="Pad50" version="2" />
+        <Pad name="Pad51" version="2" />
+        <Pad name="Pad52" version="2" />
+        <Pad name="Pad53" version="2" />
+        <Pad name="Pad54" version="2" />
+        <Pad name="Pad55" version="2" />
+        <Pad name="Pad56" version="2" />
+        <Pad name="Pad57" version="2" />
+        <Pad name="Pad58" version="2" />
+        <Pad name="Pad59" version="2" />
+        <Pad name="Pad60" version="2" />
+        <Pad name="Pad61" version="2" />
+        <Pad name="Pad62" version="2" />
+        <Pad name="Pad63" version="2" />
+    </Engine>
+    <Engine name="Engine1" version="3000">
+        <SwingTemplate name="SwingTemplate" version="2" NumberOfSteps="2" S1="0.5">
+            <FixedString name="SwingTemplateName" string="Default" />
+        </SwingTemplate>
+        <EngineState name="EngineState" version="2" P0VZR="5" P10VZR="5" P11VZR="5" P12VZR="5" P13VZR="5" P14VZR="5" P15VZR="5" P16VZR="5" P17VZR="5" P18VZR="5" P19VZR="5" P1VZR="5" P20VZR="5" P21VZR="5" P22VZR="5" P23VZR="5" P2VZR="5" P3VZR="5" P4VZR="5" P5VZR="5" P6VZR="5" P7VZR="5" P8VZR="5" P9VZR="5" padSelAnchor="0" padSelItems="1" />
+        <Pad name="Pad0" version="2" />
+        <Pad name="Pad1" version="2" />
+        <Pad name="Pad2" version="2" />
+        <Pad name="Pad3" version="2" />
+        <Pad name="Pad4" version="2" />
+        <Pad name="Pad5" version="2" />
+        <Pad name="Pad6" version="2" />
+        <Pad name="Pad7" version="2" />
+        <Pad name="Pad8" version="2" />
+        <Pad name="Pad9" version="2" />
+        <Pad name="Pad10" version="2" />
+        <Pad name="Pad11" version="2" />
+        <Pad name="Pad12" version="2" />
+        <Pad name="Pad13" version="2" />
+        <Pad name="Pad14" version="2" />
+        <Pad name="Pad15" version="2" />
+        <Pad name="Pad16" version="2" />
+        <Pad name="Pad17" version="2" />
+        <Pad name="Pad18" version="2" />
+        <Pad name="Pad19" version="2" />
+        <Pad name="Pad20" version="2" />
+        <Pad name="Pad21" version="2" />
+        <Pad name="Pad22" version="2" />
+        <Pad name="Pad23" version="2" />
+        <Pad name="Pad24" version="2" />
+        <Pad name="Pad25" version="2" />
+        <Pad name="Pad26" version="2" />
+        <Pad name="Pad27" version="2" />
+        <Pad name="Pad28" version="2" />
+        <Pad name="Pad29" version="2" />
+        <Pad name="Pad30" version="2" />
+        <Pad name="Pad31" version="2" />
+        <Pad name="Pad32" version="2" />
+        <Pad name="Pad33" version="2" />
+        <Pad name="Pad34" version="2" />
+        <Pad name="Pad35" version="2" />
+        <Pad name="Pad36" version="2" />
+        <Pad name="Pad37" version="2" />
+        <Pad name="Pad38" version="2" />
+        <Pad name="Pad39" version="2" />
+        <Pad name="Pad40" version="2" />
+        <Pad name="Pad41" version="2" />
+        <Pad name="Pad42" version="2" />
+        <Pad name="Pad43" version="2" />
+        <Pad name="Pad44" version="2" />
+        <Pad name="Pad45" version="2" />
+        <Pad name="Pad46" version="2" />
+        <Pad name="Pad47" version="2" />
+        <Pad name="Pad48" version="2" />
+        <Pad name="Pad49" version="2" />
+        <Pad name="Pad50" version="2" />
+        <Pad name="Pad51" version="2" />
+        <Pad name="Pad52" version="2" />
+        <Pad name="Pad53" version="2" />
+        <Pad name="Pad54" version="2" />
+        <Pad name="Pad55" version="2" />
+        <Pad name="Pad56" version="2" />
+        <Pad name="Pad57" version="2" />
+        <Pad name="Pad58" version="2" />
+        <Pad name="Pad59" version="2" />
+        <Pad name="Pad60" version="2" />
+        <Pad name="Pad61" version="2" />
+        <Pad name="Pad62" version="2" />
+        <Pad name="Pad63" version="2" />
+    </Engine>
+    <Engine name="Engine2" version="3000">
+        <SwingTemplate name="SwingTemplate" version="2" NumberOfSteps="2" S1="0.5">
+            <FixedString name="SwingTemplateName" string="Default" />
+        </SwingTemplate>
+        <EngineState name="EngineState" version="2" P0VZR="5" P10VZR="5" P11VZR="5" P12VZR="5" P13VZR="5" P14VZR="5" P15VZR="5" P16VZR="5" P17VZR="5" P18VZR="5" P19VZR="5" P1VZR="5" P20VZR="5" P21VZR="5" P22VZR="5" P23VZR="5" P2VZR="5" P3VZR="5" P4VZR="5" P5VZR="5" P6VZR="5" P7VZR="5" P8VZR="5" P9VZR="5" padSelAnchor="0" padSelItems="1" />
+        <Pad name="Pad0" version="2" />
+        <Pad name="Pad1" version="2" />
+        <Pad name="Pad2" version="2" />
+        <Pad name="Pad3" version="2" />
+        <Pad name="Pad4" version="2" />
+        <Pad name="Pad5" version="2" />
+        <Pad name="Pad6" version="2" />
+        <Pad name="Pad7" version="2" />
+        <Pad name="Pad8" version="2" />
+        <Pad name="Pad9" version="2" />
+        <Pad name="Pad10" version="2" />
+        <Pad name="Pad11" version="2" />
+        <Pad name="Pad12" version="2" />
+        <Pad name="Pad13" version="2" />
+        <Pad name="Pad14" version="2" />
+        <Pad name="Pad15" version="2" />
+        <Pad name="Pad16" version="2" />
+        <Pad name="Pad17" version="2" />
+        <Pad name="Pad18" version="2" />
+        <Pad name="Pad19" version="2" />
+        <Pad name="Pad20" version="2" />
+        <Pad name="Pad21" version="2" />
+        <Pad name="Pad22" version="2" />
+        <Pad name="Pad23" version="2" />
+        <Pad name="Pad24" version="2" />
+        <Pad name="Pad25" version="2" />
+        <Pad name="Pad26" version="2" />
+        <Pad name="Pad27" version="2" />
+        <Pad name="Pad28" version="2" />
+        <Pad name="Pad29" version="2" />
+        <Pad name="Pad30" version="2" />
+        <Pad name="Pad31" version="2" />
+        <Pad name="Pad32" version="2" />
+        <Pad name="Pad33" version="2" />
+        <Pad name="Pad34" version="2" />
+        <Pad name="Pad35" version="2" />
+        <Pad name="Pad36" version="2" />
+        <Pad name="Pad37" version="2" />
+        <Pad name="Pad38" version="2" />
+        <Pad name="Pad39" version="2" />
+        <Pad name="Pad40" version="2" />
+        <Pad name="Pad41" version="2" />
+        <Pad name="Pad42" version="2" />
+        <Pad name="Pad43" version="2" />
+        <Pad name="Pad44" version="2" />
+        <Pad name="Pad45" version="2" />
+        <Pad name="Pad46" version="2" />
+        <Pad name="Pad47" version="2" />
+        <Pad name="Pad48" version="2" />
+        <Pad name="Pad49" version="2" />
+        <Pad name="Pad50" version="2" />
+        <Pad name="Pad51" version="2" />
+        <Pad name="Pad52" version="2" />
+        <Pad name="Pad53" version="2" />
+        <Pad name="Pad54" version="2" />
+        <Pad name="Pad55" version="2" />
+        <Pad name="Pad56" version="2" />
+        <Pad name="Pad57" version="2" />
+        <Pad name="Pad58" version="2" />
+        <Pad name="Pad59" version="2" />
+        <Pad name="Pad60" version="2" />
+        <Pad name="Pad61" version="2" />
+        <Pad name="Pad62" version="2" />
+        <Pad name="Pad63" version="2" />
+    </Engine>
+    <Engine name="Engine3" version="3000">
+        <SwingTemplate name="SwingTemplate" version="2" NumberOfSteps="2" S1="0.5">
+            <FixedString name="SwingTemplateName" string="Default" />
+        </SwingTemplate>
+        <EngineState name="EngineState" version="2" P0VZR="5" P10VZR="5" P11VZR="5" P12VZR="5" P13VZR="5" P14VZR="5" P15VZR="5" P16VZR="5" P17VZR="5" P18VZR="5" P19VZR="5" P1VZR="5" P20VZR="5" P21VZR="5" P22VZR="5" P23VZR="5" P2VZR="5" P3VZR="5" P4VZR="5" P5VZR="5" P6VZR="5" P7VZR="5" P8VZR="5" P9VZR="5" padSelAnchor="0" padSelItems="1" />
+        <Pad name="Pad0" version="2" />
+        <Pad name="Pad1" version="2" />
+        <Pad name="Pad2" version="2" />
+        <Pad name="Pad3" version="2" />
+        <Pad name="Pad4" version="2" />
+        <Pad name="Pad5" version="2" />
+        <Pad name="Pad6" version="2" />
+        <Pad name="Pad7" version="2" />
+        <Pad name="Pad8" version="2" />
+        <Pad name="Pad9" version="2" />
+        <Pad name="Pad10" version="2" />
+        <Pad name="Pad11" version="2" />
+        <Pad name="Pad12" version="2" />
+        <Pad name="Pad13" version="2" />
+        <Pad name="Pad14" version="2" />
+        <Pad name="Pad15" version="2" />
+        <Pad name="Pad16" version="2" />
+        <Pad name="Pad17" version="2" />
+        <Pad name="Pad18" version="2" />
+        <Pad name="Pad19" version="2" />
+        <Pad name="Pad20" version="2" />
+        <Pad name="Pad21" version="2" />
+        <Pad name="Pad22" version="2" />
+        <Pad name="Pad23" version="2" />
+        <Pad name="Pad24" version="2" />
+        <Pad name="Pad25" version="2" />
+        <Pad name="Pad26" version="2" />
+        <Pad name="Pad27" version="2" />
+        <Pad name="Pad28" version="2" />
+        <Pad name="Pad29" version="2" />
+        <Pad name="Pad30" version="2" />
+        <Pad name="Pad31" version="2" />
+        <Pad name="Pad32" version="2" />
+        <Pad name="Pad33" version="2" />
+        <Pad name="Pad34" version="2" />
+        <Pad name="Pad35" version="2" />
+        <Pad name="Pad36" version="2" />
+        <Pad name="Pad37" version="2" />
+        <Pad name="Pad38" version="2" />
+        <Pad name="Pad39" version="2" />
+        <Pad name="Pad40" version="2" />
+        <Pad name="Pad41" version="2" />
+        <Pad name="Pad42" version="2" />
+        <Pad name="Pad43" version="2" />
+        <Pad name="Pad44" version="2" />
+        <Pad name="Pad45" version="2" />
+        <Pad name="Pad46" version="2" />
+        <Pad name="Pad47" version="2" />
+        <Pad name="Pad48" version="2" />
+        <Pad name="Pad49" version="2" />
+        <Pad name="Pad50" version="2" />
+        <Pad name="Pad51" version="2" />
+        <Pad name="Pad52" version="2" />
+        <Pad name="Pad53" version="2" />
+        <Pad name="Pad54" version="2" />
+        <Pad name="Pad55" version="2" />
+        <Pad name="Pad56" version="2" />
+        <Pad name="Pad57" version="2" />
+        <Pad name="Pad58" version="2" />
+        <Pad name="Pad59" version="2" />
+        <Pad name="Pad60" version="2" />
+        <Pad name="Pad61" version="2" />
+        <Pad name="Pad62" version="2" />
+        <Pad name="Pad63" version="2" />
+    </Engine>
+    <Engine name="Engine4" version="3000">
+        <SwingTemplate name="SwingTemplate" version="2" NumberOfSteps="2" S1="0.5">
+            <FixedString name="SwingTemplateName" string="Default" />
+        </SwingTemplate>
+        <EngineState name="EngineState" version="2" P0VZR="5" P10VZR="5" P11VZR="5" P12VZR="5" P13VZR="5" P14VZR="5" P15VZR="5" P16VZR="5" P17VZR="5" P18VZR="5" P19VZR="5" P1VZR="5" P20VZR="5" P21VZR="5" P22VZR="5" P23VZR="5" P2VZR="5" P3VZR="5" P4VZR="5" P5VZR="5" P6VZR="5" P7VZR="5" P8VZR="5" P9VZR="5" padSelAnchor="0" padSelItems="1" />
+        <Pad name="Pad0" version="2" />
+        <Pad name="Pad1" version="2" />
+        <Pad name="Pad2" version="2" />
+        <Pad name="Pad3" version="2" />
+        <Pad name="Pad4" version="2" />
+        <Pad name="Pad5" version="2" />
+        <Pad name="Pad6" version="2" />
+        <Pad name="Pad7" version="2" />
+        <Pad name="Pad8" version="2" />
+        <Pad name="Pad9" version="2" />
+        <Pad name="Pad10" version="2" />
+        <Pad name="Pad11" version="2" />
+        <Pad name="Pad12" version="2" />
+        <Pad name="Pad13" version="2" />
+        <Pad name="Pad14" version="2" />
+        <Pad name="Pad15" version="2" />
+        <Pad name="Pad16" version="2" />
+        <Pad name="Pad17" version="2" />
+        <Pad name="Pad18" version="2" />
+        <Pad name="Pad19" version="2" />
+        <Pad name="Pad20" version="2" />
+        <Pad name="Pad21" version="2" />
+        <Pad name="Pad22" version="2" />
+        <Pad name="Pad23" version="2" />
+        <Pad name="Pad24" version="2" />
+        <Pad name="Pad25" version="2" />
+        <Pad name="Pad26" version="2" />
+        <Pad name="Pad27" version="2" />
+        <Pad name="Pad28" version="2" />
+        <Pad name="Pad29" version="2" />
+        <Pad name="Pad30" version="2" />
+        <Pad name="Pad31" version="2" />
+        <Pad name="Pad32" version="2" />
+        <Pad name="Pad33" version="2" />
+        <Pad name="Pad34" version="2" />
+        <Pad name="Pad35" version="2" />
+        <Pad name="Pad36" version="2" />
+        <Pad name="Pad37" version="2" />
+        <Pad name="Pad38" version="2" />
+        <Pad name="Pad39" version="2" />
+        <Pad name="Pad40" version="2" />
+        <Pad name="Pad41" version="2" />
+        <Pad name="Pad42" version="2" />
+        <Pad name="Pad43" version="2" />
+        <Pad name="Pad44" version="2" />
+        <Pad name="Pad45" version="2" />
+        <Pad name="Pad46" version="2" />
+        <Pad name="Pad47" version="2" />
+        <Pad name="Pad48" version="2" />
+        <Pad name="Pad49" version="2" />
+        <Pad name="Pad50" version="2" />
+        <Pad name="Pad51" version="2" />
+        <Pad name="Pad52" version="2" />
+        <Pad name="Pad53" version="2" />
+        <Pad name="Pad54" version="2" />
+        <Pad name="Pad55" version="2" />
+        <Pad name="Pad56" version="2" />
+        <Pad name="Pad57" version="2" />
+        <Pad name="Pad58" version="2" />
+        <Pad name="Pad59" version="2" />
+        <Pad name="Pad60" version="2" />
+        <Pad name="Pad61" version="2" />
+        <Pad name="Pad62" version="2" />
+        <Pad name="Pad63" version="2" />
+    </Engine>
+    <Engine name="Engine5" version="3000">
+        <SwingTemplate name="SwingTemplate" version="2" NumberOfSteps="2" S1="0.5">
+            <FixedString name="SwingTemplateName" string="Default" />
+        </SwingTemplate>
+        <EngineState name="EngineState" version="2" P0VZR="5" P10VZR="5" P11VZR="5" P12VZR="5" P13VZR="5" P14VZR="5" P15VZR="5" P16VZR="5" P17VZR="5" P18VZR="5" P19VZR="5" P1VZR="5" P20VZR="5" P21VZR="5" P22VZR="5" P23VZR="5" P2VZR="5" P3VZR="5" P4VZR="5" P5VZR="5" P6VZR="5" P7VZR="5" P8VZR="5" P9VZR="5" padSelAnchor="0" padSelItems="1" />
+        <Pad name="Pad0" version="2" />
+        <Pad name="Pad1" version="2" />
+        <Pad name="Pad2" version="2" />
+        <Pad name="Pad3" version="2" />
+        <Pad name="Pad4" version="2" />
+        <Pad name="Pad5" version="2" />
+        <Pad name="Pad6" version="2" />
+        <Pad name="Pad7" version="2" />
+        <Pad name="Pad8" version="2" />
+        <Pad name="Pad9" version="2" />
+        <Pad name="Pad10" version="2" />
+        <Pad name="Pad11" version="2" />
+        <Pad name="Pad12" version="2" />
+        <Pad name="Pad13" version="2" />
+        <Pad name="Pad14" version="2" />
+        <Pad name="Pad15" version="2" />
+        <Pad name="Pad16" version="2" />
+        <Pad name="Pad17" version="2" />
+        <Pad name="Pad18" version="2" />
+        <Pad name="Pad19" version="2" />
+        <Pad name="Pad20" version="2" />
+        <Pad name="Pad21" version="2" />
+        <Pad name="Pad22" version="2" />
+        <Pad name="Pad23" version="2" />
+        <Pad name="Pad24" version="2" />
+        <Pad name="Pad25" version="2" />
+        <Pad name="Pad26" version="2" />
+        <Pad name="Pad27" version="2" />
+        <Pad name="Pad28" version="2" />
+        <Pad name="Pad29" version="2" />
+        <Pad name="Pad30" version="2" />
+        <Pad name="Pad31" version="2" />
+        <Pad name="Pad32" version="2" />
+        <Pad name="Pad33" version="2" />
+        <Pad name="Pad34" version="2" />
+        <Pad name="Pad35" version="2" />
+        <Pad name="Pad36" version="2" />
+        <Pad name="Pad37" version="2" />
+        <Pad name="Pad38" version="2" />
+        <Pad name="Pad39" version="2" />
+        <Pad name="Pad40" version="2" />
+        <Pad name="Pad41" version="2" />
+        <Pad name="Pad42" version="2" />
+        <Pad name="Pad43" version="2" />
+        <Pad name="Pad44" version="2" />
+        <Pad name="Pad45" version="2" />
+        <Pad name="Pad46" version="2" />
+        <Pad name="Pad47" version="2" />
+        <Pad name="Pad48" version="2" />
+        <Pad name="Pad49" version="2" />
+        <Pad name="Pad50" version="2" />
+        <Pad name="Pad51" version="2" />
+        <Pad name="Pad52" version="2" />
+        <Pad name="Pad53" version="2" />
+        <Pad name="Pad54" version="2" />
+        <Pad name="Pad55" version="2" />
+        <Pad name="Pad56" version="2" />
+        <Pad name="Pad57" version="2" />
+        <Pad name="Pad58" version="2" />
+        <Pad name="Pad59" version="2" />
+        <Pad name="Pad60" version="2" />
+        <Pad name="Pad61" version="2" />
+        <Pad name="Pad62" version="2" />
+        <Pad name="Pad63" version="2" />
+    </Engine>
+    <Engine name="Engine6" version="3000">
+        <SwingTemplate name="SwingTemplate" version="2" NumberOfSteps="2" S1="0.5">
+            <FixedString name="SwingTemplateName" string="Default" />
+        </SwingTemplate>
+        <EngineState name="EngineState" version="2" P0VZR="5" P10VZR="5" P11VZR="5" P12VZR="5" P13VZR="5" P14VZR="5" P15VZR="5" P16VZR="5" P17VZR="5" P18VZR="5" P19VZR="5" P1VZR="5" P20VZR="5" P21VZR="5" P22VZR="5" P23VZR="5" P2VZR="5" P3VZR="5" P4VZR="5" P5VZR="5" P6VZR="5" P7VZR="5" P8VZR="5" P9VZR="5" padSelAnchor="0" padSelItems="1" />
+        <Pad name="Pad0" version="2" />
+        <Pad name="Pad1" version="2" />
+        <Pad name="Pad2" version="2" />
+        <Pad name="Pad3" version="2" />
+        <Pad name="Pad4" version="2" />
+        <Pad name="Pad5" version="2" />
+        <Pad name="Pad6" version="2" />
+        <Pad name="Pad7" version="2" />
+        <Pad name="Pad8" version="2" />
+        <Pad name="Pad9" version="2" />
+        <Pad name="Pad10" version="2" />
+        <Pad name="Pad11" version="2" />
+        <Pad name="Pad12" version="2" />
+        <Pad name="Pad13" version="2" />
+        <Pad name="Pad14" version="2" />
+        <Pad name="Pad15" version="2" />
+        <Pad name="Pad16" version="2" />
+        <Pad name="Pad17" version="2" />
+        <Pad name="Pad18" version="2" />
+        <Pad name="Pad19" version="2" />
+        <Pad name="Pad20" version="2" />
+        <Pad name="Pad21" version="2" />
+        <Pad name="Pad22" version="2" />
+        <Pad name="Pad23" version="2" />
+        <Pad name="Pad24" version="2" />
+        <Pad name="Pad25" version="2" />
+        <Pad name="Pad26" version="2" />
+        <Pad name="Pad27" version="2" />
+        <Pad name="Pad28" version="2" />
+        <Pad name="Pad29" version="2" />
+        <Pad name="Pad30" version="2" />
+        <Pad name="Pad31" version="2" />
+        <Pad name="Pad32" version="2" />
+        <Pad name="Pad33" version="2" />
+        <Pad name="Pad34" version="2" />
+        <Pad name="Pad35" version="2" />
+        <Pad name="Pad36" version="2" />
+        <Pad name="Pad37" version="2" />
+        <Pad name="Pad38" version="2" />
+        <Pad name="Pad39" version="2" />
+        <Pad name="Pad40" version="2" />
+        <Pad name="Pad41" version="2" />
+        <Pad name="Pad42" version="2" />
+        <Pad name="Pad43" version="2" />
+        <Pad name="Pad44" version="2" />
+        <Pad name="Pad45" version="2" />
+        <Pad name="Pad46" version="2" />
+        <Pad name="Pad47" version="2" />
+        <Pad name="Pad48" version="2" />
+        <Pad name="Pad49" version="2" />
+        <Pad name="Pad50" version="2" />
+        <Pad name="Pad51" version="2" />
+        <Pad name="Pad52" version="2" />
+        <Pad name="Pad53" version="2" />
+        <Pad name="Pad54" version="2" />
+        <Pad name="Pad55" version="2" />
+        <Pad name="Pad56" version="2" />
+        <Pad name="Pad57" version="2" />
+        <Pad name="Pad58" version="2" />
+        <Pad name="Pad59" version="2" />
+        <Pad name="Pad60" version="2" />
+        <Pad name="Pad61" version="2" />
+        <Pad name="Pad62" version="2" />
+        <Pad name="Pad63" version="2" />
+    </Engine>
+    <Engine name="Engine7" version="3000">
+        <SwingTemplate name="SwingTemplate" version="2" NumberOfSteps="2" S1="0.5">
+            <FixedString name="SwingTemplateName" string="Default" />
+        </SwingTemplate>
+        <EngineState name="EngineState" version="2" P0VZR="5" P10VZR="5" P11VZR="5" P12VZR="5" P13VZR="5" P14VZR="5" P15VZR="5" P16VZR="5" P17VZR="5" P18VZR="5" P19VZR="5" P1VZR="5" P20VZR="5" P21VZR="5" P22VZR="5" P23VZR="5" P2VZR="5" P3VZR="5" P4VZR="5" P5VZR="5" P6VZR="5" P7VZR="5" P8VZR="5" P9VZR="5" padSelAnchor="0" padSelItems="1" />
+        <Pad name="Pad0" version="2" />
+        <Pad name="Pad1" version="2" />
+        <Pad name="Pad2" version="2" />
+        <Pad name="Pad3" version="2" />
+        <Pad name="Pad4" version="2" />
+        <Pad name="Pad5" version="2" />
+        <Pad name="Pad6" version="2" />
+        <Pad name="Pad7" version="2" />
+        <Pad name="Pad8" version="2" />
+        <Pad name="Pad9" version="2" />
+        <Pad name="Pad10" version="2" />
+        <Pad name="Pad11" version="2" />
+        <Pad name="Pad12" version="2" />
+        <Pad name="Pad13" version="2" />
+        <Pad name="Pad14" version="2" />
+        <Pad name="Pad15" version="2" />
+        <Pad name="Pad16" version="2" />
+        <Pad name="Pad17" version="2" />
+        <Pad name="Pad18" version="2" />
+        <Pad name="Pad19" version="2" />
+        <Pad name="Pad20" version="2" />
+        <Pad name="Pad21" version="2" />
+        <Pad name="Pad22" version="2" />
+        <Pad name="Pad23" version="2" />
+        <Pad name="Pad24" version="2" />
+        <Pad name="Pad25" version="2" />
+        <Pad name="Pad26" version="2" />
+        <Pad name="Pad27" version="2" />
+        <Pad name="Pad28" version="2" />
+        <Pad name="Pad29" version="2" />
+        <Pad name="Pad30" version="2" />
+        <Pad name="Pad31" version="2" />
+        <Pad name="Pad32" version="2" />
+        <Pad name="Pad33" version="2" />
+        <Pad name="Pad34" version="2" />
+        <Pad name="Pad35" version="2" />
+        <Pad name="Pad36" version="2" />
+        <Pad name="Pad37" version="2" />
+        <Pad name="Pad38" version="2" />
+        <Pad name="Pad39" version="2" />
+        <Pad name="Pad40" version="2" />
+        <Pad name="Pad41" version="2" />
+        <Pad name="Pad42" version="2" />
+        <Pad name="Pad43" version="2" />
+        <Pad name="Pad44" version="2" />
+        <Pad name="Pad45" version="2" />
+        <Pad name="Pad46" version="2" />
+        <Pad name="Pad47" version="2" />
+        <Pad name="Pad48" version="2" />
+        <Pad name="Pad49" version="2" />
+        <Pad name="Pad50" version="2" />
+        <Pad name="Pad51" version="2" />
+        <Pad name="Pad52" version="2" />
+        <Pad name="Pad53" version="2" />
+        <Pad name="Pad54" version="2" />
+        <Pad name="Pad55" version="2" />
+        <Pad name="Pad56" version="2" />
+        <Pad name="Pad57" version="2" />
+        <Pad name="Pad58" version="2" />
+        <Pad name="Pad59" version="2" />
+        <Pad name="Pad60" version="2" />
+        <Pad name="Pad61" version="2" />
+        <Pad name="Pad62" version="2" />
+        <Pad name="Pad63" version="2" />
+    </Engine>
+    <GlobalAux name="GlobalAux0" version="2" />
+    <GlobalAux name="GlobalAux1" version="2" />
+    <GlobalAux name="GlobalAux2" version="2" />
+    <GlobalAux name="GlobalAux3" version="2" />
+</root>

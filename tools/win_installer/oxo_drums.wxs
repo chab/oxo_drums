@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  WiX (v7) script for the Oxo Drums WINDOWS MSI installer (VST3 only - AU and
+  iPad AUv3 are Apple formats). An .msi is a database run by Windows' own
+  msiexec.exe, with no third-party setup runtime shipped to the user.
+
+  Never run this by hand: tools\prepare_win_installer.cmd builds the plug-in,
+  stages the bundle and the FREE starter Factory, and passes the -d defines
+  below. Needs the WiX .NET tool and its UI extension (see the cmd).
+
+  The .vst3 is a BUNDLE FOLDER (Contents\x86_64-win\OxoDrums.vst3 plus
+  Contents\Resources with the fonts and themes), installed into the shared
+  64-bit VST3 folder. Hosts scan the folder, nothing is registered.
+
+  The FACTORY LIBRARY (Samples / Demos / Presets / Tracks / Kits / Pads,
+  staged as $(OxoStageDir)\Factory) is NOT in the bundle: it goes to
+  C:\ProgramData\Oxo Music\Oxo Drums\Factory (storage::FactoryRoot, the
+  engine's `$FACTORY`) unless the paid Oxo Factory is installed beside it
+  (oxo_factory.wxs, its own MSI; never touched here).
+-->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <!--
+    UpgradeCode: stable GUID keying the Installed Apps entry and every major
+    upgrade. NEVER change it - a new GUID makes an update install alongside
+    the old entry.
+    Version = MARKETING_VERSION padded to 3 fields + the build number: MSI
+    compares only the first 3, hence AllowSameVersionUpgrades (a rebuild of
+    the same marketing version must still replace the installed one).
+  -->
+  <Package Name="Oxo Drums" Manufacturer="Oxo Music"
+           Version="$(OxoMsiVersion)"
+           UpgradeCode="{3E9C51B7-6F24-4D0A-8B1E-5C7A2F9D4E61}"
+           Language="1033" Scope="perMachine">
+    <!-- Default schedule (afterInstallValidate): the old version is fully
+         removed before the new files go in, so a factory sample or preset
+         renamed/removed in the repo does not survive an upgrade (mirror). -->
+    <MajorUpgrade AllowSameVersionUpgrades="yes" DowngradeErrorMessage="!(loc.Downgrade)" />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+
+    <Property Id="ARPURLINFOABOUT" Value="https://oxo-music.com/products/oxo_drums/" />
+    <Property Id="ARPHELPLINK" Value="https://oxo-music.com/products/oxo_drums/" />
+    <Property Id="ARPNOMODIFY" Value="1" />
+    <!-- NEVER close the user's DAW for them: Restart Manager offers to kill
+         a session with unsaved work. Disabled, a locked file gets the plain
+         Files In Use dialog (close the DAW, Retry). -->
+    <Property Id="MSIRESTARTMANAGERCONTROL" Value="Disable" />
+    <Property Id="WIXUI_EXITDIALOGOPTIONALTEXT" Value="User library: Documents\Oxo Music\Oxo Drums (created on first launch, movable in Settings). Starter Factory: C:\ProgramData\Oxo Music\Oxo Drums\Factory (replaced on every update)." />
+
+    <!-- Fixed standard folders: hosts only scan the standard VST3 path, and
+         the plug-in reads its starter Factory from ProgramData. -->
+    <StandardDirectory Id="CommonFiles64Folder">
+      <Directory Id="VST3DIR" Name="VST3">
+        <Directory Id="INSTALLFOLDER" Name="OxoDrums.vst3" />
+      </Directory>
+    </StandardDirectory>
+
+    <StandardDirectory Id="CommonAppDataFolder">
+      <Directory Id="OXOCOMMONDIR" Name="Oxo Music">
+        <Directory Id="OXODRUMSDATADIR" Name="Oxo Drums">
+          <Directory Id="FACTORYDIR" Name="Factory" />
+        </Directory>
+      </Directory>
+    </StandardDirectory>
+
+    <Files Include="$(OxoStageDir)\OxoDrums.vst3\**" Directory="INSTALLFOLDER" />
+    <Files Include="$(OxoStageDir)\Factory\**" Directory="FACTORYDIR" />
+
+    <!-- These four Factory sections must exist even when empty (the Browser
+         lists them). Demos / Presets are created only when files exist in
+         them via <Files> above. Registry keypath gives WiX a stable auto-GUID. -->
+    <Component Id="FactoryDirs" Directory="FACTORYDIR">
+      <RegistryValue Root="HKLM" Key="SOFTWARE\Oxo Music\Oxo Drums" Name="FactoryInstalled"
+                     Type="integer" Value="1" KeyPath="yes" />
+      <CreateFolder Subdirectory="Samples" />
+      <CreateFolder Subdirectory="Tracks" />
+      <CreateFolder Subdirectory="Kits" />
+      <CreateFolder Subdirectory="Pads" />
+    </Component>
+
+    <!--
+      WixUI without license or folder pages: Welcome ("close your DAW") ->
+      Ready to install -> Progress -> Finish.
+    -->
+    <UI Id="OxoDrumsUI">
+      <TextStyle Id="WixUI_Font_Normal" FaceName="Tahoma" Size="8" />
+      <TextStyle Id="WixUI_Font_Bigger" FaceName="Tahoma" Size="12" />
+      <TextStyle Id="WixUI_Font_Title" FaceName="Tahoma" Size="9" Bold="yes" />
+      <Property Id="DefaultUIFont" Value="WixUI_Font_Normal" />
+      <DialogRef Id="ErrorDlg" />
+      <DialogRef Id="FatalError" />
+      <DialogRef Id="FilesInUse" />
+      <DialogRef Id="MsiRMFilesInUse" />
+      <DialogRef Id="PrepareDlg" />
+      <DialogRef Id="ProgressDlg" />
+      <DialogRef Id="ResumeDlg" />
+      <DialogRef Id="UserExit" />
+      <DialogRef Id="WelcomeDlg" />
+      <Publish Dialog="ExitDialog" Control="Finish" Event="EndDialog" Value="Return" Order="999" />
+      <Publish Dialog="WelcomeDlg" Control="Next" Event="NewDialog" Value="VerifyReadyDlg" />
+      <Publish Dialog="VerifyReadyDlg" Control="Back" Event="NewDialog" Value="WelcomeDlg" Order="1" Condition="NOT Installed OR PATCH" />
+      <Publish Dialog="VerifyReadyDlg" Control="Back" Event="NewDialog" Value="MaintenanceTypeDlg" Order="2" Condition="Installed AND NOT PATCH" />
+      <Publish Dialog="MaintenanceWelcomeDlg" Control="Next" Event="NewDialog" Value="MaintenanceTypeDlg" />
+      <Publish Dialog="MaintenanceTypeDlg" Control="RepairButton" Event="NewDialog" Value="VerifyReadyDlg" />
+      <Publish Dialog="MaintenanceTypeDlg" Control="RemoveButton" Event="NewDialog" Value="VerifyReadyDlg" />
+      <Publish Dialog="MaintenanceTypeDlg" Control="Back" Event="NewDialog" Value="MaintenanceWelcomeDlg" />
+    </UI>
+    <UIRef Id="WixUI_Common" />
+  </Package>
+</Wix>

@@ -1,0 +1,11 @@
+// Local Apple signing team override for OxoDrums.xcodeproj (iPad builds).
+// Do not commit your own Team ID here — create a gitignored
+// Identity.local.xcconfig next to this file with:
+//
+//   DEVELOPMENT_TEAM = <your Team ID>
+//
+// Your Team ID is shown at developer.apple.com > Account > Membership details.
+
+DEVELOPMENT_TEAM =
+
+#include? "Identity.local.xcconfig"

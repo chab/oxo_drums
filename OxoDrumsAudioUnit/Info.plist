@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>NSExtension</key>
+	<dict>
+		<key>NSExtensionAttributes</key>
+		<dict>
+			<key>AudioComponents</key>
+			<array>
+				<dict>
+					<key>description</key>
+					<string>Oxo Drums Effect</string>
+					<key>factoryFunction</key>
+					<string>$(PRODUCT_MODULE_NAME).AudioUnitViewController</string>
+					<key>manufacturer</key>
+					<string>OXOM</string>
+					<key>name</key>
+					<string>Oxo: Oxo Drums</string>
+					<key>sandboxSafe</key>
+					<true/>
+					<key>subtype</key>
+					<string>OXDR</string>
+					<key>tags</key>
+					<array>
+						<string>Effects</string>
+					</array>
+					<key>type</key>
+					<string>aumf</string>
+					<key>version</key>
+					<integer>65536</integer>
+				</dict>
+				<dict>
+					<key>description</key>
+					<string>Oxo Drums Instrument</string>
+					<key>factoryFunction</key>
+					<string>$(PRODUCT_MODULE_NAME).AudioUnitViewController</string>
+					<key>manufacturer</key>
+					<string>OXOM</string>
+					<key>name</key>
+					<string>Oxo: Oxo Drums Inst</string>
+					<key>sandboxSafe</key>
+					<true/>
+					<key>subtype</key>
+					<string>OXDR</string>
+					<key>tags</key>
+					<array>
+						<string>Drums</string>
+						<string>Sampler</string>
+					</array>
+					<key>type</key>
+					<string>aumu</string>
+					<key>version</key>
+					<integer>65536</integer>
+				</dict>
+			</array>
+		</dict>
+		<key>NSExtensionPointIdentifier</key>
+		<string>com.apple.AudioUnit-UI</string>
+		<key>NSExtensionPrincipalClass</key>
+		<string>$(PRODUCT_MODULE_NAME).AudioUnitViewController</string>
+	</dict>
+</dict>
+</plist>

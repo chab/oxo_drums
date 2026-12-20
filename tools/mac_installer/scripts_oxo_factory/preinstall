@@ -1,0 +1,9 @@
+#!/bin/sh
+# MIRROR, do not merge (scripts_factory/preinstall's rule), for the PAID
+# factory only: this installer owns `Oxo Factory` and nothing else — the free
+# `Factory` beside it belongs to the plug-in's installer, the user's content
+# to ~/Music/Oxo Music/Oxo Drums.
+# A DEV MACHINE's symlink goes too: rm on the link itself (no trailing slash)
+# removes the link, never its target.
+rm -rf "/Library/Application Support/Oxo Music/Oxo Drums/Oxo Factory"
+exit 0

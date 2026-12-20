@@ -1,0 +1,10 @@
+#!/bin/sh
+# MIRROR, do not merge: Installer never deletes files an older payload put
+# down, so a factory sample or document renamed / removed in the repo would
+# survive an upgrade. Nobody else writes in the factory folder (root-owned,
+# read-only for the plug-in; the user's content lives in ~/Music/Oxo Music/
+# Oxo Drums, the technical files in ~/Library), so wipe it.
+# A DEV MACHINE's symlink (AGENTS.md "FACTORY LIBRARY") goes too: rm on the
+# link itself (no trailing slash) removes the link, never its target.
+rm -rf "/Library/Application Support/Oxo Music/Oxo Drums/Factory"
+exit 0

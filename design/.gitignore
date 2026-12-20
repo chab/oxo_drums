@@ -1,0 +1,3 @@
+out/*
+!out/stairs_bare.png
+__pycache__/

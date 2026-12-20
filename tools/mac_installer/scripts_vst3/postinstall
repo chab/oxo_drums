@@ -1,0 +1,8 @@
+#!/bin/sh
+# OxoDrumsVST3.vst3 = the CMake target's name, which an early dev build may
+# have installed under (PACKAGE_NAME renames the bundle). A leftover copy
+# carries the same class UIDs as OxoDrums.vst3 and hosts resolve duplicates
+# unpredictably — remove it. System domain only: the pkg runs as root, so
+# touching user homes would be wrong; ~/Library dev copies are the dev's.
+rm -rf "/Library/Audio/Plug-Ins/VST3/OxoDrumsVST3.vst3"
+exit 0

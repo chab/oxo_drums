@@ -1,0 +1,18 @@
+.DS_Store
+*.xcuserstate
+**/xcuserdata/
+# Per-developer Apple signing team override (see Identity.xcconfig).
+Identity.local.xcconfig
+*Tests/build/
+OxoDrumsVST3/build/
+OxoDrumsVST3/build-dist/
+tools/app_store_screenshots/
+dist/
+tmp/
+plugin_handoff/
+build/
+# The PAID factory (sold separately, its own installer): never in this repo.
+Shared/Resources/Oxo Factory/
+
+# Python bytecode cache (tools/packs imports its sibling scripts)
+__pycache__/

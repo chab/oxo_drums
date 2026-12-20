@@ -1,0 +1,338 @@
+#!/usr/bin/env bash
+#
+# Builds the macOS distribution: ONE .pkg (Audio Unit / VST3 checkboxes + the
+# locked Factory Library row - see tools/mac_installer/distribution.xml),
+# wrapped in a .dmg. Run from anywhere:
+#
+#   tools/prepare_mac_installer [--skip-build] [--skip-notarize]
+#
+# MODERN BUILD ONLY (macOS 14+). Oxo Simple / Oxo Sample also embed a frozen
+# macOS 12/13 build (dist/macos12/pkgs/legacy-*.pkg, picked by OS version in
+# the distribution); Oxo Drums will get the same later.
+#
+# NOTARIZATION IS THE DEFAULT: the point of this script is a releasable dmg,
+# and a signed-but-not-notarized one IS REFUSED once downloaded (Gatekeeper
+# only judges files carrying com.apple.quarantine, which a locally built one
+# does not - hence it still installs fine on this Mac). Pass --skip-notarize
+# while iterating on the installer itself, so Apple is not spammed with real
+# uploads that wait on their verdict.
+#
+# What it does:
+#   1. ./build_vst3.sh --no-install (universal Release; NOT copied into
+#                                  ~/Library: a dev copy there beside the
+#                                  pkg's /Library one = two plug-ins)
+#   2. stages both plug-ins under a root-owned /Library/Audio/Plug-Ins tree,
+#      and the FACTORY LIBRARY (Shared/Resources/Factory) under /Library/
+#      Application Support/Oxo Music/Oxo Drums/Factory
+#   3. signs, pkgbuilds one component pkg per plug-in + one for the factory,
+#      productbuilds the distribution pkg that carries the checkboxes
+#   4. unless --skip-notarize: notarizes + staples the pkg, wraps it in a
+#      compressed dmg, notarizes + staples that too (the pkg is stapled BEFORE
+#      it goes into the dmg, so both layers verify offline)
+#
+# THE AU IS SELF-CONTAINED. The SDK's AUv2 wrapper loads a VST3 out of
+# `Oxo Drums.component/Contents/Resources/plugin.vst3`, and in the build tree
+# that is a SYMLINK into OxoDrumsVST3/build. Staging replaces it with a real
+# copy of the bundle (fonts, themes, init_slot.json live in there), so ticking
+# only "Audio Unit" gives a working plug-in.
+#
+# THIS FACTORY IS THE FREE STARTER. The paid Oxo Factory has its own installer
+# (tools/prepare_mac_factory_installer) and its own folder beside this one;
+# this pkg never touches it.
+#
+# THE FACTORY LIBRARY IS NOT IN ANY BUNDLE (the AU's nested VST3 would carry it
+# twice): its own component pkg, a MIRROR (scripts_factory/preinstall wipes the
+# folder first). On a DEV MACHINE that folder is a symlink (AGENTS.md "FACTORY
+# LIBRARY"): installing this pkg replaces the link by the real files - re-make
+# the link afterwards to keep editing the factory in place.
+#
+# NO USER FOLDERS ARE CREATED. The library (~/Music/Oxo Music/Oxo Drums) and
+# the support folder (~/Library/Application Support/Oxo Music/Oxo Drums) are
+# made on first use by OxoStorage. The installer runs as root:
+# anything it created in a home directory would be root-owned and the
+# plug-in could not write to it.
+#
+# SIGNING is env-driven. With nothing set the script still produces an
+# unsigned dmg (fine for local installer testing, NOT for release):
+#
+#   export OXO_SIGN_ID_APP="Developer ID Application: NAME (TEAMID)"
+#   export OXO_SIGN_ID_INSTALLER="Developer ID Installer: NAME (TEAMID)"
+#   export OXO_NOTARY_PROFILE="oxo-notary"   # xcrun notarytool store-credentials
+#
+# Optional escape hatch: Developer ID means Hardened Runtime, and the AU
+# dlopens the nested VST3. Same-Team-ID signatures satisfy library validation,
+# so this should not be needed — if a host still refuses to load the AU:
+#
+#   export OXO_AUV2_DISABLE_LIBRARY_VALIDATION=1
+#
+# Version comes from the Xcode project (MARKETING_VERSION / CURRENT_PROJECT_
+# VERSION, like tools/prepare_win_installer.cmd), override with OXO_VERSION /
+# OXO_BUILD - exported, so the build below stamps the same version.
+#
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
+RES_DIR="$SCRIPT_DIR/mac_installer"
+BUILD_OUT="$REPO_DIR/OxoDrumsVST3/build/VST3/Release"
+VST3_SRC="$BUILD_OUT/OxoDrums.vst3"
+AUV2_SRC="$BUILD_OUT/Oxo Drums.component"
+FACTORY_SRC="$REPO_DIR/Shared/Resources/Factory"
+# Required (created when empty); Demos / Presets ship only when present (the
+# Browser lists them only then), copied with the rest of the tree.
+FACTORY_SECTIONS=(Samples Tracks Kits Pads)
+FACTORY_INSTALL="Library/Application Support/Oxo Music/Oxo Drums/Factory"
+
+DIST_DIR="$REPO_DIR/dist/mac"
+STAGE_DIR="$DIST_DIR/stage"
+PKG_DIR="$DIST_DIR/pkgs"
+DMG_ROOT="$DIST_DIR/dmgroot"
+
+SKIP_BUILD=0
+# DEFAULT ON: a run without arguments must produce a releasable dmg. Iterating
+# on the installer passes --skip-notarize so Apple is not spammed.
+NOTARIZE=1
+for arg in "$@"; do
+    case "$arg" in
+        --skip-build)    SKIP_BUILD=1 ;;
+        --skip-notarize) NOTARIZE=0 ;;
+        *) echo "Unknown option: $arg" >&2; exit 2 ;;
+    esac
+done
+
+SIGN_ID_APP="${OXO_SIGN_ID_APP:-}"
+SIGN_ID_INSTALLER="${OXO_SIGN_ID_INSTALLER:-}"
+NOTARY_PROFILE="${OXO_NOTARY_PROFILE:-}"
+
+PBX="$REPO_DIR/OxoDrums.xcodeproj/project.pbxproj"
+VERSION="${OXO_VERSION:-$(sed -n 's/.*MARKETING_VERSION = \([^;]*\);.*/\1/p' "$PBX" | head -1)}"
+BUILD_NUM="${OXO_BUILD:-$(sed -n 's/.*CURRENT_PROJECT_VERSION = \([^;]*\);.*/\1/p' "$PBX" | head -1)}"
+if [[ -z "$VERSION" || -z "$BUILD_NUM" ]]; then
+    echo "ERROR: could not read MARKETING_VERSION / CURRENT_PROJECT_VERSION from $PBX" >&2
+    exit 1
+fi
+export OXO_VERSION="$VERSION" OXO_BUILD="$BUILD_NUM"
+# pkg/productbuild want a dotted numeric version; the build number keeps
+# reinstalls of the same marketing version distinguishable.
+PKG_VERSION="$VERSION.$BUILD_NUM"
+# Artifact names carry the build too (1.0-1): two dmgs of the same marketing
+# version are otherwise indistinguishable in a downloads folder.
+VERSION_TAG="$VERSION-$BUILD_NUM"
+PRODUCT_PKG="$DIST_DIR/OxoDrums-$VERSION_TAG-macOS.pkg"
+DMG_PATH="$DIST_DIR/OxoDrums-$VERSION_TAG-macOS.dmg"
+VOL_NAME="Oxo Drums $VERSION"
+
+echo "==> Oxo Drums $VERSION ($BUILD_NUM) macOS installer"
+if [[ -z "$SIGN_ID_APP" || -z "$SIGN_ID_INSTALLER" ]]; then
+    echo "!!! UNSIGNED BUILD: OXO_SIGN_ID_APP / OXO_SIGN_ID_INSTALLER not set."
+    echo "!!! Gatekeeper will refuse this pkg on other Macs - local testing only."
+    if [[ $NOTARIZE -eq 1 ]]; then
+        echo "ERROR: notarization needs both signing identities (Apple only" >&2
+        echo "       notarizes Developer ID signed code). Pass --skip-notarize" >&2
+        echo "       for a local unsigned installer test." >&2
+        exit 1
+    fi
+elif [[ $NOTARIZE -eq 1 && -z "$NOTARY_PROFILE" ]]; then
+    echo "ERROR: notarization needs OXO_NOTARY_PROFILE (see xcrun notarytool" >&2
+    echo "       store-credentials), or pass --skip-notarize." >&2
+    exit 1
+fi
+if [[ $NOTARIZE -eq 0 ]]; then
+    echo "==> Not notarizing (--skip-notarize): this dmg is REFUSED once downloaded"
+fi
+
+# Fail BEFORE the long build: no releasable artifact without the factory.
+for section in "${FACTORY_SECTIONS[@]}"; do
+    if [[ ! -d "$FACTORY_SRC/$section" ]]; then
+        echo "ERROR: factory library incomplete - missing $FACTORY_SRC/$section" >&2
+        exit 1
+    fi
+done
+# ... and passes its check: one folder per pack in every section, every
+# sample reference `$FACTORY/Samples/<pack>/...` present with its audio.
+python3 "$REPO_DIR/tools/packs/convert_to_factory.py" --check --out "$FACTORY_SRC" \
+    || { echo "ERROR: the factory library failed its check (above)" >&2; exit 1; }
+
+# ---------------------------------------------------------------- 1. build
+if [[ $SKIP_BUILD -eq 0 ]]; then
+    echo "==> Building plug-ins (build_vst3.sh --no-install)"
+    "$REPO_DIR/build_vst3.sh" --no-install
+else
+    echo "==> Skipping build (--skip-build)"
+fi
+
+for src in "$VST3_SRC" "$AUV2_SRC"; do
+    if [[ ! -d "$src" ]]; then
+        echo "ERROR: missing build product: $src" >&2
+        exit 1
+    fi
+done
+
+# The payload must be the modern build (and, once the macOS 12/13 variant
+# exists, not a build tree left over from its branch).
+MINOS="$(otool -l "$VST3_SRC/Contents/MacOS/OxoDrums" | awk '/LC_BUILD_VERSION/{f=1} f&&/minos/{print $2; exit}')"
+if [[ "$MINOS" != 14.* ]]; then
+    echo "ERROR: built VST3 has minos $MINOS, expected 14.x (stale build dir?" >&2
+    echo "       rm -rf OxoDrumsVST3/build and rebuild)." >&2
+    exit 1
+fi
+# Both slices: the pkg is offered to Intel Macs too.
+ARCHS="$(lipo -archs "$VST3_SRC/Contents/MacOS/OxoDrums")"
+if [[ "$ARCHS" != *arm64* || "$ARCHS" != *x86_64* ]]; then
+    echo "ERROR: built VST3 is not universal (archs: $ARCHS)." >&2
+    exit 1
+fi
+# --skip-build reuses whatever is there: say so when it was stamped otherwise.
+BUILT_VERSION="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$VST3_SRC/Contents/Info.plist" 2>/dev/null || true)"
+if [[ "$BUILT_VERSION" != "$VERSION" ]]; then
+    echo "!!! The built bundle says version '$BUILT_VERSION', the installer $VERSION."
+fi
+
+# ---------------------------------------------------------------- 2. stage
+echo "==> Staging install trees"
+rm -rf "$DIST_DIR"
+VST3_STAGE="$STAGE_DIR/vst3/Library/Audio/Plug-Ins/VST3"
+AUV2_STAGE="$STAGE_DIR/auv2/Library/Audio/Plug-Ins/Components"
+FACTORY_STAGE="$STAGE_DIR/factory/$FACTORY_INSTALL"
+mkdir -p "$VST3_STAGE" "$AUV2_STAGE" "$FACTORY_STAGE" "$PKG_DIR" "$DMG_ROOT"
+
+rsync -a --exclude '.DS_Store' "$VST3_SRC" "$VST3_STAGE/"
+rsync -a --exclude '.DS_Store' "$AUV2_SRC" "$AUV2_STAGE/"
+# -L: a factory file reached through a symlink ships as the real file.
+rsync -aL --exclude '.DS_Store' --exclude '.gitkeep' "$FACTORY_SRC/" "$FACTORY_STAGE/"
+for section in "${FACTORY_SECTIONS[@]}"; do mkdir -p "$FACTORY_STAGE/$section"; done
+
+STAGED_VST3="$VST3_STAGE/OxoDrums.vst3"
+STAGED_AUV2="$AUV2_STAGE/Oxo Drums.component"
+STAGED_INNER_VST3="$STAGED_AUV2/Contents/Resources/plugin.vst3"
+
+# The build tree's plugin.vst3 is a symlink into OxoDrumsVST3/build - replace
+# it with the real bundle so the AU works on a machine that has no VST3.
+rm -rf "$STAGED_INNER_VST3"
+rsync -a --exclude '.DS_Store' "$STAGED_VST3/" "$STAGED_INNER_VST3/"
+
+if find "$STAGE_DIR" -type l | grep -q .; then
+    echo "ERROR: symlinks left in the staged tree (would break on the user's Mac):" >&2
+    find "$STAGE_DIR" -type l >&2
+    exit 1
+fi
+xattr -cr "$STAGE_DIR"
+
+# WORLD-READABLE OR THE PLUG-IN CANNOT READ ITS OWN FILES. Factory samples and
+# documents authored on a device arrive as mode 600; installed root-owned
+# under /Library that means the host process gets EACCES on every read while
+# the 755 directory still LISTS them (Oxo Simple's factory browser showed
+# sizes and every load failed). a+rX keeps the Mach-O exec bits and only adds
+# x where it already is (dirs, binaries).
+chmod -R a+rX,go-w "$STAGE_DIR"
+if find "$STAGE_DIR" -type f ! -perm -004 -o -type d ! -perm -005 | grep -q .; then
+    echo "ERROR: staged files not readable by everyone:" >&2
+    find "$STAGE_DIR" -type f ! -perm -004 -o -type d ! -perm -005 >&2
+    exit 1
+fi
+
+# ---------------------------------------------------------------- 3. sign
+if [[ -n "$SIGN_ID_APP" ]]; then
+    echo "==> Signing bundles (hardened runtime, timestamped)"
+    sign_bundle() { # <bundle> [extra codesign args...]
+        local bundle="$1"; shift
+        codesign --force --timestamp --options runtime \
+            --sign "$SIGN_ID_APP" "$@" "$bundle"
+    }
+    # Inner-out: the nested copy first, then the component that seals it.
+    sign_bundle "$STAGED_INNER_VST3"
+    if [[ "${OXO_AUV2_DISABLE_LIBRARY_VALIDATION:-0}" == "1" ]]; then
+        echo "    (AU signed with library validation disabled)"
+        sign_bundle "$STAGED_AUV2" \
+            --entitlements "$RES_DIR/auv2-library-validation.entitlements"
+    else
+        sign_bundle "$STAGED_AUV2"
+    fi
+    sign_bundle "$STAGED_VST3"
+
+    codesign --verify --deep --strict --verbose=1 "$STAGED_AUV2"
+    codesign --verify --deep --strict --verbose=1 "$STAGED_VST3"
+fi
+
+# ------------------------------------------------------- 4. component pkgs
+echo "==> Building component packages"
+# NOT RELOCATABLE: by default Installer looks for a bundle with the same id
+# anywhere on disk (build_vst3.sh's ~/Library copies, the build tree) and
+# updates THAT one instead of writing /Library/Audio/Plug-Ins.
+component_plist() { # <root> <out.plist>
+    pkgbuild --quiet --analyze --root "$1" "$2"
+    local i=0
+    while /usr/libexec/PlistBuddy -c "Print :$i" "$2" >/dev/null 2>&1; do
+        plutil -replace "$i.BundleIsRelocatable" -bool NO "$2"
+        i=$((i + 1))
+    done
+}
+component_plist "$STAGE_DIR/vst3" "$DIST_DIR/vst3-components.plist"
+component_plist "$STAGE_DIR/auv2" "$DIST_DIR/auv2-components.plist"
+
+# --scripts: postinstall deletes a leftover OxoDrumsVST3.vst3 (the CMake
+# target's name, same class UIDs — stale-copy trap).
+chmod +x "$RES_DIR/scripts_vst3/postinstall" "$RES_DIR/scripts_factory/preinstall"
+pkgbuild --quiet --root "$STAGE_DIR/vst3" \
+    --component-plist "$DIST_DIR/vst3-components.plist" \
+    --identifier com.oxo.music.oxodrums.vst3.pkg \
+    --version "$PKG_VERSION" --ownership recommended \
+    --scripts "$RES_DIR/scripts_vst3" \
+    --install-location / "$PKG_DIR/vst3.pkg"
+pkgbuild --quiet --root "$STAGE_DIR/auv2" \
+    --component-plist "$DIST_DIR/auv2-components.plist" \
+    --identifier com.oxo.music.oxodrums.auv2.pkg \
+    --version "$PKG_VERSION" --ownership recommended \
+    --install-location / "$PKG_DIR/auv2.pkg"
+# --scripts: preinstall wipes the factory folder (mirror, not merge).
+pkgbuild --quiet --root "$STAGE_DIR/factory" \
+    --identifier com.oxo.music.oxodrums.factory.pkg \
+    --version "$PKG_VERSION" --ownership recommended \
+    --scripts "$RES_DIR/scripts_factory" \
+    --install-location / "$PKG_DIR/factory.pkg"
+
+echo "==> Building distribution package"
+sed -e "s/__VERSION__/$VERSION/g" -e "s/__PKG_VERSION__/$PKG_VERSION/g" \
+    "$RES_DIR/distribution.xml" > "$DIST_DIR/distribution.xml"
+
+PRODUCTBUILD_SIGN=()
+[[ -n "$SIGN_ID_INSTALLER" ]] && PRODUCTBUILD_SIGN=(--sign "$SIGN_ID_INSTALLER")
+productbuild --distribution "$DIST_DIR/distribution.xml" \
+    --package-path "$PKG_DIR" --resources "$RES_DIR/resources" \
+    "${PRODUCTBUILD_SIGN[@]+"${PRODUCTBUILD_SIGN[@]}"}" "$PRODUCT_PKG"
+
+# ------------------------------------------------------------ 5. notarize
+notarize() { # <path>
+    echo "==> Notarizing $(basename "$1") (this waits on Apple)"
+    if ! xcrun notarytool submit "$1" --keychain-profile "$NOTARY_PROFILE" --wait; then
+        echo "ERROR: notarization failed. Get the details with:" >&2
+        echo "  xcrun notarytool history --keychain-profile \"$NOTARY_PROFILE\"" >&2
+        echo "  xcrun notarytool log <submission-id> --keychain-profile \"$NOTARY_PROFILE\"" >&2
+        exit 1
+    fi
+    xcrun stapler staple "$1"
+}
+[[ $NOTARIZE -eq 1 ]] && notarize "$PRODUCT_PKG"
+
+# ----------------------------------------------------------------- 6. dmg
+echo "==> Building dmg"
+cp -R "$PRODUCT_PKG" "$DMG_ROOT/"
+rm -f "$DMG_PATH"
+hdiutil create -quiet -volname "$VOL_NAME" -srcfolder "$DMG_ROOT" \
+    -fs HFS+ -format UDZO -ov "$DMG_PATH"
+
+if [[ -n "$SIGN_ID_APP" ]]; then
+    codesign --force --timestamp --sign "$SIGN_ID_APP" "$DMG_PATH"
+fi
+[[ $NOTARIZE -eq 1 ]] && notarize "$DMG_PATH"
+
+# -------------------------------------------------------------- 7. verify
+if [[ $NOTARIZE -eq 1 ]]; then
+    echo "==> Gatekeeper check"
+    spctl --assess -vv --type install "$PRODUCT_PKG"
+    spctl --assess -vv --type open --context context:primary-signature "$DMG_PATH"
+fi
+
+echo "==> Done"
+echo "pkg: $PRODUCT_PKG"
+echo "dmg: $DMG_PATH"

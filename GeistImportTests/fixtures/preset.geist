@@ -1,0 +1,1989 @@
+<root version="3000" CurrentEngine="4" PreviewOutput="Master" PreviewVolume="0.2090851217508316" SendMIDICCs="true" SendMIDINotes="true">
+    <AudioFileManager name="FileManager" version="2" NumberOfSamples="123">
+        <VString name="AudioFile0Path" string="RAW_TR909/RAW_BD_909_1.wav" />
+        <VString name="AudioFile1Path" string="909 TOM/TMHI0.wav" />
+        <VString name="AudioFile2Path" string="909 TOM/TMMD0.wav" />
+        <VString name="AudioFile3Path" string="909 TOM/TMLO0.wav" />
+        <VString name="AudioFile4Path" string="CP/CP.wav" />
+        <VString name="AudioFile5Path" string="909 TOM/RIM1.wav" />
+        <VString name="AudioFile6Path" string="909 TOM/RIM2.wav" />
+        <VString name="AudioFile7Path" string="909 TOM/RIM3.wav" />
+        <VString name="AudioFile8Path" string="909 TOM/RIM4.wav" />
+        <VString name="AudioFile9Path" string="HH-CH/HH-CH.D1.wav" />
+        <VString name="AudioFile10Path" string="HH-OH/HH-OH.D2.wav" />
+        <VString name="AudioFile11Path" string="CYM/CYM.T5.wav" />
+        <VString name="AudioFile12Path" string="accent0/cr8000_bass_acc0_rr0.wav" />
+        <VString name="AudioFile13Path" string="accent0/cr8000_bass_acc0_rr1.wav" />
+        <VString name="AudioFile14Path" string="accent0/cr8000_bass_acc0_rr2.wav" />
+        <VString name="AudioFile15Path" string="accent0/cr8000_bass_acc0_rr3.wav" />
+        <VString name="AudioFile16Path" string="accent0/cr8000_bass_acc0_rr4.wav" />
+        <VString name="AudioFile17Path" string="accent0/cr8000_bass_acc0_rr5.wav" />
+        <VString name="AudioFile18Path" string="accent0/cr8000_bass_acc0_rr6.wav" />
+        <VString name="AudioFile19Path" string="accent0/cr8000_bass_acc0_rr7.wav" />
+        <VString name="AudioFile20Path" string="accent0/cr8000_tom high_acc0_rr0.wav" />
+        <VString name="AudioFile21Path" string="accent0/cr8000_tom high_acc0_rr1.wav" />
+        <VString name="AudioFile22Path" string="accent0/cr8000_tom high_acc0_rr2.wav" />
+        <VString name="AudioFile23Path" string="accent0/cr8000_tom high_acc0_rr3.wav" />
+        <VString name="AudioFile24Path" string="accent0/cr8000_tom high_acc0_rr4.wav" />
+        <VString name="AudioFile25Path" string="accent0/cr8000_tom high_acc0_rr5.wav" />
+        <VString name="AudioFile26Path" string="accent0/cr8000_tom high_acc0_rr6.wav" />
+        <VString name="AudioFile27Path" string="accent0/cr8000_tom high_acc0_rr7.wav" />
+        <VString name="AudioFile28Path" string="accent0/cr8000_tom low_acc0_rr0.wav" />
+        <VString name="AudioFile29Path" string="accent0/cr8000_tom low_acc0_rr1.wav" />
+        <VString name="AudioFile30Path" string="accent0/cr8000_tom low_acc0_rr2.wav" />
+        <VString name="AudioFile31Path" string="accent0/cr8000_tom low_acc0_rr3.wav" />
+        <VString name="AudioFile32Path" string="accent0/cr8000_tom low_acc0_rr4.wav" />
+        <VString name="AudioFile33Path" string="accent0/cr8000_tom low_acc0_rr5.wav" />
+        <VString name="AudioFile34Path" string="accent0/cr8000_tom low_acc0_rr6.wav" />
+        <VString name="AudioFile35Path" string="accent0/cr8000_tom low_acc0_rr7.wav" />
+        <VString name="AudioFile36Path" string="accent0/cr8000_snare_acc0_rr0.wav" />
+        <VString name="AudioFile37Path" string="accent0/cr8000_snare_acc0_rr1.wav" />
+        <VString name="AudioFile38Path" string="accent0/cr8000_snare_acc0_rr2.wav" />
+        <VString name="AudioFile39Path" string="accent0/cr8000_snare_acc0_rr3.wav" />
+        <VString name="AudioFile40Path" string="accent0/cr8000_snare_acc0_rr4.wav" />
+        <VString name="AudioFile41Path" string="accent0/cr8000_snare_acc0_rr5.wav" />
+        <VString name="AudioFile42Path" string="accent0/cr8000_snare_acc0_rr6.wav" />
+        <VString name="AudioFile43Path" string="accent0/cr8000_snare_acc0_rr7.wav" />
+        <VString name="AudioFile44Path" string="CR-8000/cr8000_clap_rr0.wav" />
+        <VString name="AudioFile45Path" string="CR-8000/cr8000_clap_rr1.wav" />
+        <VString name="AudioFile46Path" string="CR-8000/cr8000_clap_rr2.wav" />
+        <VString name="AudioFile47Path" string="CR-8000/cr8000_clap_rr3.wav" />
+        <VString name="AudioFile48Path" string="CR-8000/cr8000_clap_rr4.wav" />
+        <VString name="AudioFile49Path" string="CR-8000/cr8000_clap_rr5.wav" />
+        <VString name="AudioFile50Path" string="CR-8000/cr8000_clap_rr6.wav" />
+        <VString name="AudioFile51Path" string="CR-8000/cr8000_clap_rr7.wav" />
+        <VString name="AudioFile52Path" string="accent0/cr8000_rimshot_acc0_rr0.wav" />
+        <VString name="AudioFile53Path" string="accent0/cr8000_rimshot_acc0_rr1.wav" />
+        <VString name="AudioFile54Path" string="accent0/cr8000_rimshot_acc0_rr2.wav" />
+        <VString name="AudioFile55Path" string="accent0/cr8000_rimshot_acc0_rr3.wav" />
+        <VString name="AudioFile56Path" string="accent0/cr8000_rimshot_acc0_rr4.wav" />
+        <VString name="AudioFile57Path" string="accent0/cr8000_rimshot_acc0_rr5.wav" />
+        <VString name="AudioFile58Path" string="accent0/cr8000_rimshot_acc0_rr6.wav" />
+        <VString name="AudioFile59Path" string="accent0/cr8000_rimshot_acc0_rr7.wav" />
+        <VString name="AudioFile60Path" string="accent0/cr8000_conga high_acc0_rr0.wav" />
+        <VString name="AudioFile61Path" string="accent0/cr8000_conga high_acc0_rr1.wav" />
+        <VString name="AudioFile62Path" string="accent0/cr8000_conga high_acc0_rr2.wav" />
+        <VString name="AudioFile63Path" string="accent0/cr8000_conga high_acc0_rr3.wav" />
+        <VString name="AudioFile64Path" string="accent0/cr8000_conga high_acc0_rr4.wav" />
+        <VString name="AudioFile65Path" string="accent0/cr8000_conga high_acc0_rr5.wav" />
+        <VString name="AudioFile66Path" string="accent0/cr8000_conga high_acc0_rr6.wav" />
+        <VString name="AudioFile67Path" string="accent0/cr8000_conga high_acc0_rr7.wav" />
+        <VString name="AudioFile68Path" string="accent0/cr8000_conga med_acc0_rr0.wav" />
+        <VString name="AudioFile69Path" string="accent0/cr8000_conga med_acc0_rr1.wav" />
+        <VString name="AudioFile70Path" string="accent0/cr8000_conga med_acc0_rr2.wav" />
+        <VString name="AudioFile71Path" string="accent0/cr8000_conga med_acc0_rr3.wav" />
+        <VString name="AudioFile72Path" string="accent0/cr8000_conga med_acc0_rr4.wav" />
+        <VString name="AudioFile73Path" string="accent0/cr8000_conga med_acc0_rr5.wav" />
+        <VString name="AudioFile74Path" string="accent0/cr8000_conga med_acc0_rr6.wav" />
+        <VString name="AudioFile75Path" string="accent0/cr8000_conga med_acc0_rr7.wav" />
+        <VString name="AudioFile76Path" string="accent0/cr8000_conga low_acc0_rr0.wav" />
+        <VString name="AudioFile77Path" string="accent0/cr8000_conga low_acc0_rr1.wav" />
+        <VString name="AudioFile78Path" string="accent0/cr8000_conga low_acc0_rr2.wav" />
+        <VString name="AudioFile79Path" string="accent0/cr8000_conga low_acc0_rr3.wav" />
+        <VString name="AudioFile80Path" string="accent0/cr8000_conga low_acc0_rr4.wav" />
+        <VString name="AudioFile81Path" string="accent0/cr8000_conga low_acc0_rr5.wav" />
+        <VString name="AudioFile82Path" string="accent0/cr8000_conga low_acc0_rr6.wav" />
+        <VString name="AudioFile83Path" string="accent0/cr8000_conga low_acc0_rr7.wav" />
+        <VString name="AudioFile84Path" string="CR-8000/cr8000_cowbell_rr0.wav" />
+        <VString name="AudioFile85Path" string="CR-8000/cr8000_cowbell_rr1.wav" />
+        <VString name="AudioFile86Path" string="CR-8000/cr8000_cowbell_rr2.wav" />
+        <VString name="AudioFile87Path" string="CR-8000/cr8000_cowbell_rr3.wav" />
+        <VString name="AudioFile88Path" string="CR-8000/cr8000_cowbell_rr4.wav" />
+        <VString name="AudioFile89Path" string="CR-8000/cr8000_cowbell_rr5.wav" />
+        <VString name="AudioFile90Path" string="CR-8000/cr8000_cowbell_rr6.wav" />
+        <VString name="AudioFile91Path" string="CR-8000/cr8000_cowbell_rr7.wav" />
+        <VString name="AudioFile92Path" string="accent0/cr8000_hihat closed_acc0_rr0.wav" />
+        <VString name="AudioFile93Path" string="accent0/cr8000_hihat closed_acc0_rr1.wav" />
+        <VString name="AudioFile94Path" string="accent0/cr8000_hihat closed_acc0_rr2.wav" />
+        <VString name="AudioFile95Path" string="accent0/cr8000_hihat closed_acc0_rr3.wav" />
+        <VString name="AudioFile96Path" string="accent0/cr8000_hihat closed_acc0_rr4.wav" />
+        <VString name="AudioFile97Path" string="accent0/cr8000_hihat closed_acc0_rr5.wav" />
+        <VString name="AudioFile98Path" string="accent0/cr8000_hihat closed_acc0_rr6.wav" />
+        <VString name="AudioFile99Path" string="accent0/cr8000_hihat closed_acc0_rr7.wav" />
+        <VString name="AudioFile100Path" string="accent0/cr8000_hihat open_acc0_rr0.wav" />
+        <VString name="AudioFile101Path" string="accent0/cr8000_hihat open_acc0_rr1.wav" />
+        <VString name="AudioFile102Path" string="accent0/cr8000_hihat open_acc0_rr2.wav" />
+        <VString name="AudioFile103Path" string="accent0/cr8000_hihat open_acc0_rr3.wav" />
+        <VString name="AudioFile104Path" string="accent0/cr8000_hihat open_acc0_rr4.wav" />
+        <VString name="AudioFile105Path" string="accent0/cr8000_hihat open_acc0_rr5.wav" />
+        <VString name="AudioFile106Path" string="accent0/cr8000_hihat open_acc0_rr6.wav" />
+        <VString name="AudioFile107Path" string="accent0/cr8000_hihat open_acc0_rr7.wav" />
+        <VString name="AudioFile108Path" string="accent0/cr8000_cymbal_acc0_rr0.wav" />
+        <VString name="AudioFile109Path" string="accent0/cr8000_cymbal_acc0_rr1.wav" />
+        <VString name="AudioFile110Path" string="accent0/cr8000_cymbal_acc0_rr2.wav" />
+        <VString name="AudioFile111Path" string="accent0/cr8000_cymbal_acc0_rr3.wav" />
+        <VString name="AudioFile112Path" string="accent0/cr8000_cymbal_acc0_rr4.wav" />
+        <VString name="AudioFile113Path" string="accent0/cr8000_cymbal_acc0_rr5.wav" />
+        <VString name="AudioFile114Path" string="accent0/cr8000_cymbal_acc0_rr6.wav" />
+        <VString name="AudioFile115Path" string="accent0/cr8000_cymbal_acc0_rr7.wav" />
+        <VString name="AudioFile116Path" string="xstatic3/6312 FX LE.wav" />
+        <VString name="AudioFile117Path" string="chab/Strings Hi 126x9.wav" />
+        <VString name="AudioFile118Path" string="chab/dub t8 classic.aif" />
+        <VString name="AudioFile119Path" string="chab06/bd outkast808.aif" />
+        <VString name="AudioFile120Path" string="chab06/bd carl craig_Noise.wav" />
+        <VString name="AudioFile121Path" string="chab/dub t8 classic hi.aif" />
+        <VString name="AudioFile122Path" string="chab/dub t8 rev.aif" />
+    </AudioFileManager>
+    <MasterChannel name="MasterChannel" version="2" Gain="0.7928475141525269">
+        <EffectChain name="EffectChain" version="2100">
+            <Effect name="Effect0" version="2" Attack="0.2700000107288361" EffectType="Drum Dynamics" Fast="1" Sustain="0.4500000178813934" />
+        </EffectChain>
+    </MasterChannel>
+    <BindingMap name="Bindings" version="2" />
+    <SceneManager name="Scenes" CurrentScene="0">
+        <Scene name="Scene0" start="bar" used="true">
+            <VFixedString_64 name="name" string="" />
+            <SceneEngine name="Eng0" patt="0" pattpower="true" />
+            <SceneEngine name="Eng1" patt="0" pattpower="true" />
+            <SceneEngine name="Eng2" patt="0" pattpower="true" />
+            <SceneEngine name="Eng3" patt="0" pattpower="true" />
+            <SceneEngine name="Eng4" patt="0" pattpower="false" />
+            <SceneEngine name="Eng5" patt="0" pattpower="false" />
+            <SceneEngine name="Eng6" patt="0" pattpower="false" />
+            <SceneEngine name="Eng7" patt="0" pattpower="false" />
+        </Scene>
+        <Scene name="Scene1" start="bar" used="true">
+            <VFixedString_64 name="name" string="" />
+            <SceneEngine name="Eng0" patt="0" pattpower="true" />
+            <SceneEngine name="Eng1" patt="0" pattpower="true" />
+            <SceneEngine name="Eng2" patt="0" pattpower="true" />
+            <SceneEngine name="Eng3" patt="1" pattpower="false" />
+            <SceneEngine name="Eng4" patt="0" pattpower="false" />
+            <SceneEngine name="Eng5" patt="0" pattpower="false" />
+            <SceneEngine name="Eng6" patt="0" pattpower="false" />
+            <SceneEngine name="Eng7" patt="0" pattpower="false" />
+        </Scene>
+        <Scene name="Scene2" start="bar" used="true">
+            <VFixedString_64 name="name" string="" />
+            <SceneEngine name="Eng0" patt="1" pattpower="true" />
+            <SceneEngine name="Eng1" patt="0" pattpower="true" />
+            <SceneEngine name="Eng2" patt="0" pattpower="true" />
+            <SceneEngine name="Eng3" patt="1" pattpower="false" />
+            <SceneEngine name="Eng4" patt="0" pattpower="false" />
+            <SceneEngine name="Eng5" patt="0" pattpower="false" />
+            <SceneEngine name="Eng6" patt="0" pattpower="false" />
+            <SceneEngine name="Eng7" patt="0" pattpower="false" />
+        </Scene>
+    </SceneManager>
+    <SongSequencer name="Song" SongEditorZoom="8">
+        <Song name="Song">
+            <SongTrack name="Track0">
+                <SongPart name="Part0" length="96" mute="false" patt="0" phase="0" starttime="0" />
+                <SongPart name="Part1" length="16" mute="false" patt="0" phase="0" starttime="100" />
+            </SongTrack>
+            <SongTrack name="Track1">
+                <SongPart name="Part0" length="148" mute="false" patt="0" phase="0" starttime="0" />
+            </SongTrack>
+            <SongTrack name="Track2" />
+            <SongTrack name="Track3" />
+            <SongTrack name="Track4" />
+            <SongTrack name="Track5" />
+            <SongTrack name="Track6" />
+            <SongTrack name="Track7" />
+        </Song>
+    </SongSequencer>
+    <TimeInfo name="TimeInfo" Quantize="true" />
+    <Sampler name="Sampler" version="2" beatsmode="true" inputgain="1" inputthru="false" outputgain="1" recbars="1" recbeats="0" recordsource="Master" recsecs="2" startthreshold="0.1000000014901161" stopthreshold="0.005619999952614307" />
+    <Metronome name="Metronome" version="2" Gain="0.7937009930610657" Mute="true" OutputLocation="Master" />
+    <Engine name="Engine0" version="3000" Gain="0.7937009930610657" Name="909" SwingTemplateDepth="1">
+        <SwingTemplate name="SwingTemplate" version="2" NumberOfSteps="16" S1="-0.03" S10="-0.015" S11="-0.024" S12="0.02" S13="0.008999999999999999" S14="0.004" S15="-0.003" S2="-0.048" S3="-0.022" S4="-0.053" S5="-0.02" S6="-0.051" S7="-0.018" S8="0.004" S9="-0.002">
+            <FixedString name="SwingTemplateName" string="909Shuffle1" />
+        </SwingTemplate>
+        <EngineState name="EngineState" version="2" CurrentPattern="2" P0HScoll="0, 0, 1761, 12" P0VScoll="0, 326, 12, 222" padSelAnchor="6" padSelItems="64">
+            <PadState name="PadState4" version="2" Atype0="2" layerSelAnchor="0" layerSelItems="1" />
+            <PadState name="PadState12" version="2" Atype0="2" layerSelAnchor="3" layerSelItems="8" />
+        </EngineState>
+        <StepPattern name="StepPattern0" version="2" MonoModeActive="false" PatternSteps="16" Resolution="1/16" SyncMode="Slave">
+            <VFixedString_64 name="PatternName" string="Pattern 1" />
+            <Track name="Track0" version="3000" Gain="1" NumberOfSteps="16" TrackLength="16">
+                <Step name="S0" State="true" />
+                <Step name="S4" State="true" Velocity="0.7450002431869507" />
+                <Step name="S8" State="true" />
+                <Step name="S12" State="true" Velocity="0.6500003337860107" />
+                <Step name="S16" State="true" />
+                <Step name="S24" State="true" />
+                <Step name="S32" State="true" />
+                <Step name="S40" State="true" />
+                <Step name="S48" State="true" />
+                <Step name="S56" State="true" />
+            </Track>
+            <Track name="Track2" version="3000" Gain="1" Mute="true" NumberOfSteps="16" TrackLength="16">
+                <Step name="S7" State="true" />
+                <Step name="S23" State="true" />
+            </Track>
+            <Track name="Track3" version="3000" Gain="1" Mute="true" NumberOfSteps="16" TrackLength="16">
+                <Step name="S2" State="true" Velocity="0.8801569938659668" />
+                <Step name="S6" State="true" Velocity="0.8951569795608521" />
+                <Step name="S18" State="true" Velocity="0.8801569938659668" />
+                <Step name="S22" State="true" Velocity="0.8951569795608521" />
+            </Track>
+            <Track name="Track4" version="3000" Gain="1" NumberOfSteps="16" TrackLength="16">
+                <Step name="S4" State="true" Velocity="0.8600000143051147" />
+                <Step name="S12" State="true" Velocity="0.8600000143051147" />
+                <Step name="S20" State="true" Velocity="0.8600000143051147" />
+                <Step name="S28" State="true" Velocity="0.8600000143051147" />
+                <Step name="S36" State="true" Velocity="0.8600000143051147" />
+                <Step name="S44" State="true" Velocity="0.8600000143051147" />
+                <Step name="S52" State="true" Velocity="0.8600000143051147" />
+                <Step name="S60" State="true" Velocity="0.8600000143051147" />
+            </Track>
+            <Track name="Track5" version="3000" Gain="1" NumberOfSteps="16" TrackLength="16">
+                <Step name="S0" State="true" />
+                <Step name="S4" State="true" />
+                <Step name="S8" State="true" />
+                <Step name="S12" State="true" />
+                <Step name="S16" State="true" />
+                <Step name="S20" State="true" />
+                <Step name="S24" State="true" />
+                <Step name="S28" State="true" />
+                <Step name="S32" State="true" />
+                <Step name="S36" State="true" />
+                <Step name="S40" State="true" />
+                <Step name="S44" State="true" />
+                <Step name="S48" State="true" />
+                <Step name="S52" State="true" />
+                <Step name="S56" State="true" />
+                <Step name="S60" State="true" />
+            </Track>
+            <Track name="Track6" version="3000" Gain="1" NumberOfSteps="16" TrackLength="16">
+                <Step name="S1" State="true" Velocity="0.8818899989128113" />
+                <Step name="S4" State="true" Velocity="0.8818899989128113" />
+                <Step name="S12" State="true" Velocity="0.8818899989128113" />
+                <Step name="S14" State="true" Velocity="0.8818899989128113" />
+                <Step name="S15" State="true" Velocity="0.8818899989128113" />
+                <Step name="S17" State="true" Velocity="0.8818899989128113" />
+                <Step name="S18" State="true" Velocity="0.8818899989128113" />
+                <Step name="S20" State="true" Velocity="0.8818899989128113" />
+                <Step name="S22" State="true" Velocity="0.8818899989128113" />
+                <Step name="S23" State="true" Velocity="0.8818899989128113" />
+                <Step name="S25" State="true" Velocity="0.8818899989128113" />
+                <Step name="S26" State="true" Velocity="0.8818899989128113" />
+                <Step name="S28" State="true" Velocity="0.8818899989128113" />
+                <Step name="S30" State="true" Velocity="0.8818899989128113" />
+                <Step name="S31" State="true" Velocity="0.8818899989128113" />
+                <Step name="S33" State="true" Velocity="0.8818899989128113" />
+                <Step name="S34" State="true" Velocity="0.8818899989128113" />
+                <Step name="S36" State="true" Velocity="0.8818899989128113" />
+                <Step name="S38" State="true" Velocity="0.8818899989128113" />
+                <Step name="S39" State="true" Velocity="0.8818899989128113" />
+                <Step name="S41" State="true" Velocity="0.8818899989128113" />
+                <Step name="S42" State="true" Velocity="0.8818899989128113" />
+                <Step name="S44" State="true" Velocity="0.8818899989128113" />
+                <Step name="S46" State="true" Velocity="0.8818899989128113" />
+                <Step name="S47" State="true" Velocity="0.8818899989128113" />
+                <Step name="S49" State="true" Velocity="0.8818899989128113" />
+                <Step name="S50" State="true" Velocity="0.8818899989128113" />
+                <Step name="S52" State="true" Velocity="0.8818899989128113" />
+                <Step name="S54" State="true" Velocity="0.8818899989128113" />
+                <Step name="S55" State="true" Velocity="0.8818899989128113" />
+                <Step name="S57" State="true" Velocity="0.8818899989128113" />
+                <Step name="S58" State="true" Velocity="0.8818899989128113" />
+                <Step name="S60" State="true" Velocity="0.8818899989128113" />
+                <Step name="S62" State="true" Velocity="0.8818899989128113" />
+                <Step name="S63" State="true" Velocity="0.8818899989128113" />
+            </Track>
+            <Track name="Track7" version="3000" Gain="1" NumberOfSteps="16" TrackLength="16">
+                <Step name="S0" State="true" />
+                <Step name="S4" State="true" />
+                <Step name="S8" State="true" />
+                <Step name="S12" State="true" />
+                <Step name="S16" State="true" />
+                <Step name="S20" State="true" />
+                <Step name="S24" State="true" />
+                <Step name="S28" State="true" />
+                <Step name="S32" State="true" />
+                <Step name="S36" State="true" />
+                <Step name="S40" State="true" />
+                <Step name="S44" State="true" />
+                <Step name="S48" State="true" />
+                <Step name="S52" State="true" />
+                <Step name="S56" State="true" />
+                <Step name="S60" State="true" />
+            </Track>
+            <Track name="Track12" version="3000" Gain="1" Mute="true" NumberOfSteps="16" TrackLength="16">
+                <Step name="S0" State="true" Velocity="0.5550003051757812" />
+                <Step name="S3" State="true" Velocity="0.8599997162818909" />
+                <Step name="S4" State="true" Velocity="0.8599997162818909" />
+                <Step name="S6" State="true" />
+                <Step name="S7" State="true" />
+                <Step name="S8" State="true" Velocity="0.5550003051757812" />
+                <Step name="S11" State="true" Velocity="0.8599997162818909" />
+                <Step name="S12" State="true" Velocity="0.8599997162818909" />
+                <Step name="S14" State="true" />
+                <Step name="S15" State="true" />
+                <Step name="S16" State="true" Velocity="0.5550003051757812" />
+                <Step name="S19" State="true" Velocity="0.8599997162818909" />
+                <Step name="S20" State="true" Velocity="0.8599997162818909" />
+                <Step name="S22" State="true" />
+                <Step name="S23" State="true" />
+                <Step name="S24" State="true" Velocity="0.5550003051757812" />
+                <Step name="S27" State="true" Velocity="0.8599997162818909" />
+                <Step name="S28" State="true" Velocity="0.8599997162818909" />
+                <Step name="S30" State="true" />
+                <Step name="S31" State="true" />
+                <Step name="S32" State="true" Velocity="0.5550003051757812" />
+                <Step name="S35" State="true" Velocity="0.8599997162818909" />
+                <Step name="S36" State="true" Velocity="0.8599997162818909" />
+                <Step name="S38" State="true" />
+                <Step name="S39" State="true" />
+                <Step name="S40" State="true" Velocity="0.5550003051757812" />
+                <Step name="S43" State="true" Velocity="0.8599997162818909" />
+                <Step name="S44" State="true" Velocity="0.8599997162818909" />
+                <Step name="S46" State="true" />
+                <Step name="S47" State="true" />
+                <Step name="S48" State="true" Velocity="0.5550003051757812" />
+                <Step name="S51" State="true" Velocity="0.8599997162818909" />
+                <Step name="S52" State="true" Velocity="0.8599997162818909" />
+                <Step name="S54" State="true" />
+                <Step name="S55" State="true" />
+                <Step name="S56" State="true" Velocity="0.5550003051757812" />
+                <Step name="S59" State="true" Velocity="0.8599997162818909" />
+                <Step name="S60" State="true" Velocity="0.8599997162818909" />
+                <Step name="S62" State="true" />
+                <Step name="S63" State="true" />
+            </Track>
+            <Track name="Track13" version="3000" Gain="1" Mute="true" NumberOfSteps="16" TrackLength="16">
+                <Step name="S2" State="true" />
+                <Step name="S10" State="true" />
+                <Step name="S18" State="true" />
+                <Step name="S26" State="true" />
+                <Step name="S34" State="true" />
+                <Step name="S42" State="true" />
+                <Step name="S50" State="true" />
+                <Step name="S58" State="true" />
+            </Track>
+            <Track name="Track14" version="3000" Gain="1" Mute="true" NumberOfSteps="16" TrackLength="16">
+                <Step name="S0" State="true" />
+                <Step name="S2" State="true" />
+                <Step name="S4" State="true" Velocity="0.8750001192092896" />
+                <Step name="S6" State="true" Velocity="0.4300005435943604" />
+                <Step name="S8" State="true" Velocity="0.8750001192092896" />
+                <Step name="S10" State="true" Velocity="0.4300005435943604" />
+                <Step name="S12" State="true" Velocity="0.8750001192092896" />
+                <Step name="S14" State="true" Velocity="0.4300005435943604" />
+                <Step name="S16" State="true" Velocity="0.8750001192092896" />
+                <Step name="S18" State="true" Velocity="0.4300005435943604" />
+                <Step name="S20" State="true" Velocity="0.8750001192092896" />
+                <Step name="S22" State="true" Velocity="0.4300005435943604" />
+                <Step name="S24" State="true" Velocity="0.8750001192092896" />
+                <Step name="S26" State="true" Velocity="0.4300005435943604" />
+                <Step name="S28" State="true" Velocity="0.8750001192092896" />
+                <Step name="S30" State="true" Velocity="0.4300005435943604" />
+                <Step name="S32" State="true" Velocity="0.8750001192092896" />
+                <Step name="S34" State="true" Velocity="0.4300005435943604" />
+                <Step name="S36" State="true" Velocity="0.8750001192092896" />
+                <Step name="S38" State="true" Velocity="0.4300005435943604" />
+                <Step name="S40" State="true" Velocity="0.8750001192092896" />
+                <Step name="S42" State="true" Velocity="0.4300005435943604" />
+                <Step name="S44" State="true" Velocity="0.8750001192092896" />
+                <Step name="S46" State="true" Velocity="0.4300005435943604" />
+                <Step name="S48" State="true" Velocity="0.8750001192092896" />
+                <Step name="S50" State="true" Velocity="0.4300005435943604" />
+                <Step name="S52" State="true" Velocity="0.8750001192092896" />
+                <Step name="S54" State="true" Velocity="0.4300005435943604" />
+                <Step name="S56" State="true" Velocity="0.8750001192092896" />
+                <Step name="S58" State="true" Velocity="0.4300005435943604" />
+                <Step name="S60" State="true" Velocity="0.8750001192092896" />
+                <Step name="S62" State="true" Velocity="0.4300005435943604" />
+            </Track>
+        </StepPattern>
+        <StepPattern name="StepPattern1" version="2" MonoModeActive="false" PatternSteps="16" Resolution="1/16" SyncMode="Slave">
+            <VFixedString_64 name="PatternName" string="Pattern 1" />
+            <Track name="Track0" version="3000" Gain="1" NumberOfSteps="16" TrackLength="16">
+                <Step name="S0" State="true" />
+                <Step name="S4" State="true" />
+                <Step name="S8" State="true" />
+                <Step name="S12" State="true" />
+            </Track>
+            <Track name="Track2" version="3000" Gain="1" Mute="true" NumberOfSteps="16" TrackLength="16">
+                <Step name="S7" State="true" />
+            </Track>
+            <Track name="Track3" version="3000" Gain="1" Mute="true" NumberOfSteps="16" TrackLength="16">
+                <Step name="S2" State="true" Velocity="0.8801569938659668" />
+                <Step name="S6" State="true" Velocity="0.8951569795608521" />
+            </Track>
+            <Track name="Track4" version="3000" Gain="1" NumberOfSteps="16" TrackLength="16">
+                <Step name="S4" State="true" Velocity="0.8600000143051147" />
+                <Step name="S12" State="true" Velocity="0.8600000143051147" />
+            </Track>
+            <Track name="Track6" version="3000" Gain="1" Mute="true" NumberOfSteps="16" TrackLength="16">
+                <Step name="S1" State="true" Velocity="0.8818899989128113" />
+                <Step name="S2" State="true" Velocity="0.8818899989128113" />
+                <Step name="S4" State="true" Velocity="0.8818899989128113" />
+                <Step name="S6" State="true" Velocity="0.8818899989128113" />
+                <Step name="S7" State="true" Velocity="0.8818899989128113" />
+                <Step name="S9" State="true" Velocity="0.8818899989128113" />
+                <Step name="S10" State="true" Velocity="0.8818899989128113" />
+                <Step name="S12" State="true" Velocity="0.8818899989128113" />
+                <Step name="S14" State="true" Velocity="0.8818899989128113" />
+                <Step name="S15" State="true" Velocity="0.8818899989128113" />
+            </Track>
+            <Track name="Track12" version="3000" Gain="1" NumberOfSteps="16" TrackLength="16">
+                <Step name="S0" State="true" Velocity="0.5550003051757812" />
+                <Step name="S3" State="true" Velocity="0.8599997162818909" />
+                <Step name="S4" State="true" Velocity="0.8599997162818909" />
+                <Step name="S6" State="true" />
+                <Step name="S7" State="true" />
+                <Step name="S8" State="true" Velocity="0.5550003051757812" />
+                <Step name="S11" State="true" Velocity="0.8599997162818909" />
+                <Step name="S12" State="true" Velocity="0.8599997162818909" />
+                <Step name="S14" State="true" />
+                <Step name="S15" State="true" />
+            </Track>
+            <Track name="Track13" version="3000" Gain="1" NumberOfSteps="16" TrackLength="16">
+                <Step name="S2" State="true" />
+                <Step name="S9" State="true" Velocity="0.6150003671646118" />
+                <Step name="S10" State="true" />
+            </Track>
+            <Track name="Track14" version="3000" Gain="1" NumberOfSteps="16" TrackLength="16">
+                <Step name="S2" State="true" />
+                <Step name="S6" State="true" />
+                <Step name="S10" State="true" />
+                <Step name="S14" State="true" Velocity="0.9950000047683716" />
+            </Track>
+        </StepPattern>
+        <StepPattern name="StepPattern2" version="2" MonoModeActive="false" PatternSteps="16" Resolution="1/16" SyncMode="Slave">
+            <VFixedString_64 name="PatternName" string="Pattern 1" />
+            <Track name="Track0" version="3000" Gain="1" NumberOfSteps="16" TrackLength="16">
+                <Step name="S0" State="true" />
+                <Step name="S4" State="true" />
+                <Step name="S8" State="true" />
+                <Step name="S12" State="true" />
+            </Track>
+            <Track name="Track2" version="3000" Gain="1" Mute="true" NumberOfSteps="16" TrackLength="16">
+                <Step name="S7" State="true" />
+            </Track>
+            <Track name="Track3" version="3000" Gain="1" Mute="true" NumberOfSteps="16" TrackLength="16">
+                <Step name="S2" State="true" Velocity="0.8801569938659668" />
+                <Step name="S6" State="true" Velocity="0.8951569795608521" />
+            </Track>
+            <Track name="Track4" version="3000" Gain="1" NumberOfSteps="16" TrackLength="16">
+                <Step name="S4" State="true" Velocity="0.8600000143051147" />
+                <Step name="S12" State="true" Velocity="0.8600000143051147" />
+            </Track>
+            <Track name="Track5" version="3000" Gain="1" NumberOfSteps="16" TrackLength="16">
+                <Step name="S0" State="true" />
+                <Step name="S4" State="true" />
+                <Step name="S8" State="true" />
+                <Step name="S12" State="true" />
+            </Track>
+            <Track name="Track6" version="3000" Gain="1" Mute="true" NumberOfSteps="16" TrackLength="16">
+                <Step name="S1" State="true" Velocity="0.8818899989128113" />
+                <Step name="S2" State="true" Velocity="0.8818899989128113" />
+                <Step name="S4" State="true" Velocity="0.8818899989128113" />
+                <Step name="S6" State="true" Velocity="0.8818899989128113" />
+                <Step name="S7" State="true" Velocity="0.8818899989128113" />
+                <Step name="S9" State="true" Velocity="0.8818899989128113" />
+                <Step name="S10" State="true" Velocity="0.8818899989128113" />
+                <Step name="S12" State="true" Velocity="0.8818899989128113" />
+                <Step name="S14" State="true" Velocity="0.8818899989128113" />
+                <Step name="S15" State="true" Velocity="0.8818899989128113" />
+            </Track>
+            <Track name="Track7" version="3000" Gain="1" NumberOfSteps="16" TrackLength="16">
+                <Step name="S0" State="true" />
+                <Step name="S4" State="true" />
+                <Step name="S8" State="true" />
+                <Step name="S12" State="true" />
+            </Track>
+            <Track name="Track12" version="3000" Gain="1" NumberOfSteps="16" TrackLength="16">
+                <Step name="S0" State="true" Velocity="0.5550003051757812" />
+                <Step name="S3" State="true" Velocity="0.8599997162818909" />
+                <Step name="S4" State="true" Velocity="0.8599997162818909" />
+                <Step name="S6" State="true" />
+                <Step name="S7" State="true" />
+                <Step name="S8" State="true" Velocity="0.5550003051757812" />
+                <Step name="S11" State="true" Velocity="0.8599997162818909" />
+                <Step name="S12" State="true" Velocity="0.8599997162818909" />
+                <Step name="S14" State="true" />
+                <Step name="S15" State="true" />
+            </Track>
+            <Track name="Track13" version="3000" Gain="1" NumberOfSteps="16" TrackLength="16">
+                <Step name="S2" State="true" />
+                <Step name="S9" State="true" Velocity="0.6150003671646118" />
+                <Step name="S10" State="true" />
+            </Track>
+            <Track name="Track14" version="3000" Gain="1" Mute="true" NumberOfSteps="16" TrackLength="16">
+                <Step name="S2" State="true" />
+                <Step name="S6" State="true" />
+                <Step name="S10" State="true" />
+                <Step name="S14" State="true" Velocity="0.9950000047683716" />
+            </Track>
+        </StepPattern>
+        <Pad name="Pad0" version="2" Gain="0.6682133674621582" PadMode="Round robin">
+            <EffectChain name="EffectChain" version="2100">
+                <Effect name="Effect0" version="2" EffectType="Parametric EQ" HighQ="0.6899399161338806" Highfreq="0.527105987071991" Highgain="0.7549999952316284" LowQ="0.6151480078697205" Lowfreq="0.5381999611854553" Lowgain="0.5802070498466492" Mix="1" />
+            </EffectChain>
+            <Layer name="Layer0" version="3300" AmpEnvHold="0.2873104810714722" AudioFileName="RAW_TR909/RAW_BD_909_1.wav" Cutoff="0.2099999934434891" FilterActive="1" FilterDrive="0.4300000071525574" FilterType="0.2222222238779068" FreeEnvHold="0.2873104810714722" Gain="0.7937009930610657" LayerGain="0.7937009930610657" VoiceGain="0.5487006306648254">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="18030" SampleLength="18030" StartSample="0" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="18030" SampleLength="18030" StartSample="0" />
+                <FixedString name="LayerName" string="RAW_BD_909_1" />
+            </Layer>
+            <FixedString name="PadName" string="P1 RAW_BD_909_1" />
+        </Pad>
+        <Pad name="Pad1" version="2" Gain="0.7937009930610657">
+            <Layer name="Layer0" version="3300" AmpEnvHold="0.3441919982433319" AudioFileName="909 TOM/TMHI0.wav" FreeEnvHold="0.3441919982433319" Gain="0.7937009930610657" LayerGain="0.7937009930610657">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="37136" SampleLength="37136" StartSample="0" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="37136" SampleLength="37136" StartSample="0" />
+                <FixedString name="LayerName" string="TMHI0" />
+            </Layer>
+            <FixedString name="PadName" string="TM HI" />
+        </Pad>
+        <Pad name="Pad2" version="2" Gain="0.6287006735801697">
+            <Layer name="Layer0" version="3300" AmpEnvHold="0.3441370129585266" AudioFileName="909 TOM/TMMD0.wav" FreeEnvHold="0.3441370129585266" Gain="0.7937009930610657" LayerGain="0.7937009930610657">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="37112" SampleLength="37112" StartSample="0" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="37112" SampleLength="37112" StartSample="0" />
+                <FixedString name="LayerName" string="TMMD0" />
+            </Layer>
+            <FixedString name="PadName" string="TM MD" />
+        </Pad>
+        <Pad name="Pad3" version="2" AuxSend0="0.5699999928474426" Gain="0.8337004780769348">
+            <Layer name="Layer0" version="3300" AmpEnvHold="0.3465589880943298" AudioFileName="909 TOM/TMLO0.wav" FreeEnvHold="0.3465589880943298" Gain="0.7937009930610657" LayerGain="0.7937009930610657">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="38168" SampleLength="38168" StartSample="0" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="38168" SampleLength="38168" StartSample="0" />
+                <FixedString name="LayerName" string="TMLO0" />
+            </Layer>
+            <FixedString name="PadName" string="TM LO" />
+        </Pad>
+        <Pad name="Pad4" version="2" AuxSend0="0.4800000190734863" Gain="0.7644322514533997" PadMode="Random">
+            <EffectChain name="EffectChain" version="2100">
+                <Effect name="Effect0" version="2" EffectType="Parametric EQ" HighQ="0.559939980506897" Highfreq="0.7171059250831604" Highgain="0.7200000882148743" LowQ="0.5701479911804199" Lowfreq="0.4781999886035919" Lowgain="0.5002070069313049" Mix="1" />
+            </EffectChain>
+            <Layer name="Layer0" version="3300" AmpEnvHold="0.3911319971084595" AudioFileName="CP/CP.wav" FreeEnvHold="0.4472300112247467" Gain="0.7937009930610657" LayerGain="0.7937009930610657" VoiceGain="0.8337005376815796">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="211712" SampleLength="105856" StartSample="105856" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="211712" SampleLength="105856" StartSample="105856" />
+                <FixedString name="LayerName" string="CP" />
+            </Layer>
+            <Layer name="Layer1" version="3300" AmpEnvHold="0.3911319971084595" AudioFileName="CP/CP.wav" FreeEnvHold="0.4472300112247467" Gain="0.7937009930610657" LayerGain="0.7937009930610657" VoiceGain="0.8337005376815796">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="317568" SampleLength="105856" StartSample="211712" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="317568" SampleLength="105856" StartSample="211712" />
+                <FixedString name="LayerName" string="CP" />
+            </Layer>
+            <Layer name="Layer3" version="3300" AmpEnvHold="0.3909960091114044" AudioFileName="CP/CP.wav" FreeEnvHold="0.4470950067043304" Gain="0.7937009930610657" LayerGain="0.7937009930610657" VoiceGain="0.8337005376815796">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="529152" SampleLength="105728" StartSample="423424" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="529152" SampleLength="105728" StartSample="423424" />
+                <FixedString name="LayerName" string="CP" />
+            </Layer>
+            <Layer name="Layer4" version="3300" AmpEnvHold="0.3911310136318207" AudioFileName="CP/CP.wav" FreeEnvHold="0.4472300112247467" Gain="0.7937009930610657" LayerGain="0.7937009930610657" VoiceGain="0.8337005376815796">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="635008" SampleLength="105856" StartSample="529152" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="635008" SampleLength="105856" StartSample="529152" />
+                <FixedString name="LayerName" string="CP" />
+            </Layer>
+            <Layer name="Layer5" version="3300" AmpEnvHold="0.3963690102100372" AudioFileName="CP/CP.wav" FreeEnvHold="0.4472300112247467" Gain="0.7937009930610657" LayerGain="0.7937009930610657" VoiceGain="0.8337005376815796">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="740864" SampleLength="105856" StartSample="635008" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="740864" SampleLength="105856" StartSample="635008" />
+                <FixedString name="LayerName" string="CP" />
+            </Layer>
+            <Layer name="Layer6" version="3300" AmpEnvHold="0.3927620053291321" AudioFileName="CP/CP.wav" FreeEnvHold="0.4472300112247467" Gain="0.7937009930610657" LayerGain="0.7937009930610657" VoiceGain="0.8337005376815796">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="846720" SampleLength="105856" StartSample="740864" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="846720" SampleLength="105856" StartSample="740864" />
+                <FixedString name="LayerName" string="CP" />
+            </Layer>
+            <FixedString name="PadName" string="CP" />
+        </Pad>
+        <Pad name="Pad5" version="2">
+            <Layer name="Layer0" version="3300" AmpEnvHold="0.279136061668396" AudioFileName="chab06/bd outkast808.aif" Cutoff="0.4049999713897705" EnvTracksPitch="true" FilterActive="1" FreeEnvHold="0.279136061668396" VoiceGain="0.5987005233764648">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="16064" SampleLength="16064" StartSample="0" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="16064" SampleLength="16064" StartSample="0" />
+                <FixedString name="LayerName" string="bd outkast808" />
+            </Layer>
+            <FixedString name="PadName" string="P6 bd outkast808" />
+        </Pad>
+        <Pad name="Pad6" version="2" Gain="0.7537000179290771" PadMode="Random">
+            <Layer name="Layer0" version="3300" AmpEnvHold="0.3064500093460083" AudioFileName="909 TOM/RIM1.wav" Cutoff="0.5199999809265137" FilterActive="1" FilterAlgorithm="0" FilterDrive="0.3050000071525574" FilterType="0.190476194024086" FreeEnvHold="0.3064500093460083" Gain="0.7937009930610657" LayerGain="0.7937009930610657" Resonance="0.375" VoiceGain="0.823700487613678">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="23336" SampleLength="23336" StartSample="0" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="23336" SampleLength="23336" StartSample="0" />
+                <FixedString name="LayerName" string="RIM1" />
+            </Layer>
+            <Layer name="Layer1" version="3300" AmpEnvHold="0.3167049884796143" AudioFileName="909 TOM/RIM2.wav" Cutoff="0.559999942779541" FilterActive="1" FilterAlgorithm="0" FilterDrive="0.1100000143051147" FilterType="0.095238097012043" FreeEnvHold="0.3167049884796143" Gain="0.7937009930610657" LayerGain="0.7937009930610657" Resonance="0.239999994635582" VoiceGain="0.823700487613678">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="26620" SampleLength="26620" StartSample="0" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="26620" SampleLength="26620" StartSample="0" />
+                <FixedString name="LayerName" string="RIM2" />
+            </Layer>
+            <Layer name="Layer2" version="3300" AmpEnvHold="0.3273940086364746" AudioFileName="909 TOM/RIM3.wav" Cutoff="0.559999942779541" FilterActive="1" FilterAlgorithm="0" FilterDrive="0.1100000143051147" FilterType="0.095238097012043" FreeEnvHold="0.3273940086364746" Gain="0.7937009930610657" LayerGain="0.7937009930610657" Resonance="0.239999994635582" VoiceGain="0.823700487613678">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="30400" SampleLength="30400" StartSample="0" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="30400" SampleLength="30400" StartSample="0" />
+                <FixedString name="LayerName" string="RIM3" />
+            </Layer>
+            <Layer name="Layer3" version="3300" AmpEnvHold="0.3194270133972168" AudioFileName="909 TOM/RIM4.wav" Cutoff="0.559999942779541" FilterActive="1" FilterAlgorithm="0" FilterDrive="0.1100000143051147" FilterType="0.095238097012043" FreeEnvHold="0.3194270133972168" Gain="0.7937009930610657" LayerGain="0.7937009930610657" Resonance="0.239999994635582" VoiceGain="0.823700487613678">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="27547" SampleLength="27547" StartSample="0" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="27547" SampleLength="27547" StartSample="0" />
+                <FixedString name="LayerName" string="RIM4" />
+            </Layer>
+            <FixedString name="PadName" string="Rim" />
+        </Pad>
+        <Pad name="Pad7" version="2" Gain="0.6937006711959839">
+            <Layer name="Layer0" version="3300" AmpEnvHold="0.2987726032733917" AudioFileName="chab06/bd carl craig_Noise.wav" CoarseTune="0.5350000858306885" Cutoff="0.5250000357627869" EnvTracksPitch="true" FilterActive="1" FilterAlgorithm="0.3333333432674408" FilterDrive="0.425000011920929" FilterType="0.4444444477558136" FreeEnvHold="0.2987726032733917" VoiceGain="0.8787004947662354">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="21084" SampleLength="21084" StartSample="0" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="21084" SampleLength="21084" StartSample="0" />
+                <FixedString name="LayerName" string="bd carl craig_Noise" />
+            </Layer>
+            <FixedString name="PadName" string="P8 bd carl craig_Noise" />
+        </Pad>
+        <Pad name="Pad8" version="2" />
+        <Pad name="Pad9" version="2" />
+        <Pad name="Pad10" version="2" />
+        <Pad name="Pad11" version="2" />
+        <Pad name="Pad12" version="2" Gain="0.8096584677696228" PadColour="0, 128, 255, 255" PadMode="Round robin">
+            <EffectChain name="EffectChain" version="2100">
+                <Effect name="Effect0" version="2" Delaytime="0.2914290130138397" EffectType="Delay" Feedback="0.7042040228843689" Hicut="1" Mix="0.3600000143051147" Swing="0.5049999952316284" Sync="1" Trim="0.5849999785423279" />
+            </EffectChain>
+            <Layer name="Layer0" version="3300" AmpEnvHold="0.3386279940605164" AudioFileName="HH-CH/HH-CH.D1.wav" FreeEnvHold="0.3761880099773407" Gain="0.8889390230178833" LayerGain="0.8889390230178833">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="52992" SampleLength="52992" StartSample="0" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="52992" SampleLength="52992" StartSample="0" />
+                <FixedString name="LayerName" string="HH-CH.D1" />
+            </Layer>
+            <Layer name="Layer1" version="3300" AmpEnvHold="0.3384009897708893" AudioFileName="HH-CH/HH-CH.D1.wav" FreeEnvHold="0.3759610056877136" Gain="0.8889390230178833" LayerGain="0.8889390230178833">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="105856" SampleLength="52864" StartSample="52992" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="105856" SampleLength="52864" StartSample="52992" />
+                <FixedString name="LayerName" string="HH-CH.D1" />
+            </Layer>
+            <Layer name="Layer2" version="3300" AmpEnvHold="0.3386279940605164" AudioFileName="HH-CH/HH-CH.D1.wav" FreeEnvHold="0.3761880099773407" Gain="0.8889390230178833" LayerGain="0.8889390230178833">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="158848" SampleLength="52992" StartSample="105856" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="158848" SampleLength="52992" StartSample="105856" />
+                <FixedString name="LayerName" string="HH-CH.D1" />
+            </Layer>
+            <Layer name="Layer3" version="3300" AmpEnvHold="0.338344007730484" AudioFileName="HH-CH/HH-CH.D1.wav" FreeEnvHold="0.375903993844986" Gain="0.8889390230178833" LayerGain="0.8889390230178833">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="211680" SampleLength="52832" StartSample="158848" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="211680" SampleLength="52832" StartSample="158848" />
+                <FixedString name="LayerName" string="HH-CH.D1" />
+            </Layer>
+            <FixedString name="PadName" string="HH-CH.D1" />
+        </Pad>
+        <Pad name="Pad13" version="2" Gain="0.9246529936790466" PadColour="0, 128, 255, 255" PadMode="Round robin">
+            <EffectChain name="EffectChain" version="2100">
+                <Effect name="Effect0" version="2" EffectType="Delay" Feedback="0.9542040228843689" Hicut="0.7599999904632568" Lowcut="0.239999994635582" Mix="0.300000011920929" Swing="0.5" Trim="0.5" />
+            </EffectChain>
+            <Layer name="Layer0" version="3300" AmpEnvHold="0.3527520000934601" AudioFileName="HH-OH/HH-OH.D2.wav" CutMode="Engine group 1" FreeEnvHold="0.3761880099773407" Gain="1" LayerGain="1">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="52992" SampleLength="52992" StartSample="0" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="52992" SampleLength="52992" StartSample="0" />
+                <FixedString name="LayerName" string="HH-OH.D2" />
+            </Layer>
+            <Layer name="Layer1" version="3300" AmpEnvHold="0.352524995803833" AudioFileName="HH-OH/HH-OH.D2.wav" CutMode="Engine group 1" FreeEnvHold="0.3759610056877136" Gain="1" LayerGain="1">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="105856" SampleLength="52864" StartSample="52992" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="105856" SampleLength="52864" StartSample="52992" />
+                <FixedString name="LayerName" string="HH-OH.D2" />
+            </Layer>
+            <Layer name="Layer2" version="3300" AmpEnvHold="0.352524995803833" AudioFileName="HH-OH/HH-OH.D2.wav" CutMode="Engine group 1" FreeEnvHold="0.3759610056877136" Gain="1" LayerGain="1">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="158720" SampleLength="52864" StartSample="105856" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="158720" SampleLength="52864" StartSample="105856" />
+                <FixedString name="LayerName" string="HH-OH.D2" />
+            </Layer>
+            <Layer name="Layer3" version="3300" AmpEnvHold="0.3526949882507324" AudioFileName="HH-OH/HH-OH.D2.wav" CutMode="Engine group 1" FreeEnvHold="0.376130998134613" Gain="1" LayerGain="1">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="211680" SampleLength="52960" StartSample="158720" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="211680" SampleLength="52960" StartSample="158720" />
+                <FixedString name="LayerName" string="HH-OH.D2" />
+            </Layer>
+            <FixedString name="PadName" string="HH-OH.D2" />
+        </Pad>
+        <Pad name="Pad14" version="2" Gain="0.788701057434082" PadMode="Round robin">
+            <Layer name="Layer0" version="3300" AmpEnvHold="0.4370850026607513" AudioFileName="CYM/CYM.T5.wav" Cutoff="0.449999988079071" FilterActive="1" FilterAlgorithm="0.3333333432674408" FilterDrive="0.2849999964237213" FilterType="0.2222222238779068" FineTune="0.199999988079071" FreeEnvHold="0.4472300112247467" Gain="0.7937009930610657" LayerGain="0.7937009930610657">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="105856" SampleLength="105856" StartSample="0" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="105856" SampleLength="105856" StartSample="0" />
+                <FixedString name="LayerName" string="CYM.T5" />
+            </Layer>
+            <Layer name="Layer1" version="3300" AmpEnvHold="0.4370520114898682" AudioFileName="CYM/CYM.T5.wav" Cutoff="0.449999988079071" FilterActive="1" FilterAlgorithm="0.3333333432674408" FilterDrive="0.2849999964237213" FilterType="0.2222222238779068" FineTune="0.199999988079071" FreeEnvHold="0.4471969902515411" Gain="0.7937009930610657" LayerGain="0.7937009930610657">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="211680" SampleLength="105824" StartSample="105856" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="211680" SampleLength="105824" StartSample="105856" />
+                <FixedString name="LayerName" string="CYM.T5" />
+            </Layer>
+            <FixedString name="PadName" string="CYM.T5" />
+        </Pad>
+        <Pad name="Pad15" version="2" />
+        <Pad name="Pad16" version="2" />
+        <Pad name="Pad17" version="2" />
+        <Pad name="Pad18" version="2" />
+        <Pad name="Pad19" version="2" />
+        <Pad name="Pad20" version="2" />
+        <Pad name="Pad21" version="2" />
+        <Pad name="Pad22" version="2" />
+        <Pad name="Pad23" version="2" />
+        <Pad name="Pad24" version="2" />
+        <Pad name="Pad25" version="2" />
+        <Pad name="Pad26" version="2" />
+        <Pad name="Pad27" version="2" />
+        <Pad name="Pad28" version="2" />
+        <Pad name="Pad29" version="2" />
+        <Pad name="Pad30" version="2" />
+        <Pad name="Pad31" version="2" />
+        <Pad name="Pad32" version="2" />
+        <Pad name="Pad33" version="2" />
+        <Pad name="Pad34" version="2" />
+        <Pad name="Pad35" version="2" />
+        <Pad name="Pad36" version="2" />
+        <Pad name="Pad37" version="2" />
+        <Pad name="Pad38" version="2" />
+        <Pad name="Pad39" version="2" />
+        <Pad name="Pad40" version="2" />
+        <Pad name="Pad41" version="2" />
+        <Pad name="Pad42" version="2" />
+        <Pad name="Pad43" version="2" />
+        <Pad name="Pad44" version="2" />
+        <Pad name="Pad45" version="2" />
+        <Pad name="Pad46" version="2" />
+        <Pad name="Pad47" version="2" />
+        <Pad name="Pad48" version="2" />
+        <Pad name="Pad49" version="2" />
+        <Pad name="Pad50" version="2" />
+        <Pad name="Pad51" version="2" />
+        <Pad name="Pad52" version="2" />
+        <Pad name="Pad53" version="2" />
+        <Pad name="Pad54" version="2" />
+        <Pad name="Pad55" version="2" />
+        <Pad name="Pad56" version="2" />
+        <Pad name="Pad57" version="2" />
+        <Pad name="Pad58" version="2" />
+        <Pad name="Pad59" version="2" />
+        <Pad name="Pad60" version="2" />
+        <Pad name="Pad61" version="2" />
+        <Pad name="Pad62" version="2" />
+        <Pad name="Pad63" version="2" />
+    </Engine>
+    <Engine name="Engine1" version="3000" Gain="0.8038020133972168" Mute="true" Name="cr8000" SwingTemplateDepth="1">
+        <EffectChain name="EffectChain" version="2100">
+            <Effect name="Effect0" version="2" Drive="0.6007869839668274" EffectType="Japan Filter" Mix="1" Pitch="0.8500000238418579" Resonance="0.3600000143051147" />
+        </EffectChain>
+        <SwingTemplate name="SwingTemplate" version="2" NumberOfSteps="16" S1="-0.03" S10="-0.015" S11="-0.024" S12="0.02" S13="0.008999999999999999" S14="0.004" S15="-0.003" S2="-0.048" S3="-0.022" S4="-0.053" S5="-0.02" S6="-0.051" S7="-0.018" S8="0.004" S9="-0.002">
+            <FixedString name="SwingTemplateName" string="909Shuffle1" />
+        </SwingTemplate>
+        <EngineState name="EngineState" version="2" padSelAnchor="13" padSelItems="8192" />
+        <StepPattern name="StepPattern0" version="2" MonoModeActive="false" PatternSteps="16" Resolution="1/16" SyncMode="Slave">
+            <VFixedString_64 name="PatternName" string="Pattern 1" />
+            <Track name="Track12" version="3000" Gain="0.7937009930610657" NumberOfSteps="16" TrackLength="16">
+                <Step name="S0" State="true" Velocity="0.3650005161762238" />
+                <Step name="S1" State="true" Velocity="0.3650005161762238" />
+                <Step name="S3" State="true" Velocity="0.3500005304813385" />
+                <Step name="S4" State="true" Velocity="0.3500005304813385" />
+                <Step name="S5" State="true" Velocity="0.3500005304813385" />
+                <Step name="S7" State="true" Velocity="0.3500005304813385" />
+                <Step name="S8" State="true" Velocity="0.3500005304813385" />
+                <Step name="S9" State="true" Velocity="0.3500005304813385" />
+                <Step name="S11" State="true" Velocity="0.3300005495548248" />
+                <Step name="S12" State="true" Velocity="0.3300005495548248" />
+                <Step name="S13" State="true" Velocity="0.3300005495548248" />
+                <Step name="S15" State="true" Velocity="0.3300005495548248" />
+            </Track>
+            <Track name="Track13" version="3000" Gain="1" NumberOfSteps="16" TrackLength="16">
+                <Step name="S2" State="true" Velocity="0.6150003671646118" />
+                <Step name="S6" State="true" Velocity="0.6200003623962402" />
+                <Step name="S10" State="true" Velocity="0.6100003719329834" />
+                <Step name="S14" State="true" Velocity="0.605000376701355" />
+            </Track>
+            <Track name="Track15" version="3000" Gain="0.7937009930610657" NumberOfSteps="16" TrackLength="16">
+                <Step name="S1" State="true" Velocity="0.8600000143051147" />
+                <Step name="S5" State="true" Velocity="0.8600000143051147" />
+                <Step name="S11" State="true" Velocity="0.8600000143051147" />
+                <Step name="S12" State="true" Velocity="0.3550005257129669" />
+                <Step name="S13" State="true" Velocity="0.605000376701355" />
+            </Track>
+        </StepPattern>
+        <Pad name="Pad0" version="2" Gain="0.7937009930610657" PadMode="Random">
+            <Layer name="Layer0" version="3300" AmpEnvHold="0.278438001871109" AudioFileName="accent0/cr8000_bass_acc0_rr0.wav" FreeEnvHold="0.278438001871109" Gain="0.7937009930610657" LayerGain="0.7937009930610657">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="15904" SampleLength="15904" StartSample="0" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="15904" SampleLength="15904" StartSample="0" />
+                <FixedString name="LayerName" string="cr8000_bass_acc0_rr0" />
+            </Layer>
+            <Layer name="Layer1" version="3300" AmpEnvHold="0.2783159911632538" AudioFileName="accent0/cr8000_bass_acc0_rr1.wav" FreeEnvHold="0.2783159911632538" Gain="0.7937009930610657" LayerGain="0.7937009930610657">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="15876" SampleLength="15876" StartSample="0" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="15876" SampleLength="15876" StartSample="0" />
+                <FixedString name="LayerName" string="cr8000_bass_acc0_rr1" />
+            </Layer>
+            <Layer name="Layer2" version="3300" AmpEnvHold="0.2783159911632538" AudioFileName="accent0/cr8000_bass_acc0_rr2.wav" FreeEnvHold="0.2783159911632538" Gain="0.7937009930610657" LayerGain="0.7937009930610657">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="15876" SampleLength="15876" StartSample="0" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="15876" SampleLength="15876" StartSample="0" />
+                <FixedString name="LayerName" string="cr8000_bass_acc0_rr2" />
+            </Layer>
+            <Layer name="Layer3" version="3300" AmpEnvHold="0.2783159911632538" AudioFileName="accent0/cr8000_bass_acc0_rr3.wav" FreeEnvHold="0.2783159911632538" Gain="0.7937009930610657" LayerGain="0.7937009930610657">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="15876" SampleLength="15876" StartSample="0" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="15876" SampleLength="15876" StartSample="0" />
+                <FixedString name="LayerName" string="cr8000_bass_acc0_rr3" />
+            </Layer>
+            <Layer name="Layer4" version="3300" AmpEnvHold="0.2783159911632538" AudioFileName="accent0/cr8000_bass_acc0_rr4.wav" FreeEnvHold="0.2783159911632538" Gain="0.7937009930610657" LayerGain="0.7937009930610657">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="15876" SampleLength="15876" StartSample="0" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="15876" SampleLength="15876" StartSample="0" />
+                <FixedString name="LayerName" string="cr8000_bass_acc0_rr4" />
+            </Layer>
+            <Layer name="Layer5" version="3300" AmpEnvHold="0.2783159911632538" AudioFileName="accent0/cr8000_bass_acc0_rr5.wav" FreeEnvHold="0.2783159911632538" Gain="0.7937009930610657" LayerGain="0.7937009930610657">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="15876" SampleLength="15876" StartSample="0" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="15876" SampleLength="15876" StartSample="0" />
+                <FixedString name="LayerName" string="cr8000_bass_acc0_rr5" />
+            </Layer>
+            <Layer name="Layer6" version="3300" AmpEnvHold="0.2783159911632538" AudioFileName="accent0/cr8000_bass_acc0_rr6.wav" FreeEnvHold="0.2783159911632538" Gain="0.7937009930610657" LayerGain="0.7937009930610657">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="15876" SampleLength="15876" StartSample="0" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="15876" SampleLength="15876" StartSample="0" />
+                <FixedString name="LayerName" string="cr8000_bass_acc0_rr6" />
+            </Layer>
+            <Layer name="Layer7" version="3300" AmpEnvHold="0.2783159911632538" AudioFileName="accent0/cr8000_bass_acc0_rr7.wav" FreeEnvHold="0.2783159911632538" Gain="0.7937009930610657" LayerGain="0.7937009930610657">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="15876" SampleLength="15876" StartSample="0" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="15876" SampleLength="15876" StartSample="0" />
+                <FixedString name="LayerName" string="cr8000_bass_acc0_rr7" />
+            </Layer>
+            <FixedString name="PadName" string="BD-A0" />
+        </Pad>
+        <Pad name="Pad1" version="2" Gain="0.7937009930610657" PadMode="Random">
+            <Layer name="Layer0" version="3300" AmpEnvHold="0.316334992647171" AudioFileName="accent0/cr8000_tom high_acc0_rr0.wav" FreeEnvHold="0.316334992647171" Gain="0.7937009930610657" LayerGain="0.7937009930610657">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="26496" SampleLength="26496" StartSample="0" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="26496" SampleLength="26496" StartSample="0" />
+                <FixedString name="LayerName" string="cr8000_tom high_acc0_rr0" />
+            </Layer>
+            <Layer name="Layer1" version="3300" AmpEnvHold="0.3162280023097992" AudioFileName="accent0/cr8000_tom high_acc0_rr1.wav" FreeEnvHold="0.3162280023097992" Gain="0.7937009930610657" LayerGain="0.7937009930610657">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="26460" SampleLength="26460" StartSample="0" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="26460" SampleLength="26460" StartSample="0" />
+                <FixedString name="LayerName" string="cr8000_tom high_acc0_rr1" />
+            </Layer>
+            <Layer name="Layer2" version="3300" AmpEnvHold="0.3162280023097992" AudioFileName="accent0/cr8000_tom high_acc0_rr2.wav" FreeEnvHold="0.3162280023097992" Gain="0.7937009930610657" LayerGain="0.7937009930610657">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="26460" SampleLength="26460" StartSample="0" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="26460" SampleLength="26460" StartSample="0" />
+                <FixedString name="LayerName" string="cr8000_tom high_acc0_rr2" />
+            </Layer>
+            <Layer name="Layer3" version="3300" AmpEnvHold="0.3162280023097992" AudioFileName="accent0/cr8000_tom high_acc0_rr3.wav" FreeEnvHold="0.3162280023097992" Gain="0.7937009930610657" LayerGain="0.7937009930610657">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="26460" SampleLength="26460" StartSample="0" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="26460" SampleLength="26460" StartSample="0" />
+                <FixedString name="LayerName" string="cr8000_tom high_acc0_rr3" />
+            </Layer>
+            <Layer name="Layer4" version="3300" AmpEnvHold="0.3162280023097992" AudioFileName="accent0/cr8000_tom high_acc0_rr4.wav" FreeEnvHold="0.3162280023097992" Gain="0.7937009930610657" LayerGain="0.7937009930610657">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="26460" SampleLength="26460" StartSample="0" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="26460" SampleLength="26460" StartSample="0" />
+                <FixedString name="LayerName" string="cr8000_tom high_acc0_rr4" />
+            </Layer>
+            <Layer name="Layer5" version="3300" AmpEnvHold="0.3162280023097992" AudioFileName="accent0/cr8000_tom high_acc0_rr5.wav" FreeEnvHold="0.3162280023097992" Gain="0.7937009930610657" LayerGain="0.7937009930610657">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="26460" SampleLength="26460" StartSample="0" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="26460" SampleLength="26460" StartSample="0" />
+                <FixedString name="LayerName" string="cr8000_tom high_acc0_rr5" />
+            </Layer>
+            <Layer name="Layer6" version="3300" AmpEnvHold="0.3162280023097992" AudioFileName="accent0/cr8000_tom high_acc0_rr6.wav" FreeEnvHold="0.3162280023097992" Gain="0.7937009930610657" LayerGain="0.7937009930610657">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="26460" SampleLength="26460" StartSample="0" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="26460" SampleLength="26460" StartSample="0" />
+                <FixedString name="LayerName" string="cr8000_tom high_acc0_rr6" />
+            </Layer>
+            <Layer name="Layer7" version="3300" AmpEnvHold="0.3162280023097992" AudioFileName="accent0/cr8000_tom high_acc0_rr7.wav" FreeEnvHold="0.3162280023097992" Gain="0.7937009930610657" LayerGain="0.7937009930610657">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="26460" SampleLength="26460" StartSample="0" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="26460" SampleLength="26460" StartSample="0" />
+                <FixedString name="LayerName" string="cr8000_tom high_acc0_rr7" />
+            </Layer>
+            <FixedString name="PadName" string="TOM-HI-A0" />
+        </Pad>
+        <Pad name="Pad2" version="2" />
+        <Pad name="Pad3" version="2" Gain="0.7937009930610657" PadMode="Random">
+            <Layer name="Layer0" version="3300" AmpEnvHold="0.3250730037689209" AudioFileName="accent0/cr8000_tom low_acc0_rr0.wav" FreeEnvHold="0.3250730037689209" Gain="0.7937009930610657" LayerGain="0.7937009930610657">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="29547" SampleLength="29547" StartSample="0" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="29547" SampleLength="29547" StartSample="0" />
+                <FixedString name="LayerName" string="cr8000_tom low_acc0_rr0" />
+            </Layer>
+            <Layer name="Layer1" version="3300" AmpEnvHold="0.3250730037689209" AudioFileName="accent0/cr8000_tom low_acc0_rr1.wav" FreeEnvHold="0.3250730037689209" Gain="0.7937009930610657" LayerGain="0.7937009930610657">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="29547" SampleLength="29547" StartSample="0" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="29547" SampleLength="29547" StartSample="0" />
+                <FixedString name="LayerName" string="cr8000_tom low_acc0_rr1" />
+            </Layer>
+            <Layer name="Layer2" version="3300" AmpEnvHold="0.3250730037689209" AudioFileName="accent0/cr8000_tom low_acc0_rr2.wav" FreeEnvHold="0.3250730037689209" Gain="0.7937009930610657" LayerGain="0.7937009930610657">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="29547" SampleLength="29547" StartSample="0" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="29547" SampleLength="29547" StartSample="0" />
+                <FixedString name="LayerName" string="cr8000_tom low_acc0_rr2" />
+            </Layer>
+            <Layer name="Layer3" version="3300" AmpEnvHold="0.3250730037689209" AudioFileName="accent0/cr8000_tom low_acc0_rr3.wav" FreeEnvHold="0.3250730037689209" Gain="0.7937009930610657" LayerGain="0.7937009930610657">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="29547" SampleLength="29547" StartSample="0" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="29547" SampleLength="29547" StartSample="0" />
+                <FixedString name="LayerName" string="cr8000_tom low_acc0_rr3" />
+            </Layer>
+            <Layer name="Layer4" version="3300" AmpEnvHold="0.3250730037689209" AudioFileName="accent0/cr8000_tom low_acc0_rr4.wav" FreeEnvHold="0.3250730037689209" Gain="0.7937009930610657" LayerGain="0.7937009930610657">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="29547" SampleLength="29547" StartSample="0" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="29547" SampleLength="29547" StartSample="0" />
+                <FixedString name="LayerName" string="cr8000_tom low_acc0_rr4" />
+            </Layer>
+            <Layer name="Layer5" version="3300" AmpEnvHold="0.3250730037689209" AudioFileName="accent0/cr8000_tom low_acc0_rr5.wav" FreeEnvHold="0.3250730037689209" Gain="0.7937009930610657" LayerGain="0.7937009930610657">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="29547" SampleLength="29547" StartSample="0" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="29547" SampleLength="29547" StartSample="0" />
+                <FixedString name="LayerName" string="cr8000_tom low_acc0_rr5" />
+            </Layer>
+            <Layer name="Layer6" version="3300" AmpEnvHold="0.3250730037689209" AudioFileName="accent0/cr8000_tom low_acc0_rr6.wav" FreeEnvHold="0.3250730037689209" Gain="0.7937009930610657" LayerGain="0.7937009930610657">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="29547" SampleLength="29547" StartSample="0" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="29547" SampleLength="29547" StartSample="0" />
+                <FixedString name="LayerName" string="cr8000_tom low_acc0_rr6" />
+            </Layer>
+            <Layer name="Layer7" version="3300" AmpEnvHold="0.3250730037689209" AudioFileName="accent0/cr8000_tom low_acc0_rr7.wav" FreeEnvHold="0.3250730037689209" Gain="0.7937009930610657" LayerGain="0.7937009930610657">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="29547" SampleLength="29547" StartSample="0" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="29547" SampleLength="29547" StartSample="0" />
+                <FixedString name="LayerName" string="cr8000_tom low_acc0_rr7" />
+            </Layer>
+            <FixedString name="PadName" string="TOM-LO-A0" />
+        </Pad>
+        <Pad name="Pad4" version="2" Gain="0.7937009930610657" PadMode="Random">
+            <Layer name="Layer0" version="3300" AmpEnvHold="0.2114740014076233" AudioFileName="accent0/cr8000_snare_acc0_rr0.wav" FreeEnvHold="0.2114740014076233" Gain="0.7937009930610657" LayerGain="0.7937009930610657">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="5292" SampleLength="5292" StartSample="0" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="5292" SampleLength="5292" StartSample="0" />
+                <FixedString name="LayerName" string="cr8000_snare_acc0_rr0" />
+            </Layer>
+            <Layer name="Layer1" version="3300" AmpEnvHold="0.2114740014076233" AudioFileName="accent0/cr8000_snare_acc0_rr1.wav" FreeEnvHold="0.2114740014076233" Gain="0.7937009930610657" LayerGain="0.7937009930610657">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="5292" SampleLength="5292" StartSample="0" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="5292" SampleLength="5292" StartSample="0" />
+                <FixedString name="LayerName" string="cr8000_snare_acc0_rr1" />
+            </Layer>
+            <Layer name="Layer2" version="3300" AmpEnvHold="0.2114740014076233" AudioFileName="accent0/cr8000_snare_acc0_rr2.wav" FreeEnvHold="0.2114740014076233" Gain="0.7937009930610657" LayerGain="0.7937009930610657">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="5292" SampleLength="5292" StartSample="0" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="5292" SampleLength="5292" StartSample="0" />
+                <FixedString name="LayerName" string="cr8000_snare_acc0_rr2" />
+            </Layer>
+            <Layer name="Layer3" version="3300" AmpEnvHold="0.2114740014076233" AudioFileName="accent0/cr8000_snare_acc0_rr3.wav" FreeEnvHold="0.2114740014076233" Gain="0.7937009930610657" LayerGain="0.7937009930610657">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="5292" SampleLength="5292" StartSample="0" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="5292" SampleLength="5292" StartSample="0" />
+                <FixedString name="LayerName" string="cr8000_snare_acc0_rr3" />
+            </Layer>
+            <Layer name="Layer4" version="3300" AmpEnvHold="0.2114740014076233" AudioFileName="accent0/cr8000_snare_acc0_rr4.wav" FreeEnvHold="0.2114740014076233" Gain="0.7937009930610657" LayerGain="0.7937009930610657">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="5292" SampleLength="5292" StartSample="0" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="5292" SampleLength="5292" StartSample="0" />
+                <FixedString name="LayerName" string="cr8000_snare_acc0_rr4" />
+            </Layer>
+            <Layer name="Layer5" version="3300" AmpEnvHold="0.2114740014076233" AudioFileName="accent0/cr8000_snare_acc0_rr5.wav" FreeEnvHold="0.2114740014076233" Gain="0.7937009930610657" LayerGain="0.7937009930610657">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="5292" SampleLength="5292" StartSample="0" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="5292" SampleLength="5292" StartSample="0" />
+                <FixedString name="LayerName" string="cr8000_snare_acc0_rr5" />
+            </Layer>
+            <Layer name="Layer6" version="3300" AmpEnvHold="0.2114740014076233" AudioFileName="accent0/cr8000_snare_acc0_rr6.wav" FreeEnvHold="0.2114740014076233" Gain="0.7937009930610657" LayerGain="0.7937009930610657">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="5292" SampleLength="5292" StartSample="0" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="5292" SampleLength="5292" StartSample="0" />
+                <FixedString name="LayerName" string="cr8000_snare_acc0_rr6" />
+            </Layer>
+            <Layer name="Layer7" version="3300" AmpEnvHold="0.2114740014076233" AudioFileName="accent0/cr8000_snare_acc0_rr7.wav" FreeEnvHold="0.2114740014076233" Gain="0.7937009930610657" LayerGain="0.7937009930610657">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="5292" SampleLength="5292" StartSample="0" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="5292" SampleLength="5292" StartSample="0" />
+                <FixedString name="LayerName" string="cr8000_snare_acc0_rr7" />
+            </Layer>
+            <FixedString name="PadName" string="SD-A0" />
+        </Pad>
+        <Pad name="Pad5" version="2" Gain="0.7937009930610657" PadMode="Random">
+            <Layer name="Layer0" version="3300" AmpEnvHold="0.3021380007266998" AudioFileName="CR-8000/cr8000_clap_rr0.wav" FreeEnvHold="0.3021380007266998" Gain="0.7937009930610657" LayerGain="0.7937009930610657">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="22050" SampleLength="22050" StartSample="0" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="22050" SampleLength="22050" StartSample="0" />
+                <FixedString name="LayerName" string="cr8000_clap_rr0" />
+            </Layer>
+            <Layer name="Layer1" version="3300" AmpEnvHold="0.3021380007266998" AudioFileName="CR-8000/cr8000_clap_rr1.wav" FreeEnvHold="0.3021380007266998" Gain="0.7937009930610657" LayerGain="0.7937009930610657">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="22050" SampleLength="22050" StartSample="0" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="22050" SampleLength="22050" StartSample="0" />
+                <FixedString name="LayerName" string="cr8000_clap_rr1" />
+            </Layer>
+            <Layer name="Layer2" version="3300" AmpEnvHold="0.3021380007266998" AudioFileName="CR-8000/cr8000_clap_rr2.wav" FreeEnvHold="0.3021380007266998" Gain="0.7937009930610657" LayerGain="0.7937009930610657">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="22050" SampleLength="22050" StartSample="0" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="22050" SampleLength="22050" StartSample="0" />
+                <FixedString name="LayerName" string="cr8000_clap_rr2" />
+            </Layer>
+            <Layer name="Layer3" version="3300" AmpEnvHold="0.3021380007266998" AudioFileName="CR-8000/cr8000_clap_rr3.wav" FreeEnvHold="0.3021380007266998" Gain="0.7937009930610657" LayerGain="0.7937009930610657">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="22050" SampleLength="22050" StartSample="0" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="22050" SampleLength="22050" StartSample="0" />
+                <FixedString name="LayerName" string="cr8000_clap_rr3" />
+            </Layer>
+            <Layer name="Layer4" version="3300" AmpEnvHold="0.3021380007266998" AudioFileName="CR-8000/cr8000_clap_rr4.wav" FreeEnvHold="0.3021380007266998" Gain="0.7937009930610657" LayerGain="0.7937009930610657">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="22050" SampleLength="22050" StartSample="0" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="22050" SampleLength="22050" StartSample="0" />
+                <FixedString name="LayerName" string="cr8000_clap_rr4" />
+            </Layer>
+            <Layer name="Layer5" version="3300" AmpEnvHold="0.3021380007266998" AudioFileName="CR-8000/cr8000_clap_rr5.wav" FreeEnvHold="0.3021380007266998" Gain="0.7937009930610657" LayerGain="0.7937009930610657">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="22050" SampleLength="22050" StartSample="0" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="22050" SampleLength="22050" StartSample="0" />
+                <FixedString name="LayerName" string="cr8000_clap_rr5" />
+            </Layer>
+            <Layer name="Layer6" version="3300" AmpEnvHold="0.3021380007266998" AudioFileName="CR-8000/cr8000_clap_rr6.wav" FreeEnvHold="0.3021380007266998" Gain="0.7937009930610657" LayerGain="0.7937009930610657">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="22050" SampleLength="22050" StartSample="0" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="22050" SampleLength="22050" StartSample="0" />
+                <FixedString name="LayerName" string="cr8000_clap_rr6" />
+            </Layer>
+            <Layer name="Layer7" version="3300" AmpEnvHold="0.3021380007266998" AudioFileName="CR-8000/cr8000_clap_rr7.wav" FreeEnvHold="0.3021380007266998" Gain="0.7937009930610657" LayerGain="0.7937009930610657">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="22050" SampleLength="22050" StartSample="0" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="22050" SampleLength="22050" StartSample="0" />
+                <FixedString name="LayerName" string="cr8000_clap_rr7" />
+            </Layer>
+            <FixedString name="PadName" string="CP" />
+        </Pad>
+        <Pad name="Pad6" version="2" Gain="0.7937009930610657" PadMode="Random">
+            <Layer name="Layer0" version="3300" AmpEnvHold="0.2157489955425262" AudioFileName="accent0/cr8000_rimshot_acc0_rr0.wav" FreeEnvHold="0.2157489955425262" Gain="0.7937009930610657" LayerGain="0.7937009930610657">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="5733" SampleLength="5733" StartSample="0" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="5733" SampleLength="5733" StartSample="0" />
+                <FixedString name="LayerName" string="cr8000_rimshot_acc0_rr0" />
+            </Layer>
+            <Layer name="Layer1" version="3300" AmpEnvHold="0.2157489955425262" AudioFileName="accent0/cr8000_rimshot_acc0_rr1.wav" FreeEnvHold="0.2157489955425262" Gain="0.7937009930610657" LayerGain="0.7937009930610657">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="5733" SampleLength="5733" StartSample="0" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="5733" SampleLength="5733" StartSample="0" />
+                <FixedString name="LayerName" string="cr8000_rimshot_acc0_rr1" />
+            </Layer>
+            <Layer name="Layer2" version="3300" AmpEnvHold="0.2157489955425262" AudioFileName="accent0/cr8000_rimshot_acc0_rr2.wav" FreeEnvHold="0.2157489955425262" Gain="0.7937009930610657" LayerGain="0.7937009930610657">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="5733" SampleLength="5733" StartSample="0" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="5733" SampleLength="5733" StartSample="0" />
+                <FixedString name="LayerName" string="cr8000_rimshot_acc0_rr2" />
+            </Layer>
+            <Layer name="Layer3" version="3300" AmpEnvHold="0.2157489955425262" AudioFileName="accent0/cr8000_rimshot_acc0_rr3.wav" FreeEnvHold="0.2157489955425262" Gain="0.7937009930610657" LayerGain="0.7937009930610657">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="5733" SampleLength="5733" StartSample="0" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="5733" SampleLength="5733" StartSample="0" />
+                <FixedString name="LayerName" string="cr8000_rimshot_acc0_rr3" />
+            </Layer>
+            <Layer name="Layer4" version="3300" AmpEnvHold="0.2157489955425262" AudioFileName="accent0/cr8000_rimshot_acc0_rr4.wav" FreeEnvHold="0.2157489955425262" Gain="0.7937009930610657" LayerGain="0.7937009930610657">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="5733" SampleLength="5733" StartSample="0" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="5733" SampleLength="5733" StartSample="0" />
+                <FixedString name="LayerName" string="cr8000_rimshot_acc0_rr4" />
+            </Layer>
+            <Layer name="Layer5" version="3300" AmpEnvHold="0.2157489955425262" AudioFileName="accent0/cr8000_rimshot_acc0_rr5.wav" FreeEnvHold="0.2157489955425262" Gain="0.7937009930610657" LayerGain="0.7937009930610657">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="5733" SampleLength="5733" StartSample="0" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="5733" SampleLength="5733" StartSample="0" />
+                <FixedString name="LayerName" string="cr8000_rimshot_acc0_rr5" />
+            </Layer>
+            <Layer name="Layer6" version="3300" AmpEnvHold="0.2157489955425262" AudioFileName="accent0/cr8000_rimshot_acc0_rr6.wav" FreeEnvHold="0.2157489955425262" Gain="0.7937009930610657" LayerGain="0.7937009930610657">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="5733" SampleLength="5733" StartSample="0" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="5733" SampleLength="5733" StartSample="0" />
+                <FixedString name="LayerName" string="cr8000_rimshot_acc0_rr6" />
+            </Layer>
+            <Layer name="Layer7" version="3300" AmpEnvHold="0.2157489955425262" AudioFileName="accent0/cr8000_rimshot_acc0_rr7.wav" FreeEnvHold="0.2157489955425262" Gain="0.7937009930610657" LayerGain="0.7937009930610657">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="5733" SampleLength="5733" StartSample="0" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="5733" SampleLength="5733" StartSample="0" />
+                <FixedString name="LayerName" string="cr8000_rimshot_acc0_rr7" />
+            </Layer>
+            <FixedString name="PadName" string="RIM-A0" />
+        </Pad>
+        <Pad name="Pad7" version="2" />
+        <Pad name="Pad8" version="2" Gain="0.7937009930610657" PadMode="Random">
+            <Layer name="Layer0" version="3300" AmpEnvHold="0.1667550057172775" AudioFileName="accent0/cr8000_conga high_acc0_rr0.wav" FreeEnvHold="0.1667550057172775" Gain="0.7937009930610657" LayerGain="0.7937009930610657">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="2046" SampleLength="2046" StartSample="0" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="2046" SampleLength="2046" StartSample="0" />
+                <FixedString name="LayerName" string="cr8000_conga high_acc0_rr0" />
+            </Layer>
+            <Layer name="Layer1" version="3300" AmpEnvHold="0.1664080023765564" AudioFileName="accent0/cr8000_conga high_acc0_rr1.wav" FreeEnvHold="0.1664080023765564" Gain="0.7937009930610657" LayerGain="0.7937009930610657">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="2029" SampleLength="2029" StartSample="0" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="2029" SampleLength="2029" StartSample="0" />
+                <FixedString name="LayerName" string="cr8000_conga high_acc0_rr1" />
+            </Layer>
+            <Layer name="Layer2" version="3300" AmpEnvHold="0.1664080023765564" AudioFileName="accent0/cr8000_conga high_acc0_rr2.wav" FreeEnvHold="0.1664080023765564" Gain="0.7937009930610657" LayerGain="0.7937009930610657">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="2029" SampleLength="2029" StartSample="0" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="2029" SampleLength="2029" StartSample="0" />
+                <FixedString name="LayerName" string="cr8000_conga high_acc0_rr2" />
+            </Layer>
+            <Layer name="Layer3" version="3300" AmpEnvHold="0.1664080023765564" AudioFileName="accent0/cr8000_conga high_acc0_rr3.wav" FreeEnvHold="0.1664080023765564" Gain="0.7937009930610657" LayerGain="0.7937009930610657">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="2029" SampleLength="2029" StartSample="0" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="2029" SampleLength="2029" StartSample="0" />
+                <FixedString name="LayerName" string="cr8000_conga high_acc0_rr3" />
+            </Layer>
+            <Layer name="Layer4" version="3300" AmpEnvHold="0.1664080023765564" AudioFileName="accent0/cr8000_conga high_acc0_rr4.wav" FreeEnvHold="0.1664080023765564" Gain="0.7937009930610657" LayerGain="0.7937009930610657">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="2029" SampleLength="2029" StartSample="0" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="2029" SampleLength="2029" StartSample="0" />
+                <FixedString name="LayerName" string="cr8000_conga high_acc0_rr4" />
+            </Layer>
+            <Layer name="Layer5" version="3300" AmpEnvHold="0.1664080023765564" AudioFileName="accent0/cr8000_conga high_acc0_rr5.wav" FreeEnvHold="0.1664080023765564" Gain="0.7937009930610657" LayerGain="0.7937009930610657">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="2029" SampleLength="2029" StartSample="0" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="2029" SampleLength="2029" StartSample="0" />
+                <FixedString name="LayerName" string="cr8000_conga high_acc0_rr5" />
+            </Layer>
+            <Layer name="Layer6" version="3300" AmpEnvHold="0.1664080023765564" AudioFileName="accent0/cr8000_conga high_acc0_rr6.wav" FreeEnvHold="0.1664080023765564" Gain="0.7937009930610657" LayerGain="0.7937009930610657">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="2029" SampleLength="2029" StartSample="0" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="2029" SampleLength="2029" StartSample="0" />
+                <FixedString name="LayerName" string="cr8000_conga high_acc0_rr6" />
+            </Layer>
+            <Layer name="Layer7" version="3300" AmpEnvHold="0.1664080023765564" AudioFileName="accent0/cr8000_conga high_acc0_rr7.wav" FreeEnvHold="0.1664080023765564" Gain="0.7937009930610657" LayerGain="0.7937009930610657">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="2029" SampleLength="2029" StartSample="0" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="2029" SampleLength="2029" StartSample="0" />
+                <FixedString name="LayerName" string="cr8000_conga high_acc0_rr7" />
+            </Layer>
+            <FixedString name="PadName" string="CO-HI-A0" />
+        </Pad>
+        <Pad name="Pad9" version="2" Gain="0.7937009930610657" PadMode="Random">
+            <Layer name="Layer0" version="3300" AmpEnvHold="0.2763629853725433" AudioFileName="accent0/cr8000_conga med_acc0_rr0.wav" FreeEnvHold="0.2763629853725433" Gain="0.7937009930610657" LayerGain="0.7937009930610657">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="15435" SampleLength="15435" StartSample="0" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="15435" SampleLength="15435" StartSample="0" />
+                <FixedString name="LayerName" string="cr8000_conga med_acc0_rr0" />
+            </Layer>
+            <Layer name="Layer1" version="3300" AmpEnvHold="0.2763629853725433" AudioFileName="accent0/cr8000_conga med_acc0_rr1.wav" FreeEnvHold="0.2763629853725433" Gain="0.7937009930610657" LayerGain="0.7937009930610657">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="15435" SampleLength="15435" StartSample="0" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="15435" SampleLength="15435" StartSample="0" />
+                <FixedString name="LayerName" string="cr8000_conga med_acc0_rr1" />
+            </Layer>
+            <Layer name="Layer2" version="3300" AmpEnvHold="0.2763580083847046" AudioFileName="accent0/cr8000_conga med_acc0_rr2.wav" FreeEnvHold="0.2763580083847046" Gain="0.7937009930610657" LayerGain="0.7937009930610657">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="15434" SampleLength="15434" StartSample="0" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="15434" SampleLength="15434" StartSample="0" />
+                <FixedString name="LayerName" string="cr8000_conga med_acc0_rr2" />
+            </Layer>
+            <Layer name="Layer3" version="3300" AmpEnvHold="0.2763629853725433" AudioFileName="accent0/cr8000_conga med_acc0_rr3.wav" FreeEnvHold="0.2763629853725433" Gain="0.7937009930610657" LayerGain="0.7937009930610657">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="15435" SampleLength="15435" StartSample="0" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="15435" SampleLength="15435" StartSample="0" />
+                <FixedString name="LayerName" string="cr8000_conga med_acc0_rr3" />
+            </Layer>
+            <Layer name="Layer4" version="3300" AmpEnvHold="0.2763629853725433" AudioFileName="accent0/cr8000_conga med_acc0_rr4.wav" FreeEnvHold="0.2763629853725433" Gain="0.7937009930610657" LayerGain="0.7937009930610657">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="15435" SampleLength="15435" StartSample="0" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="15435" SampleLength="15435" StartSample="0" />
+                <FixedString name="LayerName" string="cr8000_conga med_acc0_rr4" />
+            </Layer>
+            <Layer name="Layer5" version="3300" AmpEnvHold="0.2763629853725433" AudioFileName="accent0/cr8000_conga med_acc0_rr5.wav" FreeEnvHold="0.2763629853725433" Gain="0.7937009930610657" LayerGain="0.7937009930610657">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="15435" SampleLength="15435" StartSample="0" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="15435" SampleLength="15435" StartSample="0" />
+                <FixedString name="LayerName" string="cr8000_conga med_acc0_rr5" />
+            </Layer>
+            <Layer name="Layer6" version="3300" AmpEnvHold="0.2763629853725433" AudioFileName="accent0/cr8000_conga med_acc0_rr6.wav" FreeEnvHold="0.2763629853725433" Gain="0.7937009930610657" LayerGain="0.7937009930610657">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="15435" SampleLength="15435" StartSample="0" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="15435" SampleLength="15435" StartSample="0" />
+                <FixedString name="LayerName" string="cr8000_conga med_acc0_rr6" />
+            </Layer>
+            <Layer name="Layer7" version="3300" AmpEnvHold="0.2763629853725433" AudioFileName="accent0/cr8000_conga med_acc0_rr7.wav" FreeEnvHold="0.2763629853725433" Gain="0.7937009930610657" LayerGain="0.7937009930610657">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="15435" SampleLength="15435" StartSample="0" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="15435" SampleLength="15435" StartSample="0" />
+                <FixedString name="LayerName" string="cr8000_conga med_acc0_rr7" />
+            </Layer>
+            <FixedString name="PadName" string="CO-MID-A0" />
+        </Pad>
+        <Pad name="Pad10" version="2" Gain="0.7937009930610657" PadMode="Random">
+            <Layer name="Layer0" version="3300" AmpEnvHold="0.3256759941577911" AudioFileName="accent0/cr8000_conga low_acc0_rr0.wav" FreeEnvHold="0.3256759941577911" Gain="0.7937009930610657" LayerGain="0.7937009930610657">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="29767" SampleLength="29767" StartSample="0" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="29767" SampleLength="29767" StartSample="0" />
+                <FixedString name="LayerName" string="cr8000_conga low_acc0_rr0" />
+            </Layer>
+            <Layer name="Layer1" version="3300" AmpEnvHold="0.3256759941577911" AudioFileName="accent0/cr8000_conga low_acc0_rr1.wav" FreeEnvHold="0.3256759941577911" Gain="0.7937009930610657" LayerGain="0.7937009930610657">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="29767" SampleLength="29767" StartSample="0" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="29767" SampleLength="29767" StartSample="0" />
+                <FixedString name="LayerName" string="cr8000_conga low_acc0_rr1" />
+            </Layer>
+            <Layer name="Layer2" version="3300" AmpEnvHold="0.3256759941577911" AudioFileName="accent0/cr8000_conga low_acc0_rr2.wav" FreeEnvHold="0.3256759941577911" Gain="0.7937009930610657" LayerGain="0.7937009930610657">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="29767" SampleLength="29767" StartSample="0" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="29767" SampleLength="29767" StartSample="0" />
+                <FixedString name="LayerName" string="cr8000_conga low_acc0_rr2" />
+            </Layer>
+            <Layer name="Layer3" version="3300" AmpEnvHold="0.3256759941577911" AudioFileName="accent0/cr8000_conga low_acc0_rr3.wav" FreeEnvHold="0.3256759941577911" Gain="0.7937009930610657" LayerGain="0.7937009930610657">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="29767" SampleLength="29767" StartSample="0" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="29767" SampleLength="29767" StartSample="0" />
+                <FixedString name="LayerName" string="cr8000_conga low_acc0_rr3" />
+            </Layer>
+            <Layer name="Layer4" version="3300" AmpEnvHold="0.3256790041923523" AudioFileName="accent0/cr8000_conga low_acc0_rr4.wav" FreeEnvHold="0.3256790041923523" Gain="0.7937009930610657" LayerGain="0.7937009930610657">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="29768" SampleLength="29768" StartSample="0" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="29768" SampleLength="29768" StartSample="0" />
+                <FixedString name="LayerName" string="cr8000_conga low_acc0_rr4" />
+            </Layer>
+            <Layer name="Layer5" version="3300" AmpEnvHold="0.3256790041923523" AudioFileName="accent0/cr8000_conga low_acc0_rr5.wav" FreeEnvHold="0.3256790041923523" Gain="0.7937009930610657" LayerGain="0.7937009930610657">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="29768" SampleLength="29768" StartSample="0" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="29768" SampleLength="29768" StartSample="0" />
+                <FixedString name="LayerName" string="cr8000_conga low_acc0_rr5" />
+            </Layer>
+            <Layer name="Layer6" version="3300" AmpEnvHold="0.3256790041923523" AudioFileName="accent0/cr8000_conga low_acc0_rr6.wav" FreeEnvHold="0.3256790041923523" Gain="0.7937009930610657" LayerGain="0.7937009930610657">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="29768" SampleLength="29768" StartSample="0" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="29768" SampleLength="29768" StartSample="0" />
+                <FixedString name="LayerName" string="cr8000_conga low_acc0_rr6" />
+            </Layer>
+            <Layer name="Layer7" version="3300" AmpEnvHold="0.3256790041923523" AudioFileName="accent0/cr8000_conga low_acc0_rr7.wav" FreeEnvHold="0.3256790041923523" Gain="0.7937009930610657" LayerGain="0.7937009930610657">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="29768" SampleLength="29768" StartSample="0" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="29768" SampleLength="29768" StartSample="0" />
+                <FixedString name="LayerName" string="cr8000_conga low_acc0_rr7" />
+            </Layer>
+            <FixedString name="PadName" string="CO-LO-A0" />
+        </Pad>
+        <Pad name="Pad11" version="2" Gain="0.7937009930610657" PadMode="Random">
+            <Layer name="Layer0" version="3300" AmpEnvHold="0.3593040108680725" AudioFileName="CR-8000/cr8000_cowbell_rr0.wav" FreeEnvHold="0.3593040108680725" Gain="0.7937009930610657" LayerGain="0.7937009930610657">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="44100" SampleLength="44100" StartSample="0" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="44100" SampleLength="44100" StartSample="0" />
+                <FixedString name="LayerName" string="cr8000_cowbell_rr0" />
+            </Layer>
+            <Layer name="Layer1" version="3300" AmpEnvHold="0.3593040108680725" AudioFileName="CR-8000/cr8000_cowbell_rr1.wav" FreeEnvHold="0.3593040108680725" Gain="0.7937009930610657" LayerGain="0.7937009930610657">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="44100" SampleLength="44100" StartSample="0" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="44100" SampleLength="44100" StartSample="0" />
+                <FixedString name="LayerName" string="cr8000_cowbell_rr1" />
+            </Layer>
+            <Layer name="Layer2" version="3300" AmpEnvHold="0.3593040108680725" AudioFileName="CR-8000/cr8000_cowbell_rr2.wav" FreeEnvHold="0.3593040108680725" Gain="0.7937009930610657" LayerGain="0.7937009930610657">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="44100" SampleLength="44100" StartSample="0" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="44100" SampleLength="44100" StartSample="0" />
+                <FixedString name="LayerName" string="cr8000_cowbell_rr2" />
+            </Layer>
+            <Layer name="Layer3" version="3300" AmpEnvHold="0.3593040108680725" AudioFileName="CR-8000/cr8000_cowbell_rr3.wav" FreeEnvHold="0.3593040108680725" Gain="0.7937009930610657" LayerGain="0.7937009930610657">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="44100" SampleLength="44100" StartSample="0" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="44100" SampleLength="44100" StartSample="0" />
+                <FixedString name="LayerName" string="cr8000_cowbell_rr3" />
+            </Layer>
+            <Layer name="Layer4" version="3300" AmpEnvHold="0.3593040108680725" AudioFileName="CR-8000/cr8000_cowbell_rr4.wav" FreeEnvHold="0.3593040108680725" Gain="0.7937009930610657" LayerGain="0.7937009930610657">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="44100" SampleLength="44100" StartSample="0" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="44100" SampleLength="44100" StartSample="0" />
+                <FixedString name="LayerName" string="cr8000_cowbell_rr4" />
+            </Layer>
+            <Layer name="Layer5" version="3300" AmpEnvHold="0.3593040108680725" AudioFileName="CR-8000/cr8000_cowbell_rr5.wav" FreeEnvHold="0.3593040108680725" Gain="0.7937009930610657" LayerGain="0.7937009930610657">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="44100" SampleLength="44100" StartSample="0" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="44100" SampleLength="44100" StartSample="0" />
+                <FixedString name="LayerName" string="cr8000_cowbell_rr5" />
+            </Layer>
+            <Layer name="Layer6" version="3300" AmpEnvHold="0.3593040108680725" AudioFileName="CR-8000/cr8000_cowbell_rr6.wav" FreeEnvHold="0.3593040108680725" Gain="0.7937009930610657" LayerGain="0.7937009930610657">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="44100" SampleLength="44100" StartSample="0" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="44100" SampleLength="44100" StartSample="0" />
+                <FixedString name="LayerName" string="cr8000_cowbell_rr6" />
+            </Layer>
+            <Layer name="Layer7" version="3300" AmpEnvHold="0.3593040108680725" AudioFileName="CR-8000/cr8000_cowbell_rr7.wav" FreeEnvHold="0.3593040108680725" Gain="0.7937009930610657" LayerGain="0.7937009930610657">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="44100" SampleLength="44100" StartSample="0" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="44100" SampleLength="44100" StartSample="0" />
+                <FixedString name="LayerName" string="cr8000_cowbell_rr7" />
+            </Layer>
+            <FixedString name="PadName" string="COWBELL" />
+        </Pad>
+        <Pad name="Pad12" version="2" Gain="0.7937009930610657" PadMode="Random">
+            <Layer name="Layer0" version="3300" AmpEnvHold="0.2158520072698593" AudioFileName="accent0/cr8000_hihat closed_acc0_rr0.wav" FreeEnvHold="0.2158520072698593" Gain="0.7937009930610657" LayerGain="0.7937009930610657">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="5744" SampleLength="5744" StartSample="0" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="5744" SampleLength="5744" StartSample="0" />
+                <FixedString name="LayerName" string="cr8000_hihat closed_acc0_rr0" />
+            </Layer>
+            <Layer name="Layer1" version="3300" AmpEnvHold="0.2157489955425262" AudioFileName="accent0/cr8000_hihat closed_acc0_rr1.wav" FreeEnvHold="0.2157489955425262" Gain="0.7937009930610657" LayerGain="0.7937009930610657">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="5733" SampleLength="5733" StartSample="0" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="5733" SampleLength="5733" StartSample="0" />
+                <FixedString name="LayerName" string="cr8000_hihat closed_acc0_rr1" />
+            </Layer>
+            <Layer name="Layer2" version="3300" AmpEnvHold="0.2157489955425262" AudioFileName="accent0/cr8000_hihat closed_acc0_rr2.wav" FreeEnvHold="0.2157489955425262" Gain="0.7937009930610657" LayerGain="0.7937009930610657">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="5733" SampleLength="5733" StartSample="0" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="5733" SampleLength="5733" StartSample="0" />
+                <FixedString name="LayerName" string="cr8000_hihat closed_acc0_rr2" />
+            </Layer>
+            <Layer name="Layer3" version="3300" AmpEnvHold="0.2157489955425262" AudioFileName="accent0/cr8000_hihat closed_acc0_rr3.wav" FreeEnvHold="0.2157489955425262" Gain="0.7937009930610657" LayerGain="0.7937009930610657">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="5733" SampleLength="5733" StartSample="0" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="5733" SampleLength="5733" StartSample="0" />
+                <FixedString name="LayerName" string="cr8000_hihat closed_acc0_rr3" />
+            </Layer>
+            <Layer name="Layer4" version="3300" AmpEnvHold="0.2157489955425262" AudioFileName="accent0/cr8000_hihat closed_acc0_rr4.wav" FreeEnvHold="0.2157489955425262" Gain="0.7937009930610657" LayerGain="0.7937009930610657">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="5733" SampleLength="5733" StartSample="0" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="5733" SampleLength="5733" StartSample="0" />
+                <FixedString name="LayerName" string="cr8000_hihat closed_acc0_rr4" />
+            </Layer>
+            <Layer name="Layer5" version="3300" AmpEnvHold="0.2157489955425262" AudioFileName="accent0/cr8000_hihat closed_acc0_rr5.wav" FreeEnvHold="0.2157489955425262" Gain="0.7937009930610657" LayerGain="0.7937009930610657">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="5733" SampleLength="5733" StartSample="0" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="5733" SampleLength="5733" StartSample="0" />
+                <FixedString name="LayerName" string="cr8000_hihat closed_acc0_rr5" />
+            </Layer>
+            <Layer name="Layer6" version="3300" AmpEnvHold="0.2157489955425262" AudioFileName="accent0/cr8000_hihat closed_acc0_rr6.wav" FreeEnvHold="0.2157489955425262" Gain="0.7937009930610657" LayerGain="0.7937009930610657">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="5733" SampleLength="5733" StartSample="0" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="5733" SampleLength="5733" StartSample="0" />
+                <FixedString name="LayerName" string="cr8000_hihat closed_acc0_rr6" />
+            </Layer>
+            <Layer name="Layer7" version="3300" AmpEnvHold="0.2157489955425262" AudioFileName="accent0/cr8000_hihat closed_acc0_rr7.wav" FreeEnvHold="0.2157489955425262" Gain="0.7937009930610657" LayerGain="0.7937009930610657">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="5733" SampleLength="5733" StartSample="0" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="5733" SampleLength="5733" StartSample="0" />
+                <FixedString name="LayerName" string="cr8000_hihat closed_acc0_rr7" />
+            </Layer>
+            <FixedString name="PadName" string="HH-CH-A0" />
+        </Pad>
+        <Pad name="Pad13" version="2" Gain="0.7937009930610657" PadMode="Random">
+            <Layer name="Layer0" version="3300" AmpEnvHold="0.2991603910923004" AmpEnvSustain="0.4049586653709412" AudioFileName="accent0/cr8000_hihat open_acc0_rr0.wav" FreeEnvHold="0.2743670046329498" Gain="0.7937009930610657" LayerGain="0.7937009930610657">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="14994" SampleLength="14994" StartSample="0" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="14994" SampleLength="14994" StartSample="0" />
+                <FixedString name="LayerName" string="cr8000_hihat open_acc0_rr0" />
+            </Layer>
+            <Layer name="Layer1" version="3300" AmpEnvHold="0.2743670046329498" AudioFileName="accent0/cr8000_hihat open_acc0_rr1.wav" FreeEnvHold="0.2743670046329498" Gain="0.7937009930610657" LayerGain="0.7937009930610657">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="14994" SampleLength="14994" StartSample="0" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="14994" SampleLength="14994" StartSample="0" />
+                <FixedString name="LayerName" string="cr8000_hihat open_acc0_rr1" />
+            </Layer>
+            <Layer name="Layer2" version="3300" AmpEnvHold="0.2743670046329498" AudioFileName="accent0/cr8000_hihat open_acc0_rr2.wav" FreeEnvHold="0.2743670046329498" Gain="0.7937009930610657" LayerGain="0.7937009930610657">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="14994" SampleLength="14994" StartSample="0" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="14994" SampleLength="14994" StartSample="0" />
+                <FixedString name="LayerName" string="cr8000_hihat open_acc0_rr2" />
+            </Layer>
+            <Layer name="Layer3" version="3300" AmpEnvHold="0.2743670046329498" AudioFileName="accent0/cr8000_hihat open_acc0_rr3.wav" FreeEnvHold="0.2743670046329498" Gain="0.7937009930610657" LayerGain="0.7937009930610657">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="14994" SampleLength="14994" StartSample="0" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="14994" SampleLength="14994" StartSample="0" />
+                <FixedString name="LayerName" string="cr8000_hihat open_acc0_rr3" />
+            </Layer>
+            <Layer name="Layer4" version="3300" AmpEnvHold="0.2743670046329498" AudioFileName="accent0/cr8000_hihat open_acc0_rr4.wav" FreeEnvHold="0.2743670046329498" Gain="0.7937009930610657" LayerGain="0.7937009930610657">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="14994" SampleLength="14994" StartSample="0" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="14994" SampleLength="14994" StartSample="0" />
+                <FixedString name="LayerName" string="cr8000_hihat open_acc0_rr4" />
+            </Layer>
+            <Layer name="Layer5" version="3300" AmpEnvHold="0.2743670046329498" AudioFileName="accent0/cr8000_hihat open_acc0_rr5.wav" FreeEnvHold="0.2743670046329498" Gain="0.7937009930610657" LayerGain="0.7937009930610657">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="14994" SampleLength="14994" StartSample="0" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="14994" SampleLength="14994" StartSample="0" />
+                <FixedString name="LayerName" string="cr8000_hihat open_acc0_rr5" />
+            </Layer>
+            <Layer name="Layer6" version="3300" AmpEnvHold="0.2743670046329498" AudioFileName="accent0/cr8000_hihat open_acc0_rr6.wav" FreeEnvHold="0.2743670046329498" Gain="0.7937009930610657" LayerGain="0.7937009930610657">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="14994" SampleLength="14994" StartSample="0" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="14994" SampleLength="14994" StartSample="0" />
+                <FixedString name="LayerName" string="cr8000_hihat open_acc0_rr6" />
+            </Layer>
+            <Layer name="Layer7" version="3300" AmpEnvHold="0.2743670046329498" AudioFileName="accent0/cr8000_hihat open_acc0_rr7.wav" FreeEnvHold="0.2743670046329498" Gain="0.7937009930610657" LayerGain="0.7937009930610657">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="14994" SampleLength="14994" StartSample="0" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="14994" SampleLength="14994" StartSample="0" />
+                <FixedString name="LayerName" string="cr8000_hihat open_acc0_rr7" />
+            </Layer>
+            <FixedString name="PadName" string="HH-OH-A0" />
+        </Pad>
+        <Pad name="Pad14" version="2" />
+        <Pad name="Pad15" version="2" Gain="0.6437010169029236" PadMode="Random" Pan="0.08064520359039307">
+            <Layer name="Layer0" version="3300" AmpEnvHold="0.404103010892868" AudioFileName="accent0/cr8000_cymbal_acc0_rr0.wav" FreeEnvHold="0.404103010892868" Gain="0.7937009930610657" LayerGain="0.7937009930610657">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="70560" SampleLength="70560" StartSample="0" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="70560" SampleLength="70560" StartSample="0" />
+                <FixedString name="LayerName" string="cr8000_cymbal_acc0_rr0" />
+            </Layer>
+            <Layer name="Layer1" version="3300" AmpEnvHold="0.404103010892868" AudioFileName="accent0/cr8000_cymbal_acc0_rr1.wav" FreeEnvHold="0.404103010892868" Gain="0.7937009930610657" LayerGain="0.7937009930610657">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="70560" SampleLength="70560" StartSample="0" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="70560" SampleLength="70560" StartSample="0" />
+                <FixedString name="LayerName" string="cr8000_cymbal_acc0_rr1" />
+            </Layer>
+            <Layer name="Layer2" version="3300" AmpEnvHold="0.404103010892868" AudioFileName="accent0/cr8000_cymbal_acc0_rr2.wav" FreeEnvHold="0.404103010892868" Gain="0.7937009930610657" LayerGain="0.7937009930610657">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="70560" SampleLength="70560" StartSample="0" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="70560" SampleLength="70560" StartSample="0" />
+                <FixedString name="LayerName" string="cr8000_cymbal_acc0_rr2" />
+            </Layer>
+            <Layer name="Layer3" version="3300" AmpEnvHold="0.404103010892868" AudioFileName="accent0/cr8000_cymbal_acc0_rr3.wav" FreeEnvHold="0.404103010892868" Gain="0.7937009930610657" LayerGain="0.7937009930610657">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="70560" SampleLength="70560" StartSample="0" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="70560" SampleLength="70560" StartSample="0" />
+                <FixedString name="LayerName" string="cr8000_cymbal_acc0_rr3" />
+            </Layer>
+            <Layer name="Layer4" version="3300" AmpEnvHold="0.404103010892868" AudioFileName="accent0/cr8000_cymbal_acc0_rr4.wav" FreeEnvHold="0.404103010892868" Gain="0.7937009930610657" LayerGain="0.7937009930610657">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="70560" SampleLength="70560" StartSample="0" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="70560" SampleLength="70560" StartSample="0" />
+                <FixedString name="LayerName" string="cr8000_cymbal_acc0_rr4" />
+            </Layer>
+            <Layer name="Layer5" version="3300" AmpEnvHold="0.404103010892868" AudioFileName="accent0/cr8000_cymbal_acc0_rr5.wav" FreeEnvHold="0.404103010892868" Gain="0.7937009930610657" LayerGain="0.7937009930610657">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="70560" SampleLength="70560" StartSample="0" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="70560" SampleLength="70560" StartSample="0" />
+                <FixedString name="LayerName" string="cr8000_cymbal_acc0_rr5" />
+            </Layer>
+            <Layer name="Layer6" version="3300" AmpEnvHold="0.404103010892868" AudioFileName="accent0/cr8000_cymbal_acc0_rr6.wav" FreeEnvHold="0.404103010892868" Gain="0.7937009930610657" LayerGain="0.7937009930610657">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="70560" SampleLength="70560" StartSample="0" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="70560" SampleLength="70560" StartSample="0" />
+                <FixedString name="LayerName" string="cr8000_cymbal_acc0_rr6" />
+            </Layer>
+            <Layer name="Layer7" version="3300" AmpEnvHold="0.404103010892868" AudioFileName="accent0/cr8000_cymbal_acc0_rr7.wav" FreeEnvHold="0.404103010892868" Gain="0.7937009930610657" LayerGain="0.7937009930610657">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="70560" SampleLength="70560" StartSample="0" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="70560" SampleLength="70560" StartSample="0" />
+                <FixedString name="LayerName" string="cr8000_cymbal_acc0_rr7" />
+            </Layer>
+            <FixedString name="PadName" string="CYM-A0" />
+        </Pad>
+        <Pad name="Pad16" version="2" />
+        <Pad name="Pad17" version="2" />
+        <Pad name="Pad18" version="2" />
+        <Pad name="Pad19" version="2" />
+        <Pad name="Pad20" version="2" />
+        <Pad name="Pad21" version="2" />
+        <Pad name="Pad22" version="2" />
+        <Pad name="Pad23" version="2" />
+        <Pad name="Pad24" version="2" />
+        <Pad name="Pad25" version="2" />
+        <Pad name="Pad26" version="2" />
+        <Pad name="Pad27" version="2" />
+        <Pad name="Pad28" version="2" />
+        <Pad name="Pad29" version="2" />
+        <Pad name="Pad30" version="2" />
+        <Pad name="Pad31" version="2" />
+        <Pad name="Pad32" version="2" />
+        <Pad name="Pad33" version="2" />
+        <Pad name="Pad34" version="2" />
+        <Pad name="Pad35" version="2" />
+        <Pad name="Pad36" version="2" />
+        <Pad name="Pad37" version="2" />
+        <Pad name="Pad38" version="2" />
+        <Pad name="Pad39" version="2" />
+        <Pad name="Pad40" version="2" />
+        <Pad name="Pad41" version="2" />
+        <Pad name="Pad42" version="2" />
+        <Pad name="Pad43" version="2" />
+        <Pad name="Pad44" version="2" />
+        <Pad name="Pad45" version="2" />
+        <Pad name="Pad46" version="2" />
+        <Pad name="Pad47" version="2" />
+        <Pad name="Pad48" version="2" />
+        <Pad name="Pad49" version="2" />
+        <Pad name="Pad50" version="2" />
+        <Pad name="Pad51" version="2" />
+        <Pad name="Pad52" version="2" />
+        <Pad name="Pad53" version="2" />
+        <Pad name="Pad54" version="2" />
+        <Pad name="Pad55" version="2" />
+        <Pad name="Pad56" version="2" />
+        <Pad name="Pad57" version="2" />
+        <Pad name="Pad58" version="2" />
+        <Pad name="Pad59" version="2" />
+        <Pad name="Pad60" version="2" />
+        <Pad name="Pad61" version="2" />
+        <Pad name="Pad62" version="2" />
+        <Pad name="Pad63" version="2" />
+    </Engine>
+    <Engine name="Engine2" version="3000" Gain="0.6838743686676025" Name="fx reverse">
+        <SwingTemplate name="SwingTemplate" version="2" NumberOfSteps="2" S1="0.5">
+            <FixedString name="SwingTemplateName" string="Default" />
+        </SwingTemplate>
+        <EngineState name="EngineState" version="2" P0VZR="5" P10VZR="5" P11VZR="5" P12VZR="5" P13VZR="5" P14VZR="5" P15VZR="5" P16VZR="5" P17VZR="5" P18VZR="5" P19VZR="5" P1VZR="5" P20VZR="5" P21VZR="5" P22VZR="5" P23VZR="5" P2VZR="5" P3VZR="5" P4VZR="5" P5VZR="5" P6VZR="5" P7VZR="5" P8VZR="5" P9VZR="5" padSelAnchor="0" padSelItems="1" />
+        <StepPattern name="StepPattern0" version="2" MonoModeActive="false" PatternSteps="32" Resolution="1/16" SyncMode="Slave">
+            <VFixedString_64 name="PatternName" string="Pattern 1" />
+            <Track name="Track0" version="3000" Gain="1" NumberOfSteps="32" TrackLength="32">
+                <Step name="S0" State="true" Velocity="0.5750004053115845" />
+                <Step name="S1" LinkToPrevious="1" State="true" Velocity="0.5750004053115845" />
+                <Step name="S2" LinkToPrevious="1" State="true" Velocity="0.5750004053115845" />
+                <Step name="S3" LinkToPrevious="1" State="true" Velocity="0.5750004053115845" />
+                <Step name="S4" LinkToPrevious="1" State="true" Velocity="0.5750004053115845" />
+                <Step name="S5" LinkToPrevious="1" State="true" Velocity="0.5750004053115845" />
+                <Step name="S6" LinkToPrevious="1" State="true" Velocity="0.5750004053115845" />
+                <Step name="S7" LinkToPrevious="1" State="true" Velocity="0.5750004053115845" />
+                <Step name="S8" LinkToPrevious="1" State="true" Velocity="0.5750004053115845" />
+                <Step name="S9" LinkToPrevious="1" State="true" Velocity="0.5750004053115845" />
+                <Step name="S10" LinkToPrevious="1" State="true" Velocity="0.5750004053115845" />
+                <Step name="S11" LinkToPrevious="1" State="true" Velocity="0.5750004053115845" />
+                <Step name="S12" LinkToPrevious="1" State="true" Velocity="0.5750004053115845" />
+                <Step name="S13" LinkToPrevious="1" State="true" Velocity="0.5750004053115845" />
+                <Step name="S14" LinkToPrevious="1" State="true" Velocity="0.5750004053115845" />
+                <Step name="S15" LinkToPrevious="1" State="true" Velocity="0.5750004053115845" />
+                <Step name="S16" LinkToPrevious="1" State="true" Velocity="0.5750004053115845" />
+                <Step name="S17" LinkToPrevious="1" State="true" Velocity="0.5750004053115845" />
+                <Step name="S18" LinkToPrevious="1" State="true" Velocity="0.5750004053115845" />
+                <Step name="S19" LinkToPrevious="1" State="true" Velocity="0.5750004053115845" />
+                <Step name="S20" LinkToPrevious="1" State="true" Velocity="0.5750004053115845" />
+                <Step name="S21" LinkToPrevious="1" State="true" Velocity="0.5750004053115845" />
+                <Step name="S22" LinkToPrevious="1" State="true" Velocity="0.5750004053115845" />
+                <Step name="S23" LinkToPrevious="1" State="true" Velocity="0.5750004053115845" />
+                <Step name="S24" LinkToPrevious="1" State="true" Velocity="0.5750004053115845" />
+                <Step name="S25" LinkToPrevious="1" State="true" Velocity="0.5750004053115845" />
+                <Step name="S26" LinkToPrevious="1" State="true" Velocity="0.5750004053115845" />
+                <Step name="S27" LinkToPrevious="1" State="true" Velocity="0.5750004053115845" />
+                <Step name="S28" LinkToPrevious="1" State="true" Velocity="0.5750004053115845" />
+                <Step name="S29" LinkToPrevious="1" State="true" Velocity="0.5750004053115845" />
+                <Step name="S30" LinkToPrevious="1" State="true" Velocity="0.5750004053115845" />
+                <Step name="S31" LinkToPrevious="1" State="true" Velocity="0.5750004053115845" />
+            </Track>
+        </StepPattern>
+        <Pad name="Pad0" version="2">
+            <Layer name="Layer0" version="3300" AmpEnvHold="0.5527698397636414" AudioFileName="xstatic3/6312 FX LE.wav" CoarseTune="0.4666666984558105" Cutoff="0.6200000047683716" EnvTracksPitch="true" FilterAlgorithm="0.3333333432674408" FilterType="0.3333333432674408" FreeEnvHold="0.5527698397636414" PlaybackMode="Gated" VoiceGain="0.4837006032466888">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="247040" SampleLength="247040" StartSample="0" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="247040" SampleLength="247040" StartSample="0" />
+                <FixedString name="LayerName" string="6312 FX LE" />
+            </Layer>
+            <FixedString name="PadName" string="P1 6312 FX LE" />
+        </Pad>
+        <Pad name="Pad1" version="2" />
+        <Pad name="Pad2" version="2" />
+        <Pad name="Pad3" version="2" />
+        <Pad name="Pad4" version="2" />
+        <Pad name="Pad5" version="2" />
+        <Pad name="Pad6" version="2" />
+        <Pad name="Pad7" version="2" />
+        <Pad name="Pad8" version="2" />
+        <Pad name="Pad9" version="2" />
+        <Pad name="Pad10" version="2" />
+        <Pad name="Pad11" version="2" />
+        <Pad name="Pad12" version="2" />
+        <Pad name="Pad13" version="2" />
+        <Pad name="Pad14" version="2" />
+        <Pad name="Pad15" version="2" />
+        <Pad name="Pad16" version="2" />
+        <Pad name="Pad17" version="2" />
+        <Pad name="Pad18" version="2" />
+        <Pad name="Pad19" version="2" />
+        <Pad name="Pad20" version="2" />
+        <Pad name="Pad21" version="2" />
+        <Pad name="Pad22" version="2" />
+        <Pad name="Pad23" version="2" />
+        <Pad name="Pad24" version="2" />
+        <Pad name="Pad25" version="2" />
+        <Pad name="Pad26" version="2" />
+        <Pad name="Pad27" version="2" />
+        <Pad name="Pad28" version="2" />
+        <Pad name="Pad29" version="2" />
+        <Pad name="Pad30" version="2" />
+        <Pad name="Pad31" version="2" />
+        <Pad name="Pad32" version="2" />
+        <Pad name="Pad33" version="2" />
+        <Pad name="Pad34" version="2" />
+        <Pad name="Pad35" version="2" />
+        <Pad name="Pad36" version="2" />
+        <Pad name="Pad37" version="2" />
+        <Pad name="Pad38" version="2" />
+        <Pad name="Pad39" version="2" />
+        <Pad name="Pad40" version="2" />
+        <Pad name="Pad41" version="2" />
+        <Pad name="Pad42" version="2" />
+        <Pad name="Pad43" version="2" />
+        <Pad name="Pad44" version="2" />
+        <Pad name="Pad45" version="2" />
+        <Pad name="Pad46" version="2" />
+        <Pad name="Pad47" version="2" />
+        <Pad name="Pad48" version="2" />
+        <Pad name="Pad49" version="2" />
+        <Pad name="Pad50" version="2" />
+        <Pad name="Pad51" version="2" />
+        <Pad name="Pad52" version="2" />
+        <Pad name="Pad53" version="2" />
+        <Pad name="Pad54" version="2" />
+        <Pad name="Pad55" version="2" />
+        <Pad name="Pad56" version="2" />
+        <Pad name="Pad57" version="2" />
+        <Pad name="Pad58" version="2" />
+        <Pad name="Pad59" version="2" />
+        <Pad name="Pad60" version="2" />
+        <Pad name="Pad61" version="2" />
+        <Pad name="Pad62" version="2" />
+        <Pad name="Pad63" version="2" />
+    </Engine>
+    <Engine name="Engine3" version="3000" Gain="0.7127761244773865" Mute="true" Name="string">
+        <SwingTemplate name="SwingTemplate" version="2" NumberOfSteps="2" S1="0.5">
+            <FixedString name="SwingTemplateName" string="Default" />
+        </SwingTemplate>
+        <EngineState name="EngineState" version="2" padSelAnchor="0" padSelItems="0" />
+        <StepPattern name="StepPattern0" version="2" MonoModeActive="false" PatternSteps="64" Resolution="1/16" SyncMode="Slave">
+            <VFixedString_64 name="PatternName" string="Pattern 1" />
+            <Track name="Track0" version="3000" Gain="1" NumberOfSteps="64" TrackLength="64">
+                <Step name="S0" State="true" Velocity="0.5750004053115845" />
+                <Step name="S1" LinkToPrevious="1" State="true" Velocity="0.5750004053115845" />
+                <Step name="S2" LinkToPrevious="1" State="true" Velocity="0.5750004053115845" />
+                <Step name="S3" LinkToPrevious="1" State="true" Velocity="0.5750004053115845" />
+                <Step name="S4" LinkToPrevious="1" State="true" Velocity="0.5750004053115845" />
+                <Step name="S5" LinkToPrevious="1" State="true" Velocity="0.5750004053115845" />
+                <Step name="S6" LinkToPrevious="1" State="true" Velocity="0.5750004053115845" />
+                <Step name="S7" LinkToPrevious="1" State="true" Velocity="0.5750004053115845" />
+                <Step name="S8" LinkToPrevious="1" State="true" Velocity="0.5750004053115845" />
+                <Step name="S9" LinkToPrevious="1" State="true" Velocity="0.5750004053115845" />
+                <Step name="S10" LinkToPrevious="1" State="true" Velocity="0.5750004053115845" />
+                <Step name="S11" LinkToPrevious="1" State="true" Velocity="0.5750004053115845" />
+                <Step name="S12" LinkToPrevious="1" State="true" Velocity="0.5750004053115845" />
+                <Step name="S13" LinkToPrevious="1" State="true" Velocity="0.5750004053115845" />
+                <Step name="S14" LinkToPrevious="1" State="true" Velocity="0.5750004053115845" />
+                <Step name="S15" LinkToPrevious="1" State="true" Velocity="0.5750004053115845" />
+                <Step name="S16" LinkToPrevious="1" State="true" Velocity="0.5750004053115845" />
+                <Step name="S17" LinkToPrevious="1" State="true" Velocity="0.5750004053115845" />
+                <Step name="S18" LinkToPrevious="1" State="true" Velocity="0.5750004053115845" />
+                <Step name="S19" LinkToPrevious="1" State="true" Velocity="0.5750004053115845" />
+                <Step name="S20" LinkToPrevious="1" State="true" Velocity="0.5750004053115845" />
+                <Step name="S21" LinkToPrevious="1" State="true" Velocity="0.5750004053115845" />
+                <Step name="S22" LinkToPrevious="1" State="true" Velocity="0.5750004053115845" />
+                <Step name="S23" LinkToPrevious="1" State="true" Velocity="0.5750004053115845" />
+                <Step name="S24" LinkToPrevious="1" State="true" Velocity="0.5750004053115845" />
+                <Step name="S25" LinkToPrevious="1" State="true" Velocity="0.5750004053115845" />
+                <Step name="S26" LinkToPrevious="1" State="true" Velocity="0.5750004053115845" />
+                <Step name="S27" LinkToPrevious="1" State="true" Velocity="0.5750004053115845" />
+                <Step name="S28" LinkToPrevious="1" State="true" Velocity="0.5750004053115845" />
+                <Step name="S29" LinkToPrevious="1" State="true" Velocity="0.5750004053115845" />
+                <Step name="S30" LinkToPrevious="1" State="true" Velocity="0.5750004053115845" />
+                <Step name="S31" LinkToPrevious="1" State="true" Velocity="0.5750004053115845" />
+                <Step name="S32" LinkToPrevious="1" State="true" Velocity="0.5750004053115845" />
+                <Step name="S33" LinkToPrevious="1" State="true" Velocity="0.5750004053115845" />
+                <Step name="S34" LinkToPrevious="1" State="true" Velocity="0.5750004053115845" />
+                <Step name="S35" LinkToPrevious="1" State="true" Velocity="0.5750004053115845" />
+                <Step name="S36" LinkToPrevious="1" State="true" Velocity="0.5750004053115845" />
+                <Step name="S37" LinkToPrevious="1" State="true" Velocity="0.5750004053115845" />
+                <Step name="S38" LinkToPrevious="1" State="true" Velocity="0.5750004053115845" />
+                <Step name="S39" LinkToPrevious="1" State="true" Velocity="0.5750004053115845" />
+                <Step name="S40" LinkToPrevious="1" State="true" Velocity="0.5750004053115845" />
+                <Step name="S41" LinkToPrevious="1" State="true" Velocity="0.5750004053115845" />
+                <Step name="S42" LinkToPrevious="1" State="true" Velocity="0.5750004053115845" />
+                <Step name="S43" LinkToPrevious="1" State="true" Velocity="0.5750004053115845" />
+                <Step name="S44" LinkToPrevious="1" State="true" Velocity="0.5750004053115845" />
+                <Step name="S45" LinkToPrevious="1" State="true" Velocity="0.5750004053115845" />
+                <Step name="S46" LinkToPrevious="1" State="true" Velocity="0.5750004053115845" />
+                <Step name="S47" LinkToPrevious="1" State="true" Velocity="0.5750004053115845" />
+                <Step name="S48" LinkToPrevious="1" State="true" Velocity="0.5750004053115845" />
+                <Step name="S49" LinkToPrevious="1" State="true" Velocity="0.5750004053115845" />
+                <Step name="S50" LinkToPrevious="1" State="true" Velocity="0.5750004053115845" />
+                <Step name="S51" LinkToPrevious="1" State="true" Velocity="0.5750004053115845" />
+                <Step name="S52" LinkToPrevious="1" State="true" Velocity="0.5750004053115845" />
+                <Step name="S53" LinkToPrevious="1" State="true" Velocity="0.5750004053115845" />
+                <Step name="S54" LinkToPrevious="1" State="true" Velocity="0.5750004053115845" />
+                <Step name="S55" LinkToPrevious="1" State="true" Velocity="0.5750004053115845" />
+                <Step name="S56" LinkToPrevious="1" State="true" Velocity="0.5750004053115845" />
+                <Step name="S57" LinkToPrevious="1" State="true" Velocity="0.5750004053115845" />
+                <Step name="S58" LinkToPrevious="1" State="true" Velocity="0.5750004053115845" />
+                <Step name="S59" LinkToPrevious="1" State="true" Velocity="0.5750004053115845" />
+                <Step name="S60" LinkToPrevious="1" State="true" Velocity="0.5750004053115845" />
+                <Step name="S61" LinkToPrevious="1" State="true" Velocity="0.5750004053115845" />
+                <Step name="S62" LinkToPrevious="1" State="true" Velocity="0.5750004053115845" />
+                <Step name="S63" LinkToPrevious="1" State="true" Velocity="0.5750004053115845" />
+            </Track>
+        </StepPattern>
+        <Pad name="Pad0" version="2">
+            <Layer name="Layer0" version="3300" AmpEnvHold="1" AudioFileName="chab/Strings Hi 126x9.wav" CoarseTune="0.3766666948795319" Cutoff="0.565000057220459" EnvTracksPitch="true" FilterActive="1" FilterAlgorithm="0.3333333432674408" FilterType="0.3333333432674408" FineTune="0.7849999666213989" FreeEnvHold="1" PlaybackMode="Gated" VoiceGain="0.6187005639076233">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="451206" SampleLength="371498" StartSample="79708" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="449919" SampleLength="352768" StartSample="97151" />
+                <FixedString name="LayerName" string="Strings Hi 126x9" />
+            </Layer>
+            <FixedString name="PadName" string="P1 Strings Hi 126x9" />
+        </Pad>
+        <Pad name="Pad1" version="2" />
+        <Pad name="Pad2" version="2" />
+        <Pad name="Pad3" version="2" />
+        <Pad name="Pad4" version="2" />
+        <Pad name="Pad5" version="2" />
+        <Pad name="Pad6" version="2" />
+        <Pad name="Pad7" version="2" />
+        <Pad name="Pad8" version="2" />
+        <Pad name="Pad9" version="2" />
+        <Pad name="Pad10" version="2" />
+        <Pad name="Pad11" version="2" />
+        <Pad name="Pad12" version="2" />
+        <Pad name="Pad13" version="2" />
+        <Pad name="Pad14" version="2" />
+        <Pad name="Pad15" version="2" />
+        <Pad name="Pad16" version="2" />
+        <Pad name="Pad17" version="2" />
+        <Pad name="Pad18" version="2" />
+        <Pad name="Pad19" version="2" />
+        <Pad name="Pad20" version="2" />
+        <Pad name="Pad21" version="2" />
+        <Pad name="Pad22" version="2" />
+        <Pad name="Pad23" version="2" />
+        <Pad name="Pad24" version="2" />
+        <Pad name="Pad25" version="2" />
+        <Pad name="Pad26" version="2" />
+        <Pad name="Pad27" version="2" />
+        <Pad name="Pad28" version="2" />
+        <Pad name="Pad29" version="2" />
+        <Pad name="Pad30" version="2" />
+        <Pad name="Pad31" version="2" />
+        <Pad name="Pad32" version="2" />
+        <Pad name="Pad33" version="2" />
+        <Pad name="Pad34" version="2" />
+        <Pad name="Pad35" version="2" />
+        <Pad name="Pad36" version="2" />
+        <Pad name="Pad37" version="2" />
+        <Pad name="Pad38" version="2" />
+        <Pad name="Pad39" version="2" />
+        <Pad name="Pad40" version="2" />
+        <Pad name="Pad41" version="2" />
+        <Pad name="Pad42" version="2" />
+        <Pad name="Pad43" version="2" />
+        <Pad name="Pad44" version="2" />
+        <Pad name="Pad45" version="2" />
+        <Pad name="Pad46" version="2" />
+        <Pad name="Pad47" version="2" />
+        <Pad name="Pad48" version="2" />
+        <Pad name="Pad49" version="2" />
+        <Pad name="Pad50" version="2" />
+        <Pad name="Pad51" version="2" />
+        <Pad name="Pad52" version="2" />
+        <Pad name="Pad53" version="2" />
+        <Pad name="Pad54" version="2" />
+        <Pad name="Pad55" version="2" />
+        <Pad name="Pad56" version="2" />
+        <Pad name="Pad57" version="2" />
+        <Pad name="Pad58" version="2" />
+        <Pad name="Pad59" version="2" />
+        <Pad name="Pad60" version="2" />
+        <Pad name="Pad61" version="2" />
+        <Pad name="Pad62" version="2" />
+        <Pad name="Pad63" version="2" />
+    </Engine>
+    <Engine name="Engine4" version="3000" Gain="0.7879201769828796">
+        <EffectChain name="EffectChain" version="2100">
+            <Effect name="Effect0" version="2" EffectType="Filter" HPactive="1" HPfreq="0.5500000715255737" LPactive="1" LPfreq="0.6850000023841858" Mix="1" Trim="0.5">
+                <VFixedString_260 name="PresetName" string="/Library/Audio/Plug-Ins/VST/Geist2.vst/Contents/Resources/Effects/Filter/Mid Band.fxpreset" />
+            </Effect>
+        </EffectChain>
+        <SwingTemplate name="SwingTemplate" version="2" NumberOfSteps="2" S1="0.5">
+            <FixedString name="SwingTemplateName" string="Default" />
+        </SwingTemplate>
+        <EngineState name="EngineState" version="2" P0VZR="5" P10VZR="5" P11VZR="5" P12VZR="5" P13VZR="5" P14VZR="5" P15VZR="5" P16VZR="5" P17VZR="5" P18VZR="5" P19VZR="5" P1VZR="5" P20VZR="5" P21VZR="5" P22VZR="5" P23VZR="5" P2VZR="5" P3VZR="5" P4VZR="5" P5VZR="5" P6VZR="5" P7VZR="5" P8VZR="5" P9VZR="5" padSelAnchor="8" padSelItems="256" />
+        <StepPattern name="StepPattern0" version="2" MonoModeActive="false" PatternSteps="16" Resolution="1/16" SyncMode="Slave">
+            <VFixedString_64 name="PatternName" string="Pattern 1" />
+            <Track name="Track0" version="3000" Gain="1" NumberOfSteps="16" TrackLength="16">
+                <Step name="S0" State="true" />
+            </Track>
+            <Track name="Track1" version="3000" Gain="1" NumberOfSteps="16" TrackLength="16">
+                <Step name="S2" State="true" Velocity="0.7650002241134644" />
+                <Step name="S3" State="true" Velocity="0.7650002241134644" />
+                <Step name="S10" State="true" Velocity="0.7650002241134644" />
+                <Step name="S11" State="true" Velocity="0.7650002241134644" />
+            </Track>
+            <Track name="Track2" version="3000" Gain="1" NumberOfSteps="16" TrackLength="16">
+                <Step name="S6" State="true" Velocity="0.7650002241134644" />
+                <Step name="S14" State="true" Velocity="0.7650002241134644" />
+            </Track>
+        </StepPattern>
+        <Pad name="Pad0" version="2">
+            <Layer name="Layer0" version="3300" AmpEnvHold="1" AudioFileName="chab/dub t8 classic.aif" Cutoff="0.5900000333786011" EnvTracksPitch="true" FilterActive="1" FilterDrive="0.3250000178813934" FineTune="0.125" FreeEnvHold="1" Resonance="0.1650000065565109">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="4097032" SampleLength="3595096" StartSample="501936" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="4097032" SampleLength="3535998" StartSample="561034" />
+                <FixedString name="LayerName" string="dub t8 classic" />
+            </Layer>
+            <FixedString name="PadName" string="P1 dub t8 classic" />
+        </Pad>
+        <Pad name="Pad1" version="2" Gain="0.8737004399299622">
+            <Layer name="Layer0" version="3300" AmpEnvHold="0.7186082601547241" AudioFileName="chab/dub t8 classic hi.aif" CoarseTune="0.2549999952316284" EnvTracksPitch="true" FineTune="0.5049999952316284" FreeEnvHold="0.7186082601547241" PlaybackMode="Gated" VoiceGain="0.8487005233764648">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="705600" SampleLength="583116" StartSample="122484" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="705600" SampleLength="565139" StartSample="140461" />
+                <FixedString name="LayerName" string="dub t8 classic hi" />
+            </Layer>
+            <FixedString name="PadName" string="P2 dub t8 classic hi" />
+        </Pad>
+        <Pad name="Pad2" version="2">
+            <Layer name="Layer0" version="3300" AmpEnvHold="0.8242367506027222" AudioFileName="chab/dub t8 rev.aif" CoarseTune="0.425000011920929" EnvTracksPitch="true" FreeEnvHold="0.8242367506027222" PlaybackMode="Gated">
+                <AudioFileMarkers name="StartEndMarkers" version="2" EndSample="1221231" SampleLength="1169379" StartSample="51852" />
+                <AudioFileMarkers name="LoopMarkers" version="2" EndSample="1221231" SampleLength="1150945" StartSample="70286" />
+                <FixedString name="LayerName" string="dub t8 rev" />
+            </Layer>
+            <FixedString name="PadName" string="P3 dub t8 rev" />
+        </Pad>
+        <Pad name="Pad3" version="2" />
+        <Pad name="Pad4" version="2" />
+        <Pad name="Pad5" version="2" />
+        <Pad name="Pad6" version="2" />
+        <Pad name="Pad7" version="2" />
+        <Pad name="Pad8" version="2" />
+        <Pad name="Pad9" version="2" />
+        <Pad name="Pad10" version="2" />
+        <Pad name="Pad11" version="2" />
+        <Pad name="Pad12" version="2" />
+        <Pad name="Pad13" version="2" />
+        <Pad name="Pad14" version="2" />
+        <Pad name="Pad15" version="2" />
+        <Pad name="Pad16" version="2" />
+        <Pad name="Pad17" version="2" />
+        <Pad name="Pad18" version="2" />
+        <Pad name="Pad19" version="2" />
+        <Pad name="Pad20" version="2" />
+        <Pad name="Pad21" version="2" />
+        <Pad name="Pad22" version="2" />
+        <Pad name="Pad23" version="2" />
+        <Pad name="Pad24" version="2" />
+        <Pad name="Pad25" version="2" />
+        <Pad name="Pad26" version="2" />
+        <Pad name="Pad27" version="2" />
+        <Pad name="Pad28" version="2" />
+        <Pad name="Pad29" version="2" />
+        <Pad name="Pad30" version="2" />
+        <Pad name="Pad31" version="2" />
+        <Pad name="Pad32" version="2" />
+        <Pad name="Pad33" version="2" />
+        <Pad name="Pad34" version="2" />
+        <Pad name="Pad35" version="2" />
+        <Pad name="Pad36" version="2" />
+        <Pad name="Pad37" version="2" />
+        <Pad name="Pad38" version="2" />
+        <Pad name="Pad39" version="2" />
+        <Pad name="Pad40" version="2" />
+        <Pad name="Pad41" version="2" />
+        <Pad name="Pad42" version="2" />
+        <Pad name="Pad43" version="2" />
+        <Pad name="Pad44" version="2" />
+        <Pad name="Pad45" version="2" />
+        <Pad name="Pad46" version="2" />
+        <Pad name="Pad47" version="2" />
+        <Pad name="Pad48" version="2" />
+        <Pad name="Pad49" version="2" />
+        <Pad name="Pad50" version="2" />
+        <Pad name="Pad51" version="2" />
+        <Pad name="Pad52" version="2" />
+        <Pad name="Pad53" version="2" />
+        <Pad name="Pad54" version="2" />
+        <Pad name="Pad55" version="2" />
+        <Pad name="Pad56" version="2" />
+        <Pad name="Pad57" version="2" />
+        <Pad name="Pad58" version="2" />
+        <Pad name="Pad59" version="2" />
+        <Pad name="Pad60" version="2" />
+        <Pad name="Pad61" version="2" />
+        <Pad name="Pad62" version="2" />
+        <Pad name="Pad63" version="2" />
+    </Engine>
+    <Engine name="Engine5" version="3000" Gain="0.7937009930610657">
+        <SwingTemplate name="SwingTemplate" version="2" NumberOfSteps="2" S1="0.5">
+            <FixedString name="SwingTemplateName" string="Default" />
+        </SwingTemplate>
+        <EngineState name="EngineState" version="2" PatternPower="false" padSelAnchor="0" padSelItems="0" />
+        <Pad name="Pad0" version="2" />
+        <Pad name="Pad1" version="2" />
+        <Pad name="Pad2" version="2" />
+        <Pad name="Pad3" version="2" />
+        <Pad name="Pad4" version="2" />
+        <Pad name="Pad5" version="2" />
+        <Pad name="Pad6" version="2" />
+        <Pad name="Pad7" version="2" />
+        <Pad name="Pad8" version="2" />
+        <Pad name="Pad9" version="2" />
+        <Pad name="Pad10" version="2" />
+        <Pad name="Pad11" version="2" />
+        <Pad name="Pad12" version="2" />
+        <Pad name="Pad13" version="2" />
+        <Pad name="Pad14" version="2" />
+        <Pad name="Pad15" version="2" />
+        <Pad name="Pad16" version="2" />
+        <Pad name="Pad17" version="2" />
+        <Pad name="Pad18" version="2" />
+        <Pad name="Pad19" version="2" />
+        <Pad name="Pad20" version="2" />
+        <Pad name="Pad21" version="2" />
+        <Pad name="Pad22" version="2" />
+        <Pad name="Pad23" version="2" />
+        <Pad name="Pad24" version="2" />
+        <Pad name="Pad25" version="2" />
+        <Pad name="Pad26" version="2" />
+        <Pad name="Pad27" version="2" />
+        <Pad name="Pad28" version="2" />
+        <Pad name="Pad29" version="2" />
+        <Pad name="Pad30" version="2" />
+        <Pad name="Pad31" version="2" />
+        <Pad name="Pad32" version="2" />
+        <Pad name="Pad33" version="2" />
+        <Pad name="Pad34" version="2" />
+        <Pad name="Pad35" version="2" />
+        <Pad name="Pad36" version="2" />
+        <Pad name="Pad37" version="2" />
+        <Pad name="Pad38" version="2" />
+        <Pad name="Pad39" version="2" />
+        <Pad name="Pad40" version="2" />
+        <Pad name="Pad41" version="2" />
+        <Pad name="Pad42" version="2" />
+        <Pad name="Pad43" version="2" />
+        <Pad name="Pad44" version="2" />
+        <Pad name="Pad45" version="2" />
+        <Pad name="Pad46" version="2" />
+        <Pad name="Pad47" version="2" />
+        <Pad name="Pad48" version="2" />
+        <Pad name="Pad49" version="2" />
+        <Pad name="Pad50" version="2" />
+        <Pad name="Pad51" version="2" />
+        <Pad name="Pad52" version="2" />
+        <Pad name="Pad53" version="2" />
+        <Pad name="Pad54" version="2" />
+        <Pad name="Pad55" version="2" />
+        <Pad name="Pad56" version="2" />
+        <Pad name="Pad57" version="2" />
+        <Pad name="Pad58" version="2" />
+        <Pad name="Pad59" version="2" />
+        <Pad name="Pad60" version="2" />
+        <Pad name="Pad61" version="2" />
+        <Pad name="Pad62" version="2" />
+        <Pad name="Pad63" version="2" />
+    </Engine>
+    <Engine name="Engine6" version="3000" Gain="0.7937009930610657">
+        <SwingTemplate name="SwingTemplate" version="2" NumberOfSteps="2" S1="0.5">
+            <FixedString name="SwingTemplateName" string="Default" />
+        </SwingTemplate>
+        <EngineState name="EngineState" version="2" PatternPower="false" padSelAnchor="0" padSelItems="0" />
+        <Pad name="Pad0" version="2" />
+        <Pad name="Pad1" version="2" />
+        <Pad name="Pad2" version="2" />
+        <Pad name="Pad3" version="2" />
+        <Pad name="Pad4" version="2" />
+        <Pad name="Pad5" version="2" />
+        <Pad name="Pad6" version="2" />
+        <Pad name="Pad7" version="2" />
+        <Pad name="Pad8" version="2" />
+        <Pad name="Pad9" version="2" />
+        <Pad name="Pad10" version="2" />
+        <Pad name="Pad11" version="2" />
+        <Pad name="Pad12" version="2" />
+        <Pad name="Pad13" version="2" />
+        <Pad name="Pad14" version="2" />
+        <Pad name="Pad15" version="2" />
+        <Pad name="Pad16" version="2" />
+        <Pad name="Pad17" version="2" />
+        <Pad name="Pad18" version="2" />
+        <Pad name="Pad19" version="2" />
+        <Pad name="Pad20" version="2" />
+        <Pad name="Pad21" version="2" />
+        <Pad name="Pad22" version="2" />
+        <Pad name="Pad23" version="2" />
+        <Pad name="Pad24" version="2" />
+        <Pad name="Pad25" version="2" />
+        <Pad name="Pad26" version="2" />
+        <Pad name="Pad27" version="2" />
+        <Pad name="Pad28" version="2" />
+        <Pad name="Pad29" version="2" />
+        <Pad name="Pad30" version="2" />
+        <Pad name="Pad31" version="2" />
+        <Pad name="Pad32" version="2" />
+        <Pad name="Pad33" version="2" />
+        <Pad name="Pad34" version="2" />
+        <Pad name="Pad35" version="2" />
+        <Pad name="Pad36" version="2" />
+        <Pad name="Pad37" version="2" />
+        <Pad name="Pad38" version="2" />
+        <Pad name="Pad39" version="2" />
+        <Pad name="Pad40" version="2" />
+        <Pad name="Pad41" version="2" />
+        <Pad name="Pad42" version="2" />
+        <Pad name="Pad43" version="2" />
+        <Pad name="Pad44" version="2" />
+        <Pad name="Pad45" version="2" />
+        <Pad name="Pad46" version="2" />
+        <Pad name="Pad47" version="2" />
+        <Pad name="Pad48" version="2" />
+        <Pad name="Pad49" version="2" />
+        <Pad name="Pad50" version="2" />
+        <Pad name="Pad51" version="2" />
+        <Pad name="Pad52" version="2" />
+        <Pad name="Pad53" version="2" />
+        <Pad name="Pad54" version="2" />
+        <Pad name="Pad55" version="2" />
+        <Pad name="Pad56" version="2" />
+        <Pad name="Pad57" version="2" />
+        <Pad name="Pad58" version="2" />
+        <Pad name="Pad59" version="2" />
+        <Pad name="Pad60" version="2" />
+        <Pad name="Pad61" version="2" />
+        <Pad name="Pad62" version="2" />
+        <Pad name="Pad63" version="2" />
+    </Engine>
+    <Engine name="Engine7" version="3000" Gain="0.7937009930610657">
+        <SwingTemplate name="SwingTemplate" version="2" NumberOfSteps="2" S1="0.5">
+            <FixedString name="SwingTemplateName" string="Default" />
+        </SwingTemplate>
+        <EngineState name="EngineState" version="2" PatternPower="false" padSelAnchor="0" padSelItems="0" />
+        <Pad name="Pad0" version="2" />
+        <Pad name="Pad1" version="2" />
+        <Pad name="Pad2" version="2" />
+        <Pad name="Pad3" version="2" />
+        <Pad name="Pad4" version="2" />
+        <Pad name="Pad5" version="2" />
+        <Pad name="Pad6" version="2" />
+        <Pad name="Pad7" version="2" />
+        <Pad name="Pad8" version="2" />
+        <Pad name="Pad9" version="2" />
+        <Pad name="Pad10" version="2" />
+        <Pad name="Pad11" version="2" />
+        <Pad name="Pad12" version="2" />
+        <Pad name="Pad13" version="2" />
+        <Pad name="Pad14" version="2" />
+        <Pad name="Pad15" version="2" />
+        <Pad name="Pad16" version="2" />
+        <Pad name="Pad17" version="2" />
+        <Pad name="Pad18" version="2" />
+        <Pad name="Pad19" version="2" />
+        <Pad name="Pad20" version="2" />
+        <Pad name="Pad21" version="2" />
+        <Pad name="Pad22" version="2" />
+        <Pad name="Pad23" version="2" />
+        <Pad name="Pad24" version="2" />
+        <Pad name="Pad25" version="2" />
+        <Pad name="Pad26" version="2" />
+        <Pad name="Pad27" version="2" />
+        <Pad name="Pad28" version="2" />
+        <Pad name="Pad29" version="2" />
+        <Pad name="Pad30" version="2" />
+        <Pad name="Pad31" version="2" />
+        <Pad name="Pad32" version="2" />
+        <Pad name="Pad33" version="2" />
+        <Pad name="Pad34" version="2" />
+        <Pad name="Pad35" version="2" />
+        <Pad name="Pad36" version="2" />
+        <Pad name="Pad37" version="2" />
+        <Pad name="Pad38" version="2" />
+        <Pad name="Pad39" version="2" />
+        <Pad name="Pad40" version="2" />
+        <Pad name="Pad41" version="2" />
+        <Pad name="Pad42" version="2" />
+        <Pad name="Pad43" version="2" />
+        <Pad name="Pad44" version="2" />
+        <Pad name="Pad45" version="2" />
+        <Pad name="Pad46" version="2" />
+        <Pad name="Pad47" version="2" />
+        <Pad name="Pad48" version="2" />
+        <Pad name="Pad49" version="2" />
+        <Pad name="Pad50" version="2" />
+        <Pad name="Pad51" version="2" />
+        <Pad name="Pad52" version="2" />
+        <Pad name="Pad53" version="2" />
+        <Pad name="Pad54" version="2" />
+        <Pad name="Pad55" version="2" />
+        <Pad name="Pad56" version="2" />
+        <Pad name="Pad57" version="2" />
+        <Pad name="Pad58" version="2" />
+        <Pad name="Pad59" version="2" />
+        <Pad name="Pad60" version="2" />
+        <Pad name="Pad61" version="2" />
+        <Pad name="Pad62" version="2" />
+        <Pad name="Pad63" version="2" />
+    </Engine>
+    <GlobalAux name="GlobalAux0" version="2" Gain="0.7937009930610657">
+        <EffectChain name="EffectChain" version="2100">
+            <Effect name="Effect0" version="2" Diffusion="0.8865249752998352" EffectType="Breverb Hall" Mix="1" PreDelay="0.08138909935951233" ReverbTime="0.266618013381958" Shape="0.8201519846916199" Size="0.7071200013160706" Spread="0.6911219954490662" />
+            <Effect name="Effect1" version="2" Depth="0.6399999856948853" Drive="0.4399999976158142" EffectType="Phaser" Frequency="0.2249999940395355" Mix="0.4799999594688416" Mode="0.2857142984867096" Pitch="0.5899999737739563" Resonance="0.1400000303983688" Trim="0.5" />
+        </EffectChain>
+    </GlobalAux>
+    <GlobalAux name="GlobalAux1" version="2" Gain="0.6411579847335815">
+        <EffectChain name="EffectChain" version="2100">
+            <Effect name="Effect0" version="2" Diffusion="1" EffectType="Breverb Room" Mix="1" ReverbTime="0.1821990013122559" Size="0.1214260011911392" Spread="0.1800000071525574" />
+        </EffectChain>
+    </GlobalAux>
+    <GlobalAux name="GlobalAux2" version="2" Gain="0.7937009930610657">
+        <EffectChain name="EffectChain" version="2100">
+            <Effect name="Effect0" version="2" Delaytime="0.50142902135849" EffectType="Delay" Feedback="0.4142040014266968" Hicut="0.6875" Lowcut="0.2083330005407333" Mix="0.3499999940395355" Swing="0.639959990978241" Sync="1" />
+        </EffectChain>
+    </GlobalAux>
+    <GlobalAux name="GlobalAux3" version="2" Gain="0.7937009930610657" />
+</root>

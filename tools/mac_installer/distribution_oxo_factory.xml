@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Distribution definition for the OXO FACTORY macOS installer (the paid
+    factory content, sold apart from the free plug-in). __VERSION__ /
+    __PKG_VERSION__ are substituted by tools/prepare_mac_factory_installer.
+
+    ONE component, no choice to make: no Custom Install pane. rootVolumeOnly
+    drops the destination pane (the plug-in reads /Library on the startup
+    volume, see distribution.xml). No OS check: plain files, the plug-in's
+    own installer carries the macOS floor.
+-->
+<installer-gui-script minSpecVersion="2">
+    <title>Oxo Factory for Oxo Drums __VERSION__</title>
+    <options customize="never" require-scripts="false" hostArchitectures="arm64,x86_64"
+             rootVolumeOnly="true"/>
+    <welcome file="welcome.html" mime-type="text/html"/>
+    <conclusion file="conclusion.html" mime-type="text/html"/>
+
+    <choices-outline>
+        <line choice="choice_oxo_factory"/>
+    </choices-outline>
+
+    <choice id="choice_oxo_factory"
+            title="Oxo Factory"
+            description="The complete Oxo Drums factory library. Installs to /Library/Application Support/Oxo Music/Oxo Drums/Oxo Factory, replacing the previous version.">
+        <pkg-ref id="com.oxo.music.oxodrums.oxofactory.pkg"/>
+    </choice>
+
+    <pkg-ref id="com.oxo.music.oxodrums.oxofactory.pkg" version="__PKG_VERSION__" onConclusion="none">oxo_factory.pkg</pkg-ref>
+</installer-gui-script>

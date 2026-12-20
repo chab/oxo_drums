@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Distribution definition for the all-in-one Oxo Drums macOS installer
+    (plug-ins + free starter Factory + paid Oxo Factory, for testers).
+    __VERSION__ / __PKG_VERSION__ / __OXO_FACTORY_PKG_VERSION__ are
+    substituted by tools/prepare_mac_full_installer.
+
+    Reuses the same component package identifiers and pre/postinstall scripts
+    as distribution.xml and distribution_oxo_factory.xml, so receipts stay
+    consistent with the split installers.
+-->
+<installer-gui-script minSpecVersion="2">
+    <title>Oxo Drums __VERSION__ (Full)</title>
+    <options customize="always" require-scripts="false" hostArchitectures="arm64,x86_64"
+             rootVolumeOnly="true"/>
+    <welcome file="welcome.html" mime-type="text/html"/>
+    <conclusion file="conclusion.html" mime-type="text/html"/>
+
+    <script>
+function oxoCheckOS() {
+    if (system.compareVersions(system.version.ProductVersion, '14.0') &lt; 0) {
+        my.result.type = 'Fatal';
+        my.result.title = 'macOS 14 or Later Required';
+        my.result.message = 'Oxo Drums requires macOS 14 (Sonoma) or later. '
+            + 'This Mac runs macOS ' + system.version.ProductVersion + '.';
+        return false;
+    }
+    return true;
+}
+    </script>
+    <installation-check script="oxoCheckOS()"/>
+
+    <volume-check>
+        <allowed-os-versions>
+            <os-version min="14.0"/>
+        </allowed-os-versions>
+    </volume-check>
+
+    <choices-outline>
+        <line choice="choice_auv2"/>
+        <line choice="choice_vst3"/>
+        <line choice="choice_factory"/>
+        <line choice="choice_oxo_factory"/>
+    </choices-outline>
+
+    <choice id="choice_auv2"
+            title="Audio Unit"
+            description="Oxo Drums for Logic Pro, GarageBand, MainStage and any other AU host. Installs to /Library/Audio/Plug-Ins/Components.">
+        <pkg-ref id="com.oxo.music.oxodrums.auv2.pkg"/>
+    </choice>
+
+    <choice id="choice_vst3"
+            title="VST3"
+            description="Oxo Drums for Ableton Live, Cubase, Bitwig, REAPER, FL Studio and any other VST3 host. Installs to /Library/Audio/Plug-Ins/VST3.">
+        <pkg-ref id="com.oxo.music.oxodrums.vst3.pkg"/>
+    </choice>
+
+    <choice id="choice_factory"
+            title="Factory Library"
+            start_selected="true"
+            start_enabled="false"
+            description="The free starter factory library (samples, tracks, kits), shared by both formats. Installs to /Library/Application Support/Oxo Music/Oxo Drums/Factory, replacing the previous version.">
+        <pkg-ref id="com.oxo.music.oxodrums.factory.pkg"/>
+    </choice>
+
+    <choice id="choice_oxo_factory"
+            title="Oxo Factory"
+            start_selected="true"
+            start_enabled="false"
+            description="The complete Oxo Drums factory library. Installs to /Library/Application Support/Oxo Music/Oxo Drums/Oxo Factory, replacing the previous version.">
+        <pkg-ref id="com.oxo.music.oxodrums.oxofactory.pkg"/>
+    </choice>
+
+    <pkg-ref id="com.oxo.music.oxodrums.auv2.pkg" version="__PKG_VERSION__" onConclusion="none">auv2.pkg</pkg-ref>
+    <pkg-ref id="com.oxo.music.oxodrums.vst3.pkg" version="__PKG_VERSION__" onConclusion="none">vst3.pkg</pkg-ref>
+    <pkg-ref id="com.oxo.music.oxodrums.factory.pkg" version="__PKG_VERSION__" onConclusion="none">factory.pkg</pkg-ref>
+    <pkg-ref id="com.oxo.music.oxodrums.oxofactory.pkg" version="__OXO_FACTORY_PKG_VERSION__" onConclusion="none">oxo_factory.pkg</pkg-ref>
+</installer-gui-script>

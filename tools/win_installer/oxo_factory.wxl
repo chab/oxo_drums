@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Dialog texts for oxo_factory.wxs (overrides of WixUI's English strings).
+  The text boxes are small (Welcome ~4 lines, Finish ~3): keep them short.
+-->
+<WixLocalization Culture="en-US" xmlns="http://wixtoolset.org/schemas/v4/wxl">
+  <String Id="WelcomeDlgDescription" Value="This installs the Oxo Factory (complete samples, demos, tracks, kits and pads) into C:\ProgramData\Oxo Music\Oxo Drums\Oxo Factory. It requires the free Oxo Drums plug-in and replaces its starter Factory in the Browser." />
+  <String Id="ExitDialogDescription" Value="Restart your DAW (or refresh the Browser): Oxo Drums picks up the Oxo Factory automatically. Manual and support: oxo-music.com/products/oxo_drums" />
+  <String Id="Downgrade" Value="A newer version of [ProductName] is already installed." />
+</WixLocalization>

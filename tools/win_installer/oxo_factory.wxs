@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  WiX (v7) script for the OXO FACTORY Windows MSI installer: the PAID factory
+  content, sold apart from the free plug-in (tools\win_installer\oxo_drums.wxs
+  installs the plug-in + the FREE starter `Factory`).
+
+  Never run this by hand: tools\prepare_win_factory_installer.cmd stages the
+  content, checks it, and passes the -d defines below.
+
+  Installs ONLY C:\ProgramData\Oxo Music\Oxo Drums\Oxo Factory, beside the
+  free `Factory` (never touched here). The plug-in shows the Oxo Factory when
+  its Samples folder exists, else the free one (storage::FactoryRoot, the
+  engine's `$FACTORY`).
+-->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <!--
+    Stable UpgradeCode (its own, NOT the plug-in's): NEVER change it.
+  -->
+  <Package Name="Oxo Factory for Oxo Drums" Manufacturer="Oxo Music"
+           Version="$(OxoMsiVersion)"
+           UpgradeCode="{E87D5DAD-6982-4C7C-B936-ADF509E25C15}"
+           Language="1033" Scope="perMachine">
+    <!-- Default schedule (afterInstallValidate): removes the previous Oxo
+         Factory before installing the new one (mirror, never touches the
+         plug-in's free `Factory`). -->
+    <MajorUpgrade AllowSameVersionUpgrades="yes" DowngradeErrorMessage="!(loc.Downgrade)" />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+
+    <Property Id="ARPURLINFOABOUT" Value="https://oxo-music.com/products/oxo_drums/" />
+    <Property Id="ARPHELPLINK" Value="https://oxo-music.com/products/oxo_drums/" />
+    <Property Id="ARPNOMODIFY" Value="1" />
+    <Property Id="MSIRESTARTMANAGERCONTROL" Value="Disable" />
+    <Property Id="WIXUI_EXITDIALOGOPTIONALTEXT" Value="Installed to C:\ProgramData\Oxo Music\Oxo Drums\Oxo Factory (replaced on every update). Nothing else is touched." />
+
+    <!-- Fixed folder: the plug-in looks here and nowhere else. -->
+    <StandardDirectory Id="CommonAppDataFolder">
+      <Directory Id="OXOCOMMONDIR" Name="Oxo Music">
+        <Directory Id="OXODRUMSDATADIR" Name="Oxo Drums">
+          <Directory Id="OXOFACTORYDIR" Name="Oxo Factory" />
+        </Directory>
+      </Directory>
+    </StandardDirectory>
+
+    <Files Include="$(OxoStageDir)\Oxo Factory\**" Directory="OXOFACTORYDIR" />
+
+    <Component Id="OxoFactoryDirs" Directory="OXOFACTORYDIR">
+      <RegistryValue Root="HKLM" Key="SOFTWARE\Oxo Music\Oxo Drums" Name="OxoFactoryInstalled"
+                     Type="integer" Value="1" KeyPath="yes" />
+      <CreateFolder Subdirectory="Samples" />
+      <CreateFolder Subdirectory="Tracks" />
+      <CreateFolder Subdirectory="Kits" />
+      <CreateFolder Subdirectory="Pads" />
+    </Component>
+
+    <UI Id="OxoFactoryUI">
+      <TextStyle Id="WixUI_Font_Normal" FaceName="Tahoma" Size="8" />
+      <TextStyle Id="WixUI_Font_Bigger" FaceName="Tahoma" Size="12" />
+      <TextStyle Id="WixUI_Font_Title" FaceName="Tahoma" Size="9" Bold="yes" />
+      <Property Id="DefaultUIFont" Value="WixUI_Font_Normal" />
+      <DialogRef Id="ErrorDlg" />
+      <DialogRef Id="FatalError" />
+      <DialogRef Id="FilesInUse" />
+      <DialogRef Id="MsiRMFilesInUse" />
+      <DialogRef Id="PrepareDlg" />
+      <DialogRef Id="ProgressDlg" />
+      <DialogRef Id="ResumeDlg" />
+      <DialogRef Id="UserExit" />
+      <DialogRef Id="WelcomeDlg" />
+      <Publish Dialog="ExitDialog" Control="Finish" Event="EndDialog" Value="Return" Order="999" />
+      <Publish Dialog="WelcomeDlg" Control="Next" Event="NewDialog" Value="VerifyReadyDlg" />
+      <Publish Dialog="VerifyReadyDlg" Control="Back" Event="NewDialog" Value="WelcomeDlg" Order="1" Condition="NOT Installed OR PATCH" />
+      <Publish Dialog="VerifyReadyDlg" Control="Back" Event="NewDialog" Value="MaintenanceTypeDlg" Order="2" Condition="Installed AND NOT PATCH" />
+      <Publish Dialog="MaintenanceWelcomeDlg" Control="Next" Event="NewDialog" Value="MaintenanceTypeDlg" />
+      <Publish Dialog="MaintenanceTypeDlg" Control="RepairButton" Event="NewDialog" Value="VerifyReadyDlg" />
+      <Publish Dialog="MaintenanceTypeDlg" Control="RemoveButton" Event="NewDialog" Value="VerifyReadyDlg" />
+      <Publish Dialog="MaintenanceTypeDlg" Control="Back" Event="NewDialog" Value="MaintenanceWelcomeDlg" />
+    </UI>
+    <UIRef Id="WixUI_Common" />
+  </Package>
+</Wix>

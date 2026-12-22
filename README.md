@@ -41,7 +41,7 @@ Official builds are published on the Oxo Music website:
 
 - macOS 14+ (VST3 + AU, signed and notarized): <https://oxo-music.com/products/oxo_drums>
 - Windows 10+ x64 (VST3): <https://oxo-music.com/products/oxo_drums>
-- iPad (AUv3): Currently in App Store review, coming soon
+- iPad (AUv3): <https://apps.apple.com/app/id6849868363>
 - Linux (VST3): Coming soon
 
 ## Factory content

@@ -1,0 +1,26 @@
+Oxo Drums Factory Content - License
+===================================
+
+Copyright (c) 2026 Oxo Music and contributors
+(Goldbaby, Clarisse Records, Erik Luebs, and Oxo Music).
+
+This license applies to the Oxo Drums Factory Content (samples, demos,
+tracks, kits, and pads). It is separate from the MIT License covering the
+Oxo Drums plugin source code.
+
+What you may do:
+- Use the samples, kits, tracks, and presets 100% royalty-free in your
+  personal and commercial music productions (releases, live performances,
+  film/TV, games, etc.) with no attribution required.
+- Install and use this library on your own computers.
+
+What you may not do:
+- Redistribute, resell, share, rent, lend, or upload the samples, kits,
+  tracks, or presets in whole or in part.
+- Repackage or include any of these sounds as standalone audio files or
+  inside another sample pack, sound library, virtual instrument, or audio
+  plugin.
+- Claim ownership of the raw samples or release the demo tracks as-is as
+  your own compositions.
+
+More info and support: https://oxo-music.com/products/oxo_drums/

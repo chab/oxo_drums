@@ -31,6 +31,7 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 RES_DIR="$SCRIPT_DIR/mac_installer"
+LICENSE_SRC="$SCRIPT_DIR/oxo_factory_LICENSE.txt"
 FACTORY_SRC="${OXO_FACTORY_SRC:-$REPO_DIR/Shared/Resources/Oxo Factory}"
 FREE_SRC="$REPO_DIR/Shared/Resources/Factory"
 FACTORY_SECTIONS=(Samples Tracks Kits Pads)
@@ -80,6 +81,10 @@ fi
 [[ $NOTARIZE -eq 0 ]] && echo "==> Not notarizing (--skip-notarize): this dmg is REFUSED once downloaded"
 
 # ------------------------------------------------------------- 1. check
+if [[ ! -f "$LICENSE_SRC" ]]; then
+    echo "ERROR: missing $LICENSE_SRC" >&2
+    exit 1
+fi
 for section in "${FACTORY_SECTIONS[@]}"; do
     if [[ ! -d "$FACTORY_SRC/$section" ]]; then
         echo "ERROR: Oxo Factory incomplete - missing $FACTORY_SRC/$section" >&2
@@ -97,6 +102,7 @@ FACTORY_STAGE="$STAGE_DIR/$FACTORY_INSTALL"
 mkdir -p "$FACTORY_STAGE" "$PKG_DIR" "$DMG_ROOT"
 # -L: a file reached through a symlink ships as the real file.
 rsync -aL --exclude '.DS_Store' --exclude '.gitkeep' "$FACTORY_SRC/" "$FACTORY_STAGE/"
+cp "$LICENSE_SRC" "$FACTORY_STAGE/LICENSE.txt"
 for section in "${FACTORY_SECTIONS[@]}"; do mkdir -p "$FACTORY_STAGE/$section"; done
 if find "$STAGE_DIR" -type l | grep -q .; then
     echo "ERROR: symlinks left in the staged tree:" >&2
@@ -146,6 +152,7 @@ notarize() { # <path>
 # ----------------------------------------------------------------- 5. dmg
 echo "==> Building dmg"
 cp -R "$PRODUCT_PKG" "$DMG_ROOT/"
+cp "$LICENSE_SRC" "$DMG_ROOT/LICENSE.txt"
 rm -f "$DMG_PATH"
 hdiutil create -quiet -volname "$VOL_NAME" -srcfolder "$DMG_ROOT" \
     -fs HFS+ -format UDZO -ov "$DMG_PATH"

@@ -24,6 +24,7 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 RES_DIR="$SCRIPT_DIR/mac_installer"
+LICENSE_SRC="$SCRIPT_DIR/oxo_factory_LICENSE.txt"
 BUILD_OUT="$REPO_DIR/OxoDrumsVST3/build/VST3/Release"
 VST3_SRC="$BUILD_OUT/OxoDrums.vst3"
 AUV2_SRC="$BUILD_OUT/Oxo Drums.component"
@@ -94,6 +95,10 @@ if [[ $NOTARIZE -eq 0 ]]; then
 fi
 
 # Fail BEFORE the long build: both factories must be complete and valid.
+if [[ ! -f "$LICENSE_SRC" ]]; then
+    echo "ERROR: missing $LICENSE_SRC" >&2
+    exit 1
+fi
 for section in "${FACTORY_SECTIONS[@]}"; do
     if [[ ! -d "$FACTORY_SRC/$section" ]]; then
         echo "ERROR: factory library incomplete - missing $FACTORY_SRC/$section" >&2
@@ -154,6 +159,7 @@ rsync -a --exclude '.DS_Store' "$AUV2_SRC" "$AUV2_STAGE/"
 # -L: a factory file reached through a symlink ships as the real file.
 rsync -aL --exclude '.DS_Store' --exclude '.gitkeep' "$FACTORY_SRC/" "$FACTORY_STAGE/"
 rsync -aL --exclude '.DS_Store' --exclude '.gitkeep' "$OXO_FACTORY_SRC/" "$OXO_FACTORY_STAGE/"
+cp "$LICENSE_SRC" "$OXO_FACTORY_STAGE/LICENSE.txt"
 for section in "${FACTORY_SECTIONS[@]}"; do
     mkdir -p "$FACTORY_STAGE/$section" "$OXO_FACTORY_STAGE/$section"
 done
@@ -272,6 +278,7 @@ notarize() { # <path>
 # ----------------------------------------------------------------- 6. dmg
 echo "==> Building dmg"
 cp -R "$PRODUCT_PKG" "$DMG_ROOT/"
+cp "$LICENSE_SRC" "$DMG_ROOT/LICENSE.txt"
 rm -f "$DMG_PATH"
 hdiutil create -quiet -volname "$VOL_NAME" -srcfolder "$DMG_ROOT" \
     -fs HFS+ -format UDZO -ov "$DMG_PATH"

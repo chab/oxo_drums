@@ -2,7 +2,7 @@
 rem ===========================================================================
 rem  Builds the Windows distribution of the OXO FACTORY - the PAID factory
 rem  content, sold apart from the free plug-in: one WiX MSI .msi + a .zip
-rem  wrapping it (msi + README.pdf). Run it from anywhere, on the Windows
+rem  wrapping it (msi + README.pdf + LICENSE.txt). Run it from anywhere, on the Windows
 rem  machine:
 rem
 rem    tools\prepare_win_factory_installer.cmd
@@ -23,6 +23,7 @@ setlocal
 set "SCRIPT_DIR=%~dp0"
 for %%I in ("%SCRIPT_DIR%..") do set "REPO_DIR=%%~fI"
 set "RES_DIR=%SCRIPT_DIR%win_installer"
+set "LICENSE_SRC=%SCRIPT_DIR%oxo_factory_LICENSE.txt"
 set "DIST_DIR=%REPO_DIR%\dist\win_oxo_factory"
 set "STAGE_DIR=%DIST_DIR%\stage"
 set "FACTORY_SRC=%OXO_FACTORY_SRC%"
@@ -38,8 +39,13 @@ echo ==^> Oxo Factory %VERSION% Windows installer ^(%FACTORY_SRC%^)
 rem ------------------------------------------------------------ 1. stage
 if exist "%DIST_DIR%" rmdir /s /q "%DIST_DIR%"
 mkdir "%STAGE_DIR%"
+if not exist "%LICENSE_SRC%" (
+    echo ERROR: missing %LICENSE_SRC% 1>&2
+    exit /b 1
+)
 robocopy "%FACTORY_SRC%" "%STAGE_DIR%\Oxo Factory" /MIR /XF .DS_Store .gitkeep /NFL /NDL /NJH /NJS /NP >nul
 if errorlevel 8 (echo ERROR: staging copy failed 1>&2 & exit /b 1)
+copy /y "%LICENSE_SRC%" "%STAGE_DIR%\Oxo Factory\LICENSE.txt" >nul || (echo ERROR: staging copy failed ^(LICENSE.txt^) 1>&2 & exit /b 1)
 for %%D in (Samples Tracks Kits Pads) do if not exist "%STAGE_DIR%\Oxo Factory\%%D\" goto incomplete
 
 rem ------------------------------------------------------------ 2. check
@@ -90,17 +96,18 @@ if not exist "%RES_DIR%\README.pdf" (
 )
 set "ZIP=%DIST_DIR%\%OUT_NAME%.zip"
 set "PAYLOAD=%DIST_DIR%\%OUT_NAME%"
-echo ==^> Zipping installer + README
+echo ==^> Zipping installer + README + LICENSE
 mkdir "%PAYLOAD%" || (echo ERROR: cannot create %PAYLOAD% 1>&2 & exit /b 1)
 copy /y "%INSTALLER%" "%PAYLOAD%\" >nul || (echo ERROR: zip payload copy failed ^(msi^) 1>&2 & exit /b 1)
 copy /y "%RES_DIR%\README.pdf" "%PAYLOAD%\" >nul || (echo ERROR: zip payload copy failed ^(pdf^) 1>&2 & exit /b 1)
+copy /y "%LICENSE_SRC%" "%PAYLOAD%\LICENSE.txt" >nul || (echo ERROR: zip payload copy failed ^(LICENSE.txt^) 1>&2 & exit /b 1)
 powershell -NoProfile -Command "Add-Type -AssemblyName System.IO.Compression.FileSystem; [System.IO.Compression.ZipFile]::CreateFromDirectory($env:PAYLOAD, $env:ZIP, [System.IO.Compression.CompressionLevel]::Optimal, $true)"
 if errorlevel 1 (echo ERROR: zip failed 1>&2 & exit /b 1)
 rmdir /s /q "%PAYLOAD%"
 
 echo ==^> Done
 echo installer: %INSTALLER%
-echo zip:       %ZIP%  ^(%OUT_NAME%\ : msi + README.pdf^)
+echo zip:       %ZIP%  ^(%OUT_NAME%\ : msi + README.pdf + LICENSE.txt^)
 exit /b 0
 
 rem ===========================================================================

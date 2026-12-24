@@ -132,6 +132,7 @@ OXO_TEST(PadFileImportsAllLayersAsRoundRobin) {
     OXO_EXPECT_EQ(pad->slot.chokeGroup, 0); // CutMode Self
     OXO_EXPECT_EQ(pad->slot.outputPan, 50);
     OXO_EXPECT_EQ(pad->slot.outputLevel, 100); // every fader at 0.793701 = unity
+    OXO_EXPECT_EQ(pad->slot.velToLevel, 100);
     OXO_EXPECT_EQ(pad->slot.sampleGainDb, 0);
     OXO_EXPECT(pad->slot.filterBypass); // FilterActive 0
     OXO_EXPECT_EQ(pad->slot.envDecay, 2);
@@ -176,6 +177,8 @@ OXO_TEST(KitFileImportsSixteenPads) {
     OXO_EXPECT_EQ(kit->pads[0].name, std::string("Pad 1"));
     OXO_EXPECT_EQ(kit->pads[15].name, std::string("Pad 16"));
     OXO_EXPECT_EQ(kit->pads[15].slot.key, 51);
+    OXO_EXPECT_EQ(kit->pads[0].slot.velToLevel, 100);
+    OXO_EXPECT_EQ(kit->pads[15].slot.velToLevel, 100);
     OXO_EXPECT(report.samplesEmbedded > 0);
     OXO_EXPECT_EQ(report.padsDropped, 0);
 }

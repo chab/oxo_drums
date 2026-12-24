@@ -1841,7 +1841,7 @@ iPad keeps the plug-in identical through neutral defaults
   every layer's audio into the round-robin set (up to 8) except "Velocity
   split" (only the layer holding velocity 100); faders CUBIC (0.793701 =
   unity, +6 dB top), pad Gain x layer VoiceGain x the layer mixer fader
-  (counted once) -> LEVEL; tuning knobs 1:1 (no folding); FILTER not
+  (counted once) -> LEVEL; VEL>LEVEL = 100; tuning knobs 1:1 (no folding); FILTER not
   imported; CutMode -> per-engine choke groups (`ChokeGroupFromCutMode`);
   steps: State -> gate, Velocity -> lane, CoarsePitch (0..1 = -12..+12 st)
   -> pitch, Shift -> shift, Repeats -> repeats, TrackLength -> last step. AIFF

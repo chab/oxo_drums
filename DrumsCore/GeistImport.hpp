@@ -14,7 +14,8 @@
 //   Pad: PadName, pad Gain x layer VoiceGain x layer mixer (LayerGain, else
 //   Gain: Geist 2 writes that fader twice) -> LEVEL / sample GAIN (cubic
 //   fader law, 0.7937 = unity, verified against Geist 3's own dB readout),
-//   Pan, Mute / Solo, CutMode -> choke group (ChokeGroupFromCutMode).
+//   Pan, Mute / Solo, CutMode -> choke group (ChokeGroupFromCutMode),
+//   VEL>LEVEL = 100 (Geist's full velocity sensitivity).
 //   Layers: "Velocity split" pads keep the ONE layer that plays at velocity
 //   100; any other mode = every layer's audio in the round-robin set,
 //   Layer0's settings. The kept layer: AudioFileName (relative to the Geist
@@ -378,6 +379,7 @@ inline PadDoc ImportPad(const XmlNode &padNode, int padIndex, const ImportOption
     slot.solo = detail::AttrBool(padNode, "Solo", false);
     slot.outputPan = oxo::sampler::ClampInt(detail::Round(detail::Attr(padNode, "Pan", 0.5) * 100.0), 0, 100);
     slot.chokeGroup = detail::ChokeGroupFromCutMode(padNode.AttributeOr("CutMode", "Self"), padIndex);
+    slot.velToLevel = 100;
 
     const std::vector<const XmlNode *> layers = padNode.Children("Layer");
     double amplitude = detail::FaderAmplitude(detail::Attr(padNode, "Gain", detail::kGeistUnityGain));

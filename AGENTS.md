@@ -1843,7 +1843,8 @@ iPad keeps the plug-in identical through neutral defaults
   unity, +6 dB top), pad Gain x layer VoiceGain x the layer mixer fader
   (counted once) -> LEVEL; tuning knobs 1:1 (no folding); FILTER not
   imported; CutMode -> per-engine choke groups (`ChokeGroupFromCutMode`);
-  steps: State -> gate, Velocity -> lane, TrackLength -> last step. AIFF
+  steps: State -> gate, Velocity -> lane, CoarsePitch (0..1 = -12..+12 st)
+  -> pitch, Shift -> shift, Repeats -> repeats, TrackLength -> last step. AIFF
   converted to float WAV. Dropped: layers 9+, pads 16..63, FX, scenes,
   song, swing templates, MIDI bindings.
 - CLIs: `tools/geist_import` (`geist_import <in> [-o out] [--samples

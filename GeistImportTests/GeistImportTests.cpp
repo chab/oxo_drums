@@ -302,6 +302,36 @@ OXO_TEST(GeistShiftAndRepeatsLanesImport) {
     OXO_EXPECT(HasNote(report, "more than 4 repeats"));
 }
 
+OXO_TEST(GeistCoarsePitchLaneImports) {
+    ImportReport report;
+    const PatternDoc pattern = ImportPattern(*ParseXml(
+        "<StepPattern PatternSteps=\"16\"><Track name=\"Track0\">"
+        "<Step name=\"S0\" State=\"true\" CoarsePitch=\"0\"/>"
+        "<Step name=\"S1\" State=\"true\" CoarsePitch=\"0.4166666865348816\"/>"
+        "<Step name=\"S2\" State=\"true\"/>"
+        "<Step name=\"S3\" State=\"true\" CoarsePitch=\"0.5\"/>"
+        "<Step name=\"S4\" State=\"true\" CoarsePitch=\"0.625\"/>"
+        "<Step name=\"S5\" State=\"true\" CoarsePitch=\"0.7083333134651184\"/>"
+        "<Step name=\"S6\" State=\"true\" CoarsePitch=\"1\"/>"
+        "<Step name=\"S7\" State=\"true\" CoarsePitch=\"-3.288950935991299e+25\"/>"
+        "<Step name=\"S8\" State=\"true\" CoarsePitch=\"1.5\"/>"
+        "</Track></StepPattern>"), 0, report);
+    const oxo::drums::LaneDoc &pitch = pattern.pads[0].lanes[oxo::drums::kLanePitch];
+    OXO_EXPECT_EQ(pitch.steps[0], -12);
+    OXO_EXPECT_EQ(pitch.steps[1], -2);
+    OXO_EXPECT_EQ(pitch.steps[2], 0);
+    OXO_EXPECT_EQ(pitch.steps[3], 0);
+    OXO_EXPECT_EQ(pitch.steps[4], 3);
+    OXO_EXPECT_EQ(pitch.steps[5], 5);
+    OXO_EXPECT_EQ(pitch.steps[6], 12);
+    OXO_EXPECT_EQ(pitch.steps[7], 0);
+    OXO_EXPECT_EQ(pitch.steps[8], 0);
+    const oxo::engine::ConfigSnapshot snapshot = oxo::drums::BuildPatternSnapshot(pattern, 50);
+    OXO_EXPECT_EQ(snapshot.tracks[0].notesSteps[0], -12);
+    OXO_EXPECT_EQ(snapshot.tracks[0].notesSteps[4], 3);
+    OXO_EXPECT_EQ(snapshot.tracks[0].noteStepChordValues[5][0], 5);
+}
+
 OXO_TEST(GeistFilterIsNotImported) {
     ImportReport report;
     const PadDoc pad = ImportPadXml(

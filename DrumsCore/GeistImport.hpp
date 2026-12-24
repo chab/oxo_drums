@@ -29,10 +29,10 @@
 //   B..D, pads 16..63, are dropped), StepPattern[0..15] -> patterns: name,
 //   PatternSteps / TrackLength -> last step, Resolution "1/16" ("T" triplet,
 //   "." dotted) -> resolution, Track N -> pad N, Step S<k> State ->
-//   gate, Velocity -> velocity lane (absent = 127), Shift (0..1 = -1..+1
-//   step) -> SHIFT lane (clamped +-90%), Repeats (0..1 = 1..8) -> REPEATS
-//   lane (clamped 4); LinkToPrevious (tie)
-//   and per-pattern track Mute are dropped.
+//   gate, Velocity -> velocity lane (absent = 127), CoarsePitch (0..1 =
+//   -12..+12 st) -> PITCH lane, Shift (0..1 = -1..+1 step) -> SHIFT lane
+//   (clamped +-90%), Repeats (0..1 = 1..8) -> REPEATS lane (clamped 4);
+//   LinkToPrevious (tie) and per-pattern track Mute are dropped.
 //   Preset: Geist engine N -> our engine N (8 each), Engine Mute / Solo ->
 //   the engine's mute / solo, Engine Gain (mixer fader, same cubic law) ->
 //   the engine LEVEL dB, MasterChannel Gain -> master output dB. Effects, aux sends, scenes,
@@ -494,6 +494,14 @@ inline PatternDoc ImportPattern(const XmlNode &patternNode, int index, ImportRep
             lanes.lanes[oxo::drums::kLaneGate].steps[(std::size_t)stepIndex] = 1;
             lanes.lanes[oxo::drums::kLaneVelocity].steps[(std::size_t)stepIndex] =
                 oxo::sampler::ClampInt(detail::Round(detail::Attr(*step, "Velocity", 1.0) * 127.0), 0, 127);
+            // COARSE PITCH: 0..1 = -12..+12 semitones (0.5 = 0). Ignore
+            // out-of-range garbage (Geist 2 can write uninitialized floats on
+            // corrupted steps).
+            const double coarsePitch = detail::Attr(*step, "CoarsePitch", 0.5);
+            if (coarsePitch >= 0.0 && coarsePitch <= 1.0) {
+                lanes.lanes[oxo::drums::kLanePitch].steps[(std::size_t)stepIndex] =
+                    oxo::sampler::ClampInt(detail::Round((coarsePitch - 0.5) * 24.0), -12, 12);
+            }
             // SHIFT: 0..1 = -1..+1 step (0.5 = on the grid), ours stops at
             // +-90% of a step.
             const double shift = detail::Attr(*step, "Shift", 0.5);

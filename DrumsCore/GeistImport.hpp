@@ -571,6 +571,7 @@ inline std::optional<PresetDoc> ImportPresetFile(const XmlNode &root, const Impo
     if (engines.empty()) return std::nullopt;
     PresetDoc preset = oxo::drums::MakeDefaultPreset();
     if (!presetName.empty()) preset.name = presetName;
+    int longestLastStep = 0;
     int target = 0;
     for (const XmlNode *engineNode : engines) {
         if (target >= oxo::drums::kEngineCount) {
@@ -583,8 +584,22 @@ inline std::optional<PresetDoc> ImportPresetFile(const XmlNode &root, const Impo
         }
         if (EngineHasSamples(*engineNode)) {
             preset.engines[(std::size_t)target] = ImportEngine(*engineNode, target, options, report);
+            const int importedPatterns =
+                std::min((int)engineNode->Children("StepPattern").size(), oxo::drums::kPatternsPerEngine);
+            for (int p = 0; p < importedPatterns; ++p) {
+                for (const oxo::drums::PadLanesDoc &pad : preset.engines[(std::size_t)target].patterns[(std::size_t)p].pads) {
+                    for (const oxo::drums::LaneDoc &lane : pad.lanes) {
+                        if (lane.lastStep > longestLastStep) longestLastStep = lane.lastStep;
+                    }
+                }
+            }
         }
         ++target;
+    }
+    if (longestLastStep > 0) {
+        const double length = std::max((double)longestLastStep, (double)oxo::drums::kStepCount / oxo::drums::kSequencerZoomMax);
+        preset.sequencerZoom = (double)oxo::drums::kStepCount / length;
+        preset.sequencerCenter = length / 2.0;
     }
     if (const XmlNode *master = root.Child("MasterChannel")) {
         // Geist's unity master lands on OUR default (-6, MasterOutput.hpp):

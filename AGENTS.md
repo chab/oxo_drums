@@ -1844,7 +1844,8 @@ iPad keeps the plug-in identical through neutral defaults
   (counted once) -> LEVEL; VEL>LEVEL = 100; tuning knobs 1:1 (no folding); FILTER not
   imported; CutMode -> per-engine choke groups (`ChokeGroupFromCutMode`);
   steps: State -> gate, Velocity -> lane, CoarsePitch (0..1 = -12..+12 st)
-  -> pitch, Shift -> shift, Repeats -> repeats, TrackLength -> last step. AIFF
+  -> pitch, Shift -> shift, Repeats -> repeats, TrackLength -> last step;
+  preset sequencer zoom fits the longest imported last step. AIFF
   converted to float WAV. Dropped: layers 9+, pads 16..63, FX, scenes,
   song, swing templates, MIDI bindings.
 - CLIs: `tools/geist_import` (`geist_import <in> [-o out] [--samples

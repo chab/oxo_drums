@@ -249,12 +249,16 @@ OXO_TEST(PresetFileImportsEnginesWithPatterns) {
     // Untouched patterns keep their defaults.
     OXO_EXPECT_EQ(preset->engines[0].patterns[5].name, std::string("6"));
     OXO_EXPECT_EQ(preset->masterOutputDb, oxo::drums::kDefaultMasterOutputDb); // 0.79285 ~ unity = our default
+    OXO_EXPECT_NEAR(preset->sequencerZoom, (double)oxo::drums::kStepCount / 64.0, 1e-9);
+    OXO_EXPECT_NEAR(preset->sequencerCenter, 32.0, 1e-9);
 
     // The result is a valid Oxo Drums document that survives the codec and
     // converts for the instrument.
     const std::string json = oxo::drums::EncodePresetJSON(*preset);
     oxo::drums::PresetDoc back;
     OXO_EXPECT(oxo::drums::DecodePresetJSON(json, back) == oxo::drums::DecodeStatus::kSuccess);
+    OXO_EXPECT_NEAR(back.sequencerZoom, (double)oxo::drums::kStepCount / 64.0, 1e-9);
+    OXO_EXPECT_NEAR(back.sequencerCenter, 32.0, 1e-9);
     OXO_EXPECT(back.engines[0].kit.pads[0].slot.filterBypass);
     const oxo::engine::ConfigSnapshot snapshot =
         oxo::drums::BuildPatternSnapshot(back.engines[0].patterns[0], back.swingPercent); // current is pattern 3
@@ -405,4 +409,43 @@ OXO_TEST(GeistCutModesMapOntoChokeGroups) {
     // Through a pad: the layer's CutMode, the pad's place in the kit.
     OXO_EXPECT_EQ(ImportPadXml("><Layer name=\"Layer0\" AudioFileName=\"k.wav\" CutMode=\"Pad type\"/>", 13).slot.chokeGroup, 8);
     OXO_EXPECT_EQ(ImportPadXml("><Layer name=\"Layer0\" AudioFileName=\"k.wav\" CutMode=\"Engine group 1\"/>", 9).slot.chokeGroup, 1);
+}
+
+OXO_TEST(GeistPresetZoomFitsLongestLastStep) {
+    auto importPreset = [](const std::string &enginesXml) {
+        ImportReport report;
+        return ImportPresetFile(*ParseXml("<root>" + enginesXml + "</root>"), OptionsWithWav(10), report, "Z");
+    };
+    const std::string pad = "<Pad name=\"Pad0\"><Layer name=\"Layer0\" AudioFileName=\"k.wav\"/></Pad>";
+    const std::string eng16 = "<Engine>" + pad + "<StepPattern PatternSteps=\"16\"/></Engine>";
+
+    const std::optional<PresetDoc> trackLong = importPreset(
+        "<Engine>" + pad + "<StepPattern PatternSteps=\"16\"><Track name=\"Track0\" TrackLength=\"48\"/></StepPattern></Engine>");
+    OXO_EXPECT(trackLong.has_value());
+    OXO_EXPECT_NEAR(trackLong->sequencerZoom, (double)oxo::drums::kStepCount / 48.0, 1e-9);
+    OXO_EXPECT_NEAR(trackLong->sequencerCenter, 24.0, 1e-9);
+
+    const std::optional<PresetDoc> twelve = importPreset(
+        "<Engine>" + pad + "<StepPattern PatternSteps=\"12\"/></Engine>");
+    OXO_EXPECT(twelve.has_value());
+    OXO_EXPECT_NEAR(twelve->sequencerZoom, (double)oxo::drums::kStepCount / 12.0, 1e-9);
+    OXO_EXPECT_NEAR(twelve->sequencerCenter, 6.0, 1e-9);
+
+    const std::optional<PresetDoc> tiny = importPreset(
+        "<Engine>" + pad + "<StepPattern PatternSteps=\"4\"/></Engine>");
+    OXO_EXPECT(tiny.has_value());
+    OXO_EXPECT_NEAR(tiny->sequencerZoom, oxo::drums::kSequencerZoomMax, 1e-9);
+    OXO_EXPECT_NEAR(tiny->sequencerCenter, 4.0, 1e-9);
+
+    const std::optional<PresetDoc> droppedEngine = importPreset(
+        eng16 + eng16 + eng16 + eng16 +
+        "<Engine>" + pad + "<StepPattern PatternSteps=\"64\"/></Engine>");
+    OXO_EXPECT(droppedEngine.has_value());
+    OXO_EXPECT_NEAR(droppedEngine->sequencerZoom, oxo::drums::kSequencerZoomDefault, 1e-9);
+    OXO_EXPECT_NEAR(droppedEngine->sequencerCenter, oxo::drums::kSequencerCenterDefault, 1e-9);
+
+    const std::optional<PresetDoc> noPatterns = importPreset("<Engine>" + pad + "</Engine>");
+    OXO_EXPECT(noPatterns.has_value());
+    OXO_EXPECT_NEAR(noPatterns->sequencerZoom, oxo::drums::kSequencerZoomDefault, 1e-9);
+    OXO_EXPECT_NEAR(noPatterns->sequencerCenter, oxo::drums::kSequencerCenterDefault, 1e-9);
 }

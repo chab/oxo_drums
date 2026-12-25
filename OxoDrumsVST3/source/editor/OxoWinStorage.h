@@ -55,6 +55,9 @@
 // engine's own (see the MIDI-learn section below).
 #include "EngineCore/MidiMap.hpp"
 #include "EngineCore/VoiceTuning.hpp"
+#if defined(__linux__)
+#include "DrumsCore/SampleFiles.hpp"
+#endif
 
 #if defined(_WIN32)
 // NOMINMAX IS NOT OPTIONAL HERE. This header is included from
@@ -183,6 +186,9 @@ inline std::filesystem::path StorageRoot() {
         root = std::filesystem::path(appData);
         CoTaskMemFree(appData);
     }
+#elif defined(__linux__)
+    const std::string support = oxo::drums::DefaultSupportFolder();
+    return support.empty() ? std::filesystem::path() : std::filesystem::path(support);
 #else
     const char *home = std::getenv("HOME");
     if (home != nullptr) {
@@ -231,6 +237,9 @@ inline std::filesystem::path DefaultLibraryRoot() {
         root = std::filesystem::path(docs);
         CoTaskMemFree(docs);
     }
+#elif defined(__linux__)
+    const std::string docs = oxo::drums::LinuxDocumentsDir();
+    if (!docs.empty()) root = std::filesystem::path(docs);
 #else
     const char *home = std::getenv("HOME");
     if (home != nullptr) root = std::filesystem::path(home) / "Music";
@@ -356,6 +365,14 @@ struct PickedFactory {
 };
 
 inline PickedFactory PickFactoryState() {
+#if defined(__linux__)
+    const std::string parentStr = oxo::drums::FactoryParentFolder();
+    if (parentStr.empty()) return {};
+    const std::filesystem::path parent(parentStr);
+    std::error_code error;
+    const bool paid = std::filesystem::is_directory(parent / "Oxo Factory" / "Samples", error);
+    return {paid ? parent / "Oxo Factory" : parent / "Factory", paid};
+#else
     std::filesystem::path root;
 #if defined(_WIN32)
     PWSTR programData = nullptr;
@@ -371,6 +388,7 @@ inline PickedFactory PickFactoryState() {
     std::error_code error;
     const bool paid = std::filesystem::is_directory(parent / "Oxo Factory" / "Samples", error);
     return {paid ? parent / "Oxo Factory" : parent / "Factory", paid};
+#endif
 }
 
 inline std::filesystem::path PickFactoryRoot() { return PickFactoryState().folder; }

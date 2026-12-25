@@ -23,6 +23,11 @@
 #include <windows.h>
 #include <shellapi.h> // ShellExecuteW (the About dialog's links)
 #include <filesystem>
+#elif defined(__linux__)
+#include "pluginterfaces/gui/iplugview.h"
+#include "vstgui/lib/platform/linux/linuxfactory.h"
+#include "vstgui/lib/platform/platform_x11.h"
+#include <filesystem>
 #endif
 
 #include <algorithm>
@@ -1015,6 +1020,93 @@ void SetupWin32ResourceBasePath() {
     // installed under %PROGRAMDATA%, storage::FactoryRoot).
     storage::SetResourcesRoot(resources);
 }
+#elif defined(__linux__)
+// VSTGUI's LinuxFactory already computes <bundle>/Contents/Resources/ from the
+// .so handle (and cairofont.cpp auto-loads <Resources>/Fonts/). Mirror it into
+// storage::ResourcesRoot() so themes, init_slot.json, and PNGs resolve.
+void SetupWin32ResourceBasePath() {
+    if (!storage::ResourcesRoot().empty()) return;
+    if (auto factory = VSTGUI::getPlatformFactory().asLinuxFactory()) {
+        const std::string res = factory->getResourcePath();
+        if (!res.empty()) storage::SetResourcesRoot(std::filesystem::path(res));
+    }
+}
+
+// Adapts the VST3 host's Steinberg::Linux::IRunLoop to VSTGUI::X11::IRunLoop
+// (mirrors vstgui/plugin-bindings/vst3editor.cpp).
+class LinuxRunLoop : public VSTGUI::X11::IRunLoop, public VSTGUI::AtomicReferenceCounted {
+public:
+    struct EventHandler : Steinberg::Linux::IEventHandler, public Steinberg::FObject {
+        VSTGUI::X11::IEventHandler *handler{nullptr};
+        void PLUGIN_API onFDIsSet(Steinberg::Linux::FileDescriptor) override {
+            if (handler) handler->onEvent();
+        }
+        DELEGATE_REFCOUNT(Steinberg::FObject)
+        DEFINE_INTERFACES
+            DEF_INTERFACE(Steinberg::Linux::IEventHandler)
+        END_DEFINE_INTERFACES(Steinberg::FObject)
+    };
+    struct TimerHandler : Steinberg::Linux::ITimerHandler, public Steinberg::FObject {
+        VSTGUI::X11::ITimerHandler *handler{nullptr};
+        void PLUGIN_API onTimer() final {
+            if (handler) handler->onTimer();
+        }
+        DELEGATE_REFCOUNT(Steinberg::FObject)
+        DEFINE_INTERFACES
+            DEF_INTERFACE(Steinberg::Linux::ITimerHandler)
+        END_DEFINE_INTERFACES(Steinberg::FObject)
+    };
+
+    explicit LinuxRunLoop(Steinberg::FUnknown *rl) : runLoop_(rl) {}
+
+    bool registerEventHandler(int fd, VSTGUI::X11::IEventHandler *handler) final {
+        if (!runLoop_) return false;
+        auto smtg = Steinberg::owned(new EventHandler());
+        smtg->handler = handler;
+        if (runLoop_->registerEventHandler(smtg, fd) == Steinberg::kResultTrue) {
+            eventHandlers_.push_back(smtg);
+            return true;
+        }
+        return false;
+    }
+    bool unregisterEventHandler(VSTGUI::X11::IEventHandler *handler) final {
+        if (!runLoop_) return false;
+        for (auto it = eventHandlers_.begin(); it != eventHandlers_.end(); ++it) {
+            if ((*it)->handler == handler) {
+                runLoop_->unregisterEventHandler(*it);
+                eventHandlers_.erase(it);
+                return true;
+            }
+        }
+        return false;
+    }
+    bool registerTimer(std::uint64_t interval, VSTGUI::X11::ITimerHandler *handler) final {
+        if (!runLoop_) return false;
+        auto smtg = Steinberg::owned(new TimerHandler());
+        smtg->handler = handler;
+        if (runLoop_->registerTimer(smtg, interval) == Steinberg::kResultTrue) {
+            timerHandlers_.push_back(smtg);
+            return true;
+        }
+        return false;
+    }
+    bool unregisterTimer(VSTGUI::X11::ITimerHandler *handler) final {
+        if (!runLoop_) return false;
+        for (auto it = timerHandlers_.begin(); it != timerHandlers_.end(); ++it) {
+            if ((*it)->handler == handler) {
+                runLoop_->unregisterTimer(*it);
+                timerHandlers_.erase(it);
+                return true;
+            }
+        }
+        return false;
+    }
+
+private:
+    std::vector<Steinberg::IPtr<EventHandler>> eventHandlers_;
+    std::vector<Steinberg::IPtr<TimerHandler>> timerHandlers_;
+    Steinberg::FUnknownPtr<Steinberg::Linux::IRunLoop> runLoop_;
+};
 #else
 // mac dev shortcut (this editor also builds against the Cocoa backend): the
 // bundle layout is the same, minus the arch folder.
@@ -1027,6 +1119,8 @@ void OpenExternalURL(const char *url) {
     const std::string narrow(url);
     const std::wstring wide(narrow.begin(), narrow.end()); // URLs are ASCII
     ShellExecuteW(nullptr, L"open", wide.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
+#elif defined(__linux__)
+    if (url != nullptr) oxo::lx::OpenExternal(url);
 #else
     // mac dev-shortcut build only (the shipping mac editor is SwiftUI).
     const std::string command = std::string("open '") + url + "'";
@@ -1046,6 +1140,8 @@ void RevealInExplorer(const std::filesystem::path &path) {
     }
     const std::wstring args = L"/select,\"" + path.wstring() + L"\"";
     ShellExecuteW(nullptr, L"open", L"explorer.exe", args.c_str(), nullptr, SW_SHOWNORMAL);
+#elif defined(__linux__)
+    oxo::lx::Reveal(path.string());
 #else
     const std::string command = std::string("open -R '") + path.string() + "'";
     (void)std::system(command.c_str());
@@ -1060,6 +1156,8 @@ void OpenFolderInExplorer(const std::filesystem::path &folder) {
     std::filesystem::create_directories(folder, ec);
 #if defined(_WIN32)
     ShellExecuteW(nullptr, L"explore", folder.wstring().c_str(), nullptr, nullptr, SW_SHOWNORMAL);
+#elif defined(__linux__)
+    oxo::lx::OpenExternal(folder.string());
 #else
     const std::string command = std::string("open '") + folder.string() + "'";
     (void)std::system(command.c_str());
@@ -1182,7 +1280,13 @@ bool PLUGIN_API OxoDrumsEditorViewWin::open(void* parent,
     theme_ = wintheme::StoredTheme();
     ApplyThemeToUi(/*rebuild*/ false);
     frame->setBackgroundColor(winui::T.bg);
-    if (!frame->open(parent, platformType)) {
+    VSTGUI::IPlatformFrameConfig *frameConfig = nullptr;
+#if defined(__linux__)
+    VSTGUI::X11::FrameConfig x11Config;
+    x11Config.runLoop = VSTGUI::owned(new LinuxRunLoop(plugFrame));
+    frameConfig = &x11Config;
+#endif
+    if (!frame->open(parent, platformType, frameConfig)) {
         frame->forget();
         frame = nullptr;
         return false;
@@ -1284,8 +1388,12 @@ void PLUGIN_API OxoDrumsEditorViewWin::close() {
     }
     browserListWorkers_.clear();
     browserListJob_.reset();
-#if defined(_WIN32)
+#if defined(_WIN32) || defined(__linux__)
     updateCheck_.Cancel();
+#endif
+#if defined(__linux__)
+    linuxDialogs_.Cancel();
+    linuxDialogVeil_ = nullptr;
 #endif
     updateCheckDialogOpen_ = false;
     // Final snapshot then clear the provider (mac contract): the engine
@@ -1710,8 +1818,14 @@ void OxoDrumsEditorViewWin::onIdle() {
         RestorePresetFromEngine();
     }
     PollDrums();
-#if defined(_WIN32)
+#if defined(_WIN32) || defined(__linux__)
     if (updateCheck_.Done()) UpdateCheckArrived();
+#endif
+#if defined(__linux__)
+    linuxDialogs_.Poll();
+    if (linuxDialogVeil_ != nullptr) linuxDialogVeil_->setActive(linuxDialogs_.Busy());
+#endif
+#if defined(_WIN32)
     {
         // The host back in front (or, bridged, this plug-in's own window):
         // a folder may have changed in Explorer meanwhile — a quiet re-list.
@@ -2764,6 +2878,11 @@ void OxoDrumsEditorViewWin::BuildUi() {
     modalPromptEdit_->setVisible(false);
     modalPromptEdit_->setMouseEnabled(false);
     frame->addView(modalPromptEdit_);
+#if defined(__linux__)
+    linuxDialogVeil_ = new winui::LinuxDialogVeil(VSTGUI::CRect(0, 0, kDesignWidth, kDesignHeight));
+    frame->addView(linuxDialogVeil_);
+    linuxDialogs_.fallback = [this](const std::string &msg) { ShowAlert("File dialog", msg); };
+#endif
     // The tooltips: above even the modal, mouse-transparent.
     tooltip_ = new winui::TooltipView(VSTGUI::CRect(0, 0, kDesignWidth, kDesignHeight));
     tooltip_->setShowsOptional(showHelpTooltips_);
@@ -3864,7 +3983,7 @@ void OxoDrumsEditorViewWin::OpenMenuDropdown() {
     add("UI size  >", MenuAction::kUiSize);
     items.back().opensSubmenu = true;
     add("Settings", MenuAction::kSettings);
-#if defined(_WIN32)
+#if defined(_WIN32) || defined(__linux__)
     add("Check for updates...", MenuAction::kCheckForUpdates, !updateCheck_.Running());
 #endif
     add("About", MenuAction::kAbout);
@@ -4000,8 +4119,13 @@ void OxoDrumsEditorViewWin::ShowAboutDialog() {
 // replaces it (OxoWinUpdateCheck.h = Shared/DrumsUpdateCheck.swift's texts).
 // Closing the editor cancels it.
 void OxoDrumsEditorViewWin::CheckForUpdates() {
-#if defined(_WIN32) && defined(OXO_MARKETING_VERSION) && defined(OXO_BUILD_NUMBER)
-    if (modalDialog_ == nullptr || !updateCheck_.Start(L"https://oxo-music.com/releases.json")) return;
+#if (defined(_WIN32) || defined(__linux__)) && defined(OXO_MARKETING_VERSION) && defined(OXO_BUILD_NUMBER)
+#if defined(_WIN32)
+    const bool started = updateCheck_.Start(L"https://oxo-music.com/releases.json");
+#else
+    const bool started = updateCheck_.Start("https://oxo-music.com/releases.json");
+#endif
+    if (modalDialog_ == nullptr || !started) return;
     modalPromptRequiresText_ = false;
     modalDialog_->setConfirmEnabled(true);
     const auto dismissed = [this]() {
@@ -4019,13 +4143,18 @@ void OxoDrumsEditorViewWin::CheckForUpdates() {
 }
 
 void OxoDrumsEditorViewWin::UpdateCheckArrived() {
-#if defined(_WIN32) && defined(OXO_MARKETING_VERSION) && defined(OXO_BUILD_NUMBER)
+#if (defined(_WIN32) || defined(__linux__)) && defined(OXO_MARKETING_VERSION) && defined(OXO_BUILD_NUMBER)
     const std::optional<std::string> body = updateCheck_.Take();
     // Another dialog took its place: the answer is dropped.
     if (!updateCheckDialogOpen_ || modalDialog_ == nullptr || !modalDialog_->isOpen()) return;
     updateCheckDialogOpen_ = false;
+#if defined(__linux__)
+    const char *platform = "linux";
+#else
+    const char *platform = "win";
+#endif
     const update::State state =
-        body ? update::Evaluate(*body, "win", OXO_ABOUT_STR(OXO_MARKETING_VERSION), int(OXO_BUILD_NUMBER))
+        body ? update::Evaluate(*body, platform, OXO_ABOUT_STR(OXO_MARKETING_VERSION), int(OXO_BUILD_NUMBER))
              : update::State{};
     if (state.kind == update::Kind::Available) {
         AskConfirm(update::kTitle, update::Message(state), "Download page",
@@ -5455,18 +5584,57 @@ void OxoDrumsEditorViewWin::RefreshSettingsLibraryRow() {
     settingsDialog_->setLocalDataBytes(storage::StorageRootBytes());
 }
 
-// "Change...": the OS folder picker (mac `chooseLibraryLocation`).
-void OxoDrumsEditorViewWin::RunLibraryLocationDialog() {
+void OxoDrumsEditorViewWin::RunFileDialog(FileDialogMode mode, const std::string &title,
+                                          const std::string &initialDir, const std::string &defaultName,
+                                          const std::vector<FileDialogFilter> &filters,
+                                          std::function<void(const std::filesystem::path &)> onChosen) {
     if (frame == nullptr) return;
-    VSTGUI::CNewFileSelector *selector =
-        VSTGUI::CNewFileSelector::create(frame, VSTGUI::CNewFileSelector::kSelectDirectory);
+#if defined(__linux__)
+    std::vector<oxo::lx::Dialogs::Filter> lxFilters;
+    lxFilters.reserve(filters.size());
+    for (const FileDialogFilter &f : filters) lxFilters.push_back({f.label, f.ext});
+    auto then = [onChosen = std::move(onChosen)](const std::string &picked) {
+        if (!picked.empty() && onChosen) onChosen(storage::PathFromUtf8(picked));
+    };
+    switch (mode) {
+        case FileDialogMode::kOpenFile:
+            linuxDialogs_.OpenFile(title, initialDir, lxFilters, std::move(then));
+            break;
+        case FileDialogMode::kSaveFile:
+            linuxDialogs_.SaveFile(title, initialDir, defaultName, lxFilters, std::move(then));
+            break;
+        case FileDialogMode::kSelectDirectory:
+            linuxDialogs_.PickFolder(title, initialDir, std::move(then));
+            break;
+    }
+    if (linuxDialogVeil_ != nullptr) linuxDialogVeil_->setActive(linuxDialogs_.Busy());
+#else
+    const VSTGUI::CNewFileSelector::Style style =
+        mode == FileDialogMode::kSaveFile         ? VSTGUI::CNewFileSelector::kSelectSaveFile
+        : mode == FileDialogMode::kSelectDirectory ? VSTGUI::CNewFileSelector::kSelectDirectory
+                                                   : VSTGUI::CNewFileSelector::kSelectFile;
+    VSTGUI::CNewFileSelector *selector = VSTGUI::CNewFileSelector::create(frame, style);
     if (selector == nullptr) return;
-    selector->setTitle("Choose the Oxo Drums library folder");
-    selector->setInitialDirectory(storage::GenericPath(storage::LibraryRoot()).c_str());
+    selector->setTitle(title.c_str());
+    if (!initialDir.empty()) selector->setInitialDirectory(initialDir.c_str());
+    if (!defaultName.empty()) selector->setDefaultSaveName(defaultName.c_str());
+    for (const FileDialogFilter &f : filters) {
+        selector->addFileExtension(VSTGUI::CFileExtension(f.label.c_str(), f.ext.c_str()));
+    }
+    std::string picked;
     if (selector->runModal() && selector->getNumSelectedFiles() > 0) {
-        if (VSTGUI::UTF8StringPtr picked = selector->getSelectedFile(0)) ApplyLibraryLocation(storage::PathFromUtf8(picked));
+        if (VSTGUI::UTF8StringPtr file = selector->getSelectedFile(0)) picked = file;
     }
     selector->forget();
+    if (!picked.empty() && onChosen) onChosen(storage::PathFromUtf8(picked));
+#endif
+}
+
+// "Change...": the OS folder picker (mac `chooseLibraryLocation`).
+void OxoDrumsEditorViewWin::RunLibraryLocationDialog() {
+    RunFileDialog(FileDialogMode::kSelectDirectory, "Choose the Oxo Drums library folder",
+                  storage::GenericPath(storage::LibraryRoot()), {}, {},
+                  [this](const std::filesystem::path &picked) { ApplyLibraryLocation(picked); });
 }
 
 // JUST SWITCHES the library pointer (mac `SampleStore.setLibraryLocation`):
@@ -5524,45 +5692,38 @@ void OxoDrumsEditorViewWin::OpenThemeDropdown(const VSTGUI::CRect &anchor) {
 // keys ignored, bad values defaulted), copied into the user Themes folder as
 // `<name>.json` and applied. A failure shows under the row, the theme stays.
 void OxoDrumsEditorViewWin::RunAddThemeDialog() {
-    if (frame == nullptr) return;
-    VSTGUI::CNewFileSelector *selector =
-        VSTGUI::CNewFileSelector::create(frame, VSTGUI::CNewFileSelector::kSelectFile);
-    if (selector == nullptr) return;
-    selector->setTitle("Add theme");
-    selector->addFileExtension(VSTGUI::CFileExtension("Oxo Simple Theme", "json"));
     settingsThemeError_.clear();
-    if (selector->runModal() && selector->getNumSelectedFiles() > 0) {
-        if (VSTGUI::UTF8StringPtr picked = selector->getSelectedFile(0)) {
-            const std::filesystem::path path(picked);
-            std::string text;
-            std::error_code error;
-            const auto bytes = std::filesystem::file_size(path, error);
-            constexpr std::uintmax_t kMaxThemeFileBytes = 20u * 1024u * 1024u;
-            if (error || !storage::ReadFile(path, text)) {
-                settingsThemeError_ = "The selected file could not be read.";
-            } else if (bytes > kMaxThemeFileBytes) {
-                settingsThemeError_ = "File is " + std::to_string(bytes / (1024 * 1024)) +
-                                      " MB; the limit is 20 MB.";
-            } else {
-                auto parsed = wintheme::ParseTheme(text, wintheme::BuiltinDefault());
-                if (!parsed) {
-                    settingsThemeError_ = "Not valid JSON.";
-                } else if (parsed->recognizedKeyCount == 0) {
-                    settingsThemeError_ = "This file is not a valid Oxo theme.";
-                } else {
-                    wintheme::Theme stored;
-                    std::string addError;
-                    if (wintheme::AddUserTheme(text, parsed->theme, path, stored, addError)) {
-                        SetTheme(stored);
-                    } else {
-                        settingsThemeError_ = addError;
-                    }
-                }
-            }
-        }
-    }
-    selector->forget();
     RefreshSettingsThemeRow();
+    RunFileDialog(FileDialogMode::kOpenFile, "Add theme", {}, {}, {{"Oxo Simple Theme", "json"}},
+                  [this](const std::filesystem::path &path) {
+                      settingsThemeError_.clear();
+                      std::string text;
+                      std::error_code error;
+                      const auto bytes = std::filesystem::file_size(path, error);
+                      constexpr std::uintmax_t kMaxThemeFileBytes = 20u * 1024u * 1024u;
+                      if (error || !storage::ReadFile(path, text)) {
+                          settingsThemeError_ = "The selected file could not be read.";
+                      } else if (bytes > kMaxThemeFileBytes) {
+                          settingsThemeError_ = "File is " + std::to_string(bytes / (1024 * 1024)) +
+                                                " MB; the limit is 20 MB.";
+                      } else {
+                          auto parsed = wintheme::ParseTheme(text, wintheme::BuiltinDefault());
+                          if (!parsed) {
+                              settingsThemeError_ = "Not valid JSON.";
+                          } else if (parsed->recognizedKeyCount == 0) {
+                              settingsThemeError_ = "This file is not a valid Oxo theme.";
+                          } else {
+                              wintheme::Theme stored;
+                              std::string addError;
+                              if (wintheme::AddUserTheme(text, parsed->theme, path, stored, addError)) {
+                                  SetTheme(stored);
+                              } else {
+                                  settingsThemeError_ = addError;
+                              }
+                          }
+                      }
+                      RefreshSettingsThemeRow();
+                  });
 }
 
 // Settings > Delete: asks, then removes the USER theme on screen and falls
@@ -5753,26 +5914,18 @@ void OxoDrumsEditorViewWin::ImportSampleFromPath(const std::filesystem::path &pa
 void OxoDrumsEditorViewWin::RunSlotSampleSaveDialog() {
     if (frame == nullptr) return;
     if (selectedSlot().sampleData.empty()) return;
-    VSTGUI::CNewFileSelector *selector =
-        VSTGUI::CNewFileSelector::create(frame, VSTGUI::CNewFileSelector::kSelectSaveFile);
-    if (selector == nullptr) return;
-    selector->setTitle("Save sample as WAV");
     std::string name = SelectedSlotCosmeticFileName();
     if (name.empty()) name = "sample";
-    selector->setDefaultSaveName((name + ".wav").c_str());
-    selector->addFileExtension(VSTGUI::CFileExtension("WAV audio", "wav"));
-    if (selector->runModal() && selector->getNumSelectedFiles() > 0) {
-        if (VSTGUI::UTF8StringPtr path = selector->getSelectedFile(0)) {
-            std::vector<std::uint8_t> wav = VisibleLayerData(); // the layer the panel shows
-            if (auto decoded = oxo::sampler::SampleWaveCodec::Decode(wav)) {
-                wav = BakedExportWav(decoded->samples, decoded->sampleRate, decoded->channels,
-                                     selectedSlot().sampleGainDb);
-            }
-            storage::WriteFileAtomic(std::filesystem::path(path),
-                                     std::string(wav.begin(), wav.end()));
-        }
+    std::vector<std::uint8_t> wav = VisibleLayerData(); // the layer the panel shows
+    if (auto decoded = oxo::sampler::SampleWaveCodec::Decode(wav)) {
+        wav = BakedExportWav(decoded->samples, decoded->sampleRate, decoded->channels,
+                             selectedSlot().sampleGainDb);
     }
-    selector->forget();
+    RunFileDialog(FileDialogMode::kSaveFile, "Save sample as WAV", {}, name + ".wav",
+                  {{"WAV audio", "wav"}},
+                  [wav = std::move(wav)](const std::filesystem::path &path) {
+                      storage::WriteFileAtomic(path, std::string(wav.begin(), wav.end()));
+                  });
 }
 
 // ---- Modal dialogs ---------------------------------------------------------
@@ -6064,6 +6217,13 @@ void OxoDrumsEditorViewWin::CommitFocusedTextEdit() {
 // dialog that opened it), so ESCAPE peels the layers off one at a time.
 bool OxoDrumsEditorViewWin::CloseTopmostDialog() {
     CommitFocusedTextEdit();
+#if defined(__linux__)
+    if (linuxDialogs_.Busy()) {
+        linuxDialogs_.Close();
+        if (linuxDialogVeil_ != nullptr) linuxDialogVeil_->setActive(linuxDialogs_.Busy());
+        return true;
+    }
+#endif
     if (modalDialog_ != nullptr && modalDialog_->isOpen()) {
         modalDialog_->triggerCancel();
         return true;
@@ -7025,25 +7185,17 @@ void OxoDrumsEditorViewWin::RunSaveSelectionDialog() {
     const int channels = std::max(decoded->channels, 1);
     const std::vector<float> slice = SliceFrames(decoded->samples, channels, bounds.start, bounds.end);
     if (slice.empty()) return;
-    VSTGUI::CNewFileSelector *selector =
-        VSTGUI::CNewFileSelector::create(frame, VSTGUI::CNewFileSelector::kSelectSaveFile);
-    if (selector == nullptr) return;
-    selector->setTitle("Save selection as WAV");
     // Seeded with the slot's name like the panel SAVE: a better starting point
     // than a generated one.
     std::string name = SelectedSlotCosmeticFileName();
     if (name.empty()) name = "sample";
-    selector->setDefaultSaveName((name + ".wav").c_str());
-    selector->addFileExtension(VSTGUI::CFileExtension("WAV audio", "wav"));
-    if (selector->runModal() && selector->getNumSelectedFiles() > 0) {
-        if (VSTGUI::UTF8StringPtr path = selector->getSelectedFile(0)) {
-            const std::vector<std::uint8_t> wav =
-                BakedExportWav(slice, decoded->sampleRate, channels, selectedSlot().sampleGainDb);
-            storage::WriteFileAtomic(std::filesystem::path(path),
-                                     std::string(wav.begin(), wav.end()));
-        }
-    }
-    selector->forget();
+    std::vector<std::uint8_t> wav =
+        BakedExportWav(slice, decoded->sampleRate, channels, selectedSlot().sampleGainDb);
+    RunFileDialog(FileDialogMode::kSaveFile, "Save selection as WAV", {}, name + ".wav",
+                  {{"WAV audio", "wav"}},
+                  [wav = std::move(wav)](const std::filesystem::path &path) {
+                      storage::WriteFileAtomic(path, std::string(wav.begin(), wav.end()));
+                  });
 }
 
 // Audio editor drag handle (mac `exportAudioEditorRangeForDrag`): the
@@ -7078,25 +7230,15 @@ void OxoDrumsEditorViewWin::RunSaveDialog() {
 }
 
 void OxoDrumsEditorViewWin::RunLoadDialog() {
-    if (frame == nullptr) return;
-    VSTGUI::CNewFileSelector *selector =
-        VSTGUI::CNewFileSelector::create(frame, VSTGUI::CNewFileSelector::kSelectFile);
-    if (selector == nullptr) return;
-    selector->setTitle("Load Oxo Drums document");
     const std::filesystem::path library = storage::PresetsRoot();
-    if (storage::EnsureDirectory(library)) {
-        selector->setInitialDirectory(library.string().c_str());
-    }
-    selector->addFileExtension(VSTGUI::CFileExtension("Oxo Drums Preset", "oxd"));
-    selector->addFileExtension(VSTGUI::CFileExtension("Oxo Drums Track", "oxdtrack"));
-    selector->addFileExtension(VSTGUI::CFileExtension("Oxo Drums Kit", "oxdkit"));
-    selector->addFileExtension(VSTGUI::CFileExtension("Oxo Drums Pad", "oxdpad"));
-    selector->addFileExtension(VSTGUI::CFileExtension("Oxo Simple Preset", "oxs"));
-    if (selector->runModal() && selector->getNumSelectedFiles() > 0) {
-        VSTGUI::UTF8StringPtr path = selector->getSelectedFile(0);
-        if (path != nullptr) LoadDocumentFromFile(storage::PathFromUtf8(path));
-    }
-    selector->forget();
+    const std::string initial = storage::EnsureDirectory(library) ? storage::GenericPath(library) : std::string();
+    RunFileDialog(FileDialogMode::kOpenFile, "Load Oxo Drums document", initial, {},
+                  {{"Oxo Drums Preset", "oxd"},
+                   {"Oxo Drums Track", "oxdtrack"},
+                   {"Oxo Drums Kit", "oxdkit"},
+                   {"Oxo Drums Pad", "oxdpad"},
+                   {"Oxo Simple Preset", "oxs"}},
+                  [this](const std::filesystem::path &path) { LoadDocumentFromFile(path); });
 }
 
 // ONE load path for every source: a Drums document (preset / kit / pad /
@@ -7160,77 +7302,52 @@ void OxoDrumsEditorViewWin::OnExportImportSubmenuSelection(int index) {
 // library preset), its samples copied into "<name>.samples" beside the file
 // so the export travels (the document keeps its own refs).
 void OxoDrumsEditorViewWin::RunExportCurrentPresetDialog() {
-    if (frame == nullptr) return;
-    VSTGUI::CNewFileSelector *selector =
-        VSTGUI::CNewFileSelector::create(frame, VSTGUI::CNewFileSelector::kSelectSaveFile);
-    if (selector == nullptr) return;
-    selector->setTitle("Export current preset");
     const std::string name =
         samplePreset_.presetName.empty() ? std::string("preset") : samplePreset_.presetName;
-    selector->setDefaultSaveName(storage::PresetFileName(name).c_str());
-    selector->addFileExtension(VSTGUI::CFileExtension("Oxo Drums Preset", "oxd"));
-    if (selector->runModal() && selector->getNumSelectedFiles() > 0) {
-        if (VSTGUI::UTF8StringPtr picked = selector->getSelectedFile(0)) {
-            const std::filesystem::path path = storage::PathFromUtf8(picked);
-            PushPresetBlobNow();
-            const std::string folder = storage::GenericPath(path.parent_path());
-            const std::string exportName = storage::DecodeFileStem(storage::GenericPath(path.stem()));
-            const std::optional<std::vector<std::uint8_t>> bytes =
-                ExportPresetBytes(nullptr, nullptr, folder.c_str(), exportName.c_str());
-            if (!bytes || !storage::WriteFileAtomic(path, std::string(bytes->begin(), bytes->end()))) {
-                ShowAlert("Export preset", "Could not save the file.");
-            }
-        }
-    }
-    selector->forget();
+    RunFileDialog(FileDialogMode::kSaveFile, "Export current preset", {}, storage::PresetFileName(name),
+                  {{"Oxo Drums Preset", "oxd"}},
+                  [this](const std::filesystem::path &path) {
+                      PushPresetBlobNow();
+                      const std::string folder = storage::GenericPath(path.parent_path());
+                      const std::string exportName = storage::DecodeFileStem(storage::GenericPath(path.stem()));
+                      const std::optional<std::vector<std::uint8_t>> bytes =
+                          ExportPresetBytes(nullptr, nullptr, folder.c_str(), exportName.c_str());
+                      if (!bytes || !storage::WriteFileAtomic(path, std::string(bytes->begin(), bytes->end()))) {
+                          ShowAlert("Export preset", "Could not save the file.");
+                      }
+                  });
 }
 
 void OxoDrumsEditorViewWin::RunExportAllPresetsDialog() {
-    if (frame == nullptr) return;
-    VSTGUI::CNewFileSelector *selector =
-        VSTGUI::CNewFileSelector::create(frame, VSTGUI::CNewFileSelector::kSelectDirectory);
-    if (selector == nullptr) return;
-    selector->setTitle("Export all presets");
-    if (selector->runModal() && selector->getNumSelectedFiles() > 0) {
-        if (VSTGUI::UTF8StringPtr path = selector->getSelectedFile(0)) {
-            std::string error;
-            const ExportSummary summary =
-                ExportAllPresetsTo(storage::PathFromUtf8(path), error);
-            ShowAlert("Export presets",
-                      error.empty() ? ExportSuccessMessage(summary)
-                                    : "Could not export presets. " + error);
-        }
-    }
-    selector->forget();
+    RunFileDialog(FileDialogMode::kSelectDirectory, "Export all presets", {}, {}, {},
+                  [this](const std::filesystem::path &path) {
+                      std::string error;
+                      const ExportSummary summary = ExportAllPresetsTo(path, error);
+                      ShowAlert("Export presets",
+                                error.empty() ? ExportSuccessMessage(summary)
+                                              : "Could not export presets. " + error);
+                  });
 }
 
 void OxoDrumsEditorViewWin::RunImportOnePresetDialog() {
-    if (frame == nullptr) return;
-    VSTGUI::CNewFileSelector *selector =
-        VSTGUI::CNewFileSelector::create(frame, VSTGUI::CNewFileSelector::kSelectFile);
-    if (selector == nullptr) return;
-    selector->setTitle("Import one preset");
-    selector->addFileExtension(VSTGUI::CFileExtension("Oxo Drums Preset", "oxd"));
-    if (selector->runModal() && selector->getNumSelectedFiles() > 0) {
-        if (VSTGUI::UTF8StringPtr path = selector->getSelectedFile(0)) {
-            std::vector<std::string> existingNames = PresetNamesIn(std::string());
-            ImportOneOutcome outcome;
-            std::string error;
-            if (!ImportPresetFile(storage::PathFromUtf8(path), std::string(), existingNames,
-                                  /*reportErrors*/ true, outcome, error)) {
-                ShowAlert("Import preset", "Could not import preset. " + error);
-            } else {
-                // An immediate take-over action, like the mac: once the file is
-                // in the library, load it so the user hears it at once.
-                const std::filesystem::path stored =
-                    storage::PresetsRoot() / storage::PresetFileName(outcome.finalName);
-                const bool loaded = LoadDrumsDocumentFile(stored);
-                ShowAlert("Import preset", ImportOneSuccessMessage(outcome, loaded));
-                RebuildBrowserFiles();
-            }
-        }
-    }
-    selector->forget();
+    RunFileDialog(FileDialogMode::kOpenFile, "Import one preset", {}, {}, {{"Oxo Drums Preset", "oxd"}},
+                  [this](const std::filesystem::path &path) {
+                      std::vector<std::string> existingNames = PresetNamesIn(std::string());
+                      ImportOneOutcome outcome;
+                      std::string error;
+                      if (!ImportPresetFile(path, std::string(), existingNames,
+                                            /*reportErrors*/ true, outcome, error)) {
+                          ShowAlert("Import preset", "Could not import preset. " + error);
+                      } else {
+                          // An immediate take-over action, like the mac: once the file is
+                          // in the library, load it so the user hears it at once.
+                          const std::filesystem::path stored =
+                              storage::PresetsRoot() / storage::PresetFileName(outcome.finalName);
+                          const bool loaded = LoadDrumsDocumentFile(stored);
+                          ShowAlert("Import preset", ImportOneSuccessMessage(outcome, loaded));
+                          RebuildBrowserFiles();
+                      }
+                  });
 }
 
 // The mac asks for the destination FIRST (Home, or one new folder) and only
@@ -7265,23 +7382,15 @@ void OxoDrumsEditorViewWin::RunImportAllPresetsDialog() {
                       ShowAlert("Import presets", "\"" + folder + "\" is a reserved name.");
                       return;
                   }
-                  if (frame == nullptr) return;
-                  VSTGUI::CNewFileSelector *selector = VSTGUI::CNewFileSelector::create(
-                      frame, VSTGUI::CNewFileSelector::kSelectDirectory);
-                  if (selector == nullptr) return;
-                  selector->setTitle("Import all presets");
-                  if (selector->runModal() && selector->getNumSelectedFiles() > 0) {
-                      if (VSTGUI::UTF8StringPtr path = selector->getSelectedFile(0)) {
-                          std::string error;
-                          const ImportSummary summary = ImportAllPresetsFrom(
-                              storage::PathFromUtf8(path), folder, error);
-                          ShowAlert("Import presets",
-                                    error.empty() ? ImportAllSuccessMessage(summary)
-                                                  : "Could not import presets. " + error);
-                          RebuildBrowserFiles();
-                      }
-                  }
-                  selector->forget();
+                  RunFileDialog(FileDialogMode::kSelectDirectory, "Import all presets", {}, {}, {},
+                                [this, folder](const std::filesystem::path &path) {
+                                    std::string error;
+                                    const ImportSummary summary = ImportAllPresetsFrom(path, folder, error);
+                                    ShowAlert("Import presets",
+                                              error.empty() ? ImportAllSuccessMessage(summary)
+                                                            : "Could not import presets. " + error);
+                                    RebuildBrowserFiles();
+                                });
               },
               /*requiresText*/ false);
 }
@@ -8115,7 +8224,11 @@ void OxoDrumsEditorViewWin::OpenPadMenu(int pad, const VSTGUI::CRect &cell) {
     separator();
     add("Save pad as...", PadMenuAction::kSavePad, !multi && info.hasSample);
     add("Save kit as...", PadMenuAction::kSaveKit);
+#if defined(__linux__)
+    add("Show in File Manager", PadMenuAction::kReveal, !multi && info.hasSample && !info.samplePath.empty());
+#else
     add("Show in Explorer", PadMenuAction::kReveal, !multi && info.hasSample && !info.samplePath.empty());
+#endif
     add("Show in Browser", PadMenuAction::kShowInBrowser, !multi && info.hasSample && !info.samplePath.empty());
     separator();
     add(multi ? ("Initialize " + std::to_string(selectedCount) + " pads") : "Initialize pad",
@@ -8503,19 +8616,9 @@ void OxoDrumsEditorViewWin::PasteSequencerClipboard(int kind, int pattern, int p
 
 // The pattern menu's "Import MIDI file...": the OS dialog, then ImportMidiFile.
 void OxoDrumsEditorViewWin::RunImportMidiDialog(int pattern) {
-    if (frame == nullptr) return;
-    VSTGUI::CNewFileSelector *selector =
-        VSTGUI::CNewFileSelector::create(frame, VSTGUI::CNewFileSelector::kSelectFile);
-    if (selector == nullptr) return;
-    selector->setTitle(("Import into pattern " + std::to_string(pattern + 1)).c_str());
-    selector->addFileExtension(VSTGUI::CFileExtension("MIDI file", "mid"));
-    selector->addFileExtension(VSTGUI::CFileExtension("MIDI file", "midi"));
-    std::string picked;
-    if (selector->runModal() && selector->getNumSelectedFiles() > 0) {
-        if (VSTGUI::UTF8StringPtr file = selector->getSelectedFile(0)) picked = file;
-    }
-    selector->forget();
-    if (!picked.empty()) ImportMidiFile(storage::PathFromUtf8(picked), pattern);
+    RunFileDialog(FileDialogMode::kOpenFile, "Import into pattern " + std::to_string(pattern + 1),
+                  {}, {}, {{"MIDI file", "mid"}, {"MIDI file", "midi"}},
+                  [this, pattern](const std::filesystem::path &path) { ImportMidiFile(path, pattern); });
 }
 
 // A Standard MIDI File REPLACES pattern `pattern` of the selected track (the
@@ -8569,27 +8672,17 @@ std::string OxoDrumsEditorViewWin::PatternMidiFileName(int pattern) const {
 
 // The pattern menu's "Export MIDI file...": the OS dialog, then the file.
 void OxoDrumsEditorViewWin::RunExportMidiDialog(int pattern) {
-    if (frame == nullptr) return;
-    VSTGUI::CNewFileSelector *selector =
-        VSTGUI::CNewFileSelector::create(frame, VSTGUI::CNewFileSelector::kSelectSaveFile);
-    if (selector == nullptr) return;
-    selector->setTitle(("Export pattern " + std::to_string(pattern + 1)).c_str());
-    selector->setDefaultSaveName(PatternMidiFileName(pattern).c_str());
-    selector->addFileExtension(VSTGUI::CFileExtension("MIDI file", "mid"));
-    std::string picked;
-    if (selector->runModal() && selector->getNumSelectedFiles() > 0) {
-        if (VSTGUI::UTF8StringPtr file = selector->getSelectedFile(0)) picked = file;
-    }
-    selector->forget();
-    if (picked.empty()) return;
-    std::filesystem::path path = storage::PathFromUtf8(picked);
-    if (!storage::IsMidiFile(path)) path += ".mid";
-    const std::optional<std::vector<std::uint8_t>> bytes = PatternMidiBytes(pattern);
-    if (!bytes || !storage::WriteFileAtomic(path, std::string(bytes->begin(), bytes->end()))) {
-        ShowAlert("Export MIDI file", "The file could not be written.");
-        return;
-    }
-    ShowLastChanged("EXPORT MIDI", std::to_string(pattern + 1));
+    RunFileDialog(FileDialogMode::kSaveFile, "Export pattern " + std::to_string(pattern + 1),
+                  {}, PatternMidiFileName(pattern), {{"MIDI file", "mid"}},
+                  [this, pattern](std::filesystem::path path) {
+                      if (!storage::IsMidiFile(path)) path += ".mid";
+                      const std::optional<std::vector<std::uint8_t>> bytes = PatternMidiBytes(pattern);
+                      if (!bytes || !storage::WriteFileAtomic(path, std::string(bytes->begin(), bytes->end()))) {
+                          ShowAlert("Export MIDI file", "The file could not be written.");
+                          return;
+                      }
+                      ShowLastChanged("EXPORT MIDI", std::to_string(pattern + 1));
+                  });
 }
 
 // ---- Pattern drag (mac `handOffPatternDrag` / `DrumsPatternDragSession`) ------------
@@ -10384,27 +10477,20 @@ void OxoDrumsEditorViewWin::SaveBrowserFavouriteOrder() {
 
 // ADD: the OS folder picker, remembered in preferences.json.
 void OxoDrumsEditorViewWin::AddBrowserFolder() {
-    if (frame == nullptr) return;
-    VSTGUI::CNewFileSelector *selector =
-        VSTGUI::CNewFileSelector::create(frame, VSTGUI::CNewFileSelector::kSelectDirectory);
-    if (selector == nullptr) return;
-    selector->setTitle("Add folder");
-    if (selector->runModal() && selector->getNumSelectedFiles() > 0) {
-        if (VSTGUI::UTF8StringPtr picked = selector->getSelectedFile(0)) {
-            const std::string added = storage::GenericPath(storage::PathFromUtf8(picked));
-            storage::Preferences preferences = storage::LoadPreferences();
-            if (std::find(preferences.sampleFolders.begin(), preferences.sampleFolders.end(), added) == preferences.sampleFolders.end()) {
-                preferences.sampleFolders.push_back(added);
-                storage::SavePreferences(preferences);
-            }
-            RebuildBrowserRoots();
-            for (std::size_t i = 0; i < browserRoots_.size(); ++i) {
-                if (browserRoots_[i].id == added) SelectBrowserFolder((int)i);
-            }
-            RefreshBrowser();
-        }
-    }
-    selector->forget();
+    RunFileDialog(FileDialogMode::kSelectDirectory, "Add folder", {}, {}, {},
+                  [this](const std::filesystem::path &picked) {
+                      const std::string added = storage::GenericPath(picked);
+                      storage::Preferences preferences = storage::LoadPreferences();
+                      if (std::find(preferences.sampleFolders.begin(), preferences.sampleFolders.end(), added) == preferences.sampleFolders.end()) {
+                          preferences.sampleFolders.push_back(added);
+                          storage::SavePreferences(preferences);
+                      }
+                      RebuildBrowserRoots();
+                      for (std::size_t i = 0; i < browserRoots_.size(); ++i) {
+                          if (browserRoots_[i].id == added) SelectBrowserFolder((int)i);
+                      }
+                      RefreshBrowser();
+                  });
 }
 
 void OxoDrumsEditorViewWin::GoToBrowserParent() {
@@ -10722,7 +10808,11 @@ void OxoDrumsEditorViewWin::OpenBrowserRowMenu(int folder, int file, const VSTGU
         items.push_back({"", false, false, /*separator*/ true});
         browserRowMenuActions_.push_back(BrowserRowAction::kNone);
     }
+#if defined(__linux__)
+    add("Show in File Manager", BrowserRowAction::kReveal);
+#else
     add("Show in Explorer", BrowserRowAction::kReveal);
+#endif
     browserTrashTargets_.clear();
     if (isFileRow && !inFactory) {
         // A row of the selection trashes the whole selection.
@@ -10835,6 +10925,8 @@ bool MoveToTrash(const std::filesystem::path &path) {
     op.pFrom = from.c_str();
     op.fFlags = FOF_ALLOWUNDO | FOF_NOCONFIRMATION | FOF_SILENT | FOF_NOERRORUI;
     return SHFileOperationW(&op) == 0 && !op.fAnyOperationsAborted;
+#elif defined(__linux__)
+    return oxo::lx::MoveToTrash(path);
 #else
     // mac dev-shortcut build only (the shipping mac editor is SwiftUI).
     const std::string command = std::string("osascript -e 'tell application \"Finder\" to delete POSIX file \"") +

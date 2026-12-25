@@ -15,6 +15,9 @@
 #include "OxoWinTheme.h"
 #include "OxoWinUi.h"
 #include "OxoWinUpdateCheck.h"
+#if defined(__linux__)
+#include "OxoLinuxPlatform.h"
+#endif
 #include "pluginterfaces/gui/iplugviewcontentscalesupport.h"
 #include "public.sdk/source/vst/vstguieditor.h"
 #include "vstgui/lib/controls/ctextedit.h"
@@ -656,6 +659,14 @@ private:
     // the other 99.
     void OpenExportImportSubmenu();
     void OnExportImportSubmenuSelection(int index);
+    enum class FileDialogMode { kOpenFile, kSaveFile, kSelectDirectory };
+    struct FileDialogFilter {
+        std::string label;
+        std::string ext;
+    };
+    void RunFileDialog(FileDialogMode mode, const std::string &title, const std::string &initialDir,
+                       const std::string &defaultName, const std::vector<FileDialogFilter> &filters,
+                       std::function<void(const std::filesystem::path &)> onChosen);
     void RunExportCurrentPresetDialog();
     void RunExportAllPresetsDialog();
     void RunImportOnePresetDialog();
@@ -1199,8 +1210,12 @@ private:
     winui::TipsDialog* tipsDialog_ = nullptr;
     // The confirm/prompt layer and the prompt's field (same CTextEdit trick).
     winui::ModalDialog* modalDialog_ = nullptr;
-#if defined(_WIN32)
+#if defined(_WIN32) || defined(__linux__)
     update::HttpGet updateCheck_;
+#endif
+#if defined(__linux__)
+    oxo::lx::Dialogs linuxDialogs_;
+    winui::LinuxDialogVeil* linuxDialogVeil_ = nullptr;
 #endif
     // The "Checking…" dialog is the one on screen (its result replaces it).
     bool updateCheckDialogOpen_ = false;

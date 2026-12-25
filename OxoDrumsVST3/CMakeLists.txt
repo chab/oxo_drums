@@ -24,11 +24,11 @@ endif()
 
 # CMAKE_HOST_SYSTEM_NAME is available before project() and reflects the OS
 # where the build is running. WIN32/APPLE aren't set until the first
-# project()/enable_language() call. Windows has no Objective-C/Swift toolchain
-# and no SwiftUI editor (see the "Windows VST3" section of AGENTS.md) —
-# everything Apple-only below is gated behind if(SMTG_MAC), set later by
+# project()/enable_language() call. Windows and Linux have no Objective-C/Swift
+# toolchain and no SwiftUI editor (see the "Windows VST3" section of AGENTS.md)
+# — everything Apple-only below is gated behind if(SMTG_MAC), set later by
 # smtg_enable_vst3_sdk()'s platform detection.
-if(CMAKE_HOST_SYSTEM_NAME STREQUAL "Windows")
+if(NOT CMAKE_HOST_SYSTEM_NAME STREQUAL "Darwin")
     project(OxoDrumsVST3
         VERSION ${OXO_MARKETING_VERSION}
         DESCRIPTION "Oxo Drums VST3 drum machine (4 engines x 16 pads, Oxo Simple voices)"
@@ -59,6 +59,8 @@ endif()
 set(SMTG_ENABLE_VSTGUI_SUPPORT ON CACHE BOOL "" FORCE)
 set(SMTG_ENABLE_VST3_PLUGIN_EXAMPLES OFF CACHE BOOL "" FORCE)
 set(SMTG_ENABLE_VST3_HOSTING_EXAMPLES OFF CACHE BOOL "" FORCE)
+set(VSTGUI_STANDALONE OFF CACHE BOOL "" FORCE)
+set(VSTGUI_TOOLS OFF CACHE BOOL "" FORCE)
 # Hold vstgui's own text-rendering option OFF, always. It is UNUSABLE (see the
 # TEXT SHARPNESS block below, which sets the define itself): turning it on
 # aborts the configure. Forcing it here also HEALS a build dir that already has
@@ -142,6 +144,7 @@ file(GLOB OXO_THEME_FILES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/../Shar
 set(OXO_WIN_EDITOR_SOURCES
     source/editor/OxoDrumsEditorViewWin.h
     source/editor/OxoDrumsEditorViewWin.cpp
+    source/editor/OxoLinuxPlatform.h
     source/editor/OxoWinAudioEditor.h
     source/editor/OxoWinDrumsBrowser.h
     source/editor/OxoWinDrumsLayout.h
@@ -240,11 +243,19 @@ else()
     # and re-copied so renamed/deleted factory themes do not linger.
     set(OXO_WIN_VST3_RES
         "${PROJECT_BINARY_DIR}/VST3/$<CONFIG>/OxoDrums.vst3/Contents/Resources")
-    add_custom_command(TARGET OxoDrumsVST3 POST_BUILD
-        COMMAND ${CMAKE_COMMAND} -E rm -rf "${OXO_WIN_VST3_RES}/Factory"
-        COMMAND powershell -NoProfile -Command "Remove-Item -Path '${OXO_WIN_VST3_RES}/??.*.json' -Force -ErrorAction SilentlyContinue"
-        COMMAND ${CMAKE_COMMAND} -E copy_if_different ${OXO_THEME_FILES} "${OXO_WIN_VST3_RES}/"
-        COMMENT "Syncing theme presets and removing a stale Factory tree from the bundle")
+    if(WIN32)
+        add_custom_command(TARGET OxoDrumsVST3 POST_BUILD
+            COMMAND ${CMAKE_COMMAND} -E rm -rf "${OXO_WIN_VST3_RES}/Factory"
+            COMMAND powershell -NoProfile -Command "Remove-Item -Path '${OXO_WIN_VST3_RES}/??.*.json' -Force -ErrorAction SilentlyContinue"
+            COMMAND ${CMAKE_COMMAND} -E copy_if_different ${OXO_THEME_FILES} "${OXO_WIN_VST3_RES}/"
+            COMMENT "Syncing theme presets and removing a stale Factory tree from the bundle")
+    else()
+        add_custom_command(TARGET OxoDrumsVST3 POST_BUILD
+            COMMAND ${CMAKE_COMMAND} -E rm -rf "${OXO_WIN_VST3_RES}/Factory"
+            COMMAND sh -c "rm -f \"${OXO_WIN_VST3_RES}\"/[0-9]*.*.json"
+            COMMAND ${CMAKE_COMMAND} -E copy_if_different ${OXO_THEME_FILES} "${OXO_WIN_VST3_RES}/"
+            COMMENT "Syncing theme presets and removing a stale Factory tree from the bundle")
+    endif()
 endif()
 
 if(SMTG_MAC)
@@ -330,10 +341,12 @@ if(SMTG_MAC)
         XCODE_ATTRIBUTE_LIBRARY_SEARCH_PATHS "$(TOOLCHAIN_DIR)/usr/lib/swift/macosx /usr/lib/swift $(inherited)"
         XCODE_ATTRIBUTE_ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES "NO"
     )
-else()
+elseif(WIN32)
     # ws2_32: the INPUT CHROME localhost server (OxoChromeAudioBridge.cpp);
     # winhttp: menu > Check for updates (editor/OxoWinUpdateCheck.h).
     target_link_libraries(OxoDrumsVST3 PRIVATE sdk vstgui ws2_32 winhttp)
+else()
+    target_link_libraries(OxoDrumsVST3 PRIVATE sdk vstgui)
 endif()
 
 if(SMTG_MAC AND XCODE AND SMTG_ENABLE_AUV2_BUILDS)

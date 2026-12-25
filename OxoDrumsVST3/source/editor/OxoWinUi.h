@@ -363,7 +363,7 @@ inline VSTGUI::SharedPointer<VSTGUI::CFontDesc> Dseg7(double size) {
 // bounding box, so a size nudge moves geometry.
 // WIN32 only — the mac keeps the transcribed sizes exactly.
 inline double SnapFontSize(double size) {
-#if defined(_WIN32)
+#if defined(_WIN32) || defined(__linux__)
     return std::round(size);
 #else
     return size;
@@ -372,16 +372,29 @@ inline double SnapFontSize(double size) {
 // The mac knob/group labels use the SYSTEM font (semibold), not Michroma —
 // Segoe UI Semibold is the Windows equivalent (ships with Windows).
 inline VSTGUI::SharedPointer<VSTGUI::CFontDesc> SystemSemibold(double size) {
+#if defined(__linux__)
+    return VSTGUI::makeOwned<VSTGUI::CFontDesc>("sans-serif", SnapFontSize(size));
+#else
     return VSTGUI::makeOwned<VSTGUI::CFontDesc>("Segoe UI Semibold", SnapFontSize(size));
+#endif
 }
 // .weight(.bold) labels (MUTE/SOLO, COPY/CLEAR/LOAD/SAVE, slider labels).
 inline VSTGUI::SharedPointer<VSTGUI::CFontDesc> SystemBold(double size) {
+#if defined(__linux__)
+    return VSTGUI::makeOwned<VSTGUI::CFontDesc>("sans-serif", SnapFontSize(size),
+                                                VSTGUI::kBoldFace);
+#else
     return VSTGUI::makeOwned<VSTGUI::CFontDesc>("Segoe UI", SnapFontSize(size),
                                                 VSTGUI::kBoldFace);
+#endif
 }
 // .weight(.regular) — dialog body text (the preset browser's rows).
 inline VSTGUI::SharedPointer<VSTGUI::CFontDesc> SystemNormal(double size) {
+#if defined(__linux__)
+    return VSTGUI::makeOwned<VSTGUI::CFontDesc>("sans-serif", SnapFontSize(size));
+#else
     return VSTGUI::makeOwned<VSTGUI::CFontDesc>("Segoe UI", SnapFontSize(size));
+#endif
 }
 
 // SwiftUI .lineLimit(1) equivalent: drawString hard-clips at the cell edge,
@@ -6643,6 +6656,68 @@ private:
     int mode_ = 0;
     bool pressed_ = false;
 };
+
+#if defined(__linux__)
+// Modal veil shown over the canvas while an external OS file/folder dialog
+// (zenity / kdialog) is open: blocks panel input so clicks cannot trigger
+// hidden edits, and tells the user how to bring the dialog back or cancel it.
+class LinuxDialogVeil : public VSTGUI::CView {
+public:
+    explicit LinuxDialogVeil(const VSTGUI::CRect &size) : VSTGUI::CView(size) {
+        setVisible(false);
+        setMouseEnabled(false);
+    }
+
+    void setActive(bool active) {
+        if (active_ == active) return;
+        active_ = active;
+        setVisible(active);
+        setMouseEnabled(active);
+        invalid();
+    }
+
+    bool isActive() const { return active_; }
+
+    void draw(VSTGUI::CDrawContext *context) override {
+        if (!active_) return;
+        BeginSmoothDraw(context);
+        const VSTGUI::CRect r = getViewSize();
+        context->setFillColor(VSTGUI::CColor(0, 0, 0, 140));
+        context->drawRect(r, VSTGUI::kDrawFilled);
+        const double w = 360.0;
+        const double h = 84.0;
+        const VSTGUI::CRect card(r.left + (r.getWidth() - w) * 0.5, r.top + (r.getHeight() - h) * 0.5,
+                                 r.left + (r.getWidth() + w) * 0.5, r.top + (r.getHeight() + h) * 0.5);
+        FillRound(context, card, 8.0, T.dialogBg);
+        StrokeRound(context, card, 8.0, T.dialogBorder, 1.0);
+        context->setFont(SystemBold(14.0));
+        context->setFontColor(T.dialogText);
+        context->drawString("A dialog is open", VSTGUI::CRect(card.left, card.top + 16.0, card.right, card.top + 40.0),
+                            VSTGUI::kCenterText, true);
+        context->setFont(SystemNormal(11.5));
+        context->setFontColor(T.dialogMutedText);
+        context->drawString("Alt+Tab to show it, Esc to close it",
+                            VSTGUI::CRect(card.left, card.top + 44.0, card.right, card.top + 66.0),
+                            VSTGUI::kCenterText, true);
+        setDirty(false);
+    }
+
+    VSTGUI::CMouseEventResult onMouseDown(VSTGUI::CPoint &, const VSTGUI::CButtonState &) override {
+        if (VSTGUI::CFrame *f = getFrame()) f->setFocusView(this);
+        return VSTGUI::kMouseEventHandled;
+    }
+    VSTGUI::CMouseEventResult onMouseMoved(VSTGUI::CPoint &, const VSTGUI::CButtonState &) override {
+        return VSTGUI::kMouseEventHandled;
+    }
+    VSTGUI::CMouseEventResult onMouseUp(VSTGUI::CPoint &, const VSTGUI::CButtonState &) override {
+        return VSTGUI::kMouseEventHandled;
+    }
+    void onMouseWheelEvent(VSTGUI::MouseWheelEvent &event) override { event.consumed = true; }
+
+private:
+    bool active_ = false;
+};
+#endif
 
 } // namespace winui
 } // namespace vst3

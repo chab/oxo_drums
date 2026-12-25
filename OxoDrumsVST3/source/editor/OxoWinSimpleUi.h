@@ -1674,6 +1674,7 @@ private:
             }
             for (int row = 0; row < kRows; ++row) {
                 const int voice = block * kRows + row;
+                if (voice >= kVoices) continue;
                 const double ry = y + columnH + row * rowH;
                 layout.voiceLabel[voice] = VSTGUI::CRect(bx, ry, bx + voiceLabelW, ry + rowH);
                 for (int p = 0; p < kParams; ++p) {

@@ -1356,6 +1356,9 @@ bool PLUGIN_API OxoDrumsEditorViewWin::open(void* parent,
     frame->registerMouseObserver(&helpTipZones_);
     clickObserver_.onMouseDown = [this](const VSTGUI::CPoint &point) { NoteClick(point); };
     frame->registerMouseObserver(&clickObserver_);
+#if defined(__linux__)
+    frame->registerMouseObserver(&linuxDrag_);
+#endif
     RefreshAll();
     // Both sides agree on one snapshot of the learn table (mac: the AUVC /
     // bridge re-pushes through the store after the headless push).
@@ -1392,6 +1395,8 @@ void PLUGIN_API OxoDrumsEditorViewWin::close() {
     updateCheck_.Cancel();
 #endif
 #if defined(__linux__)
+    linuxDrag_.Cancel(frame);
+    if (frame != nullptr) frame->unregisterMouseObserver(&linuxDrag_);
     linuxDialogs_.Cancel();
     linuxDialogVeil_ = nullptr;
 #endif
@@ -1823,6 +1828,7 @@ void OxoDrumsEditorViewWin::onIdle() {
 #endif
 #if defined(__linux__)
     linuxDialogs_.Poll();
+    linuxDrag_.Poll();
     if (linuxDialogVeil_ != nullptr) linuxDialogVeil_->setActive(linuxDialogs_.Busy());
 #endif
 #if defined(_WIN32)
@@ -2732,6 +2738,12 @@ void OxoDrumsEditorViewWin::BuildUi() {
             if (waveform_ != nullptr && waveform_->onDropFile) waveform_->onDropFile(path);
         };
         audioEditorView_->onZoomCursor = [this]() { SetGateCursor(winui::DrumsSequencerPanel::kGateCursorZoom); };
+#if defined(__linux__)
+        audioEditorView_->onStartDrag = [this](VSTGUI::SharedPointer<VSTGUI::IDataPackage> pkg,
+                                               std::function<void()> onEnd) {
+            return StartLinuxDrag(std::move(pkg), DraggedFilePaths(pkg.get()), std::move(onEnd));
+        };
+#endif
         if (!VisibleLayerData().empty() && audioEditorSourceID_ == VisibleLayerSampleID()) {
             audioEditorView_->show();
         } else {
@@ -6218,6 +6230,10 @@ void OxoDrumsEditorViewWin::CommitFocusedTextEdit() {
 bool OxoDrumsEditorViewWin::CloseTopmostDialog() {
     CommitFocusedTextEdit();
 #if defined(__linux__)
+    if (linuxDrag_.Active()) {
+        linuxDrag_.Cancel(frame);
+        return true;
+    }
     if (linuxDialogs_.Busy()) {
         linuxDialogs_.Close();
         if (linuxDialogVeil_ != nullptr) linuxDialogVeil_->setActive(linuxDialogs_.Busy());
@@ -8408,8 +8424,12 @@ void OxoDrumsEditorViewWin::BeginPadDrag(int pad) {
     padsPanel_->invalid();
     const std::string path = storage::GenericPath(file);
     auto package = VSTGUI::CDropSource::create(path.c_str(), (std::uint32_t)path.size() + 1, VSTGUI::IDataPackage::kFilePath);
+#if defined(__linux__)
+    if (!StartLinuxDrag(package, {path}, [this]() { EndPadDrag(); })) EndPadDrag();
+#else
     auto callback = VSTGUI::makeOwned<PadDragCallback>([this]() { EndPadDrag(); });
     if (!padsPanel_->doDrag(VSTGUI::DragDescription(package), callback)) EndPadDrag();
+#endif
 }
 
 // The session is over (dropped on a pad of ours — already handled — or
@@ -8707,8 +8727,12 @@ void OxoDrumsEditorViewWin::BeginPatternDrag(int pattern) {
     sequencerPanel_->invalid();
     const std::string path = storage::GenericPath(file);
     auto package = VSTGUI::CDropSource::create(path.c_str(), (std::uint32_t)path.size() + 1, VSTGUI::IDataPackage::kFilePath);
+#if defined(__linux__)
+    if (!StartLinuxDrag(package, {path}, [this]() { EndPatternDrag(); })) EndPatternDrag();
+#else
     auto callback = VSTGUI::makeOwned<PadDragCallback>([this]() { EndPatternDrag(); });
     if (!sequencerPanel_->doDrag(VSTGUI::DragDescription(package), callback)) EndPatternDrag();
+#endif
 }
 
 void OxoDrumsEditorViewWin::EndPatternDrag() {
@@ -10761,8 +10785,20 @@ void OxoDrumsEditorViewWin::BeginBrowserDrag(int index) {
     if (paths.empty()) return;
     auto package = VSTGUI::makeOwned<VSTGUI::CDropSource>();
     for (const std::string &path : paths) package->add(path.c_str(), (std::uint32_t)path.size() + 1, VSTGUI::IDataPackage::kFilePath);
+#if defined(__linux__)
+    StartLinuxDrag(package, paths, {});
+#else
     browserPanel_->doDrag(VSTGUI::DragDescription(package));
+#endif
 }
+
+#if defined(__linux__)
+bool OxoDrumsEditorViewWin::StartLinuxDrag(VSTGUI::SharedPointer<VSTGUI::IDataPackage> package,
+                                           const std::vector<std::string> &paths,
+                                           std::function<void()> onEnd) {
+    return linuxDrag_.Begin(frame, std::move(package), paths, std::move(onEnd));
+}
+#endif
 
 // Right-click on a row: "Show in Explorer" (mac "Show in Finder"); a FILES
 // sub-folder gets "Add to favourites" first, a FILES row "Move to trash"

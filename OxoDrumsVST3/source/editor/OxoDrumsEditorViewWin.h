@@ -17,6 +17,7 @@
 #include "OxoWinUpdateCheck.h"
 #if defined(__linux__)
 #include "OxoLinuxPlatform.h"
+#include "OxoLinuxXdnd.h"
 #endif
 #include "pluginterfaces/gui/iplugviewcontentscalesupport.h"
 #include "public.sdk/source/vst/vstguieditor.h"
@@ -1012,6 +1013,137 @@ private:
             if (event.type == VSTGUI::EventType::MouseDown && onMouseDown) onMouseDown(event.mousePosition);
         }
     };
+#if defined(__linux__)
+    struct LinuxDragObserver : VSTGUI::IMouseObserver {
+        VSTGUI::SharedPointer<VSTGUI::IDataPackage> package;
+        std::function<void()> onEnd;
+        oxo::lx::XdndSource xdnd;
+        bool active = false;
+        bool inFrame = false;
+        bool entered = false;
+
+        bool Active() const { return active; }
+
+        bool Begin(VSTGUI::CFrame *f, VSTGUI::SharedPointer<VSTGUI::IDataPackage> pkg,
+                   const std::vector<std::string> &paths, std::function<void()> endCb) {
+            if (f == nullptr || !pkg || active) return false;
+            package = std::move(pkg);
+            onEnd = std::move(endCb);
+            active = true;
+            inFrame = true;
+            entered = false;
+            xdnd.Start(paths);
+            VSTGUI::CPoint pos;
+            f->getCurrentMouseLocation(pos);
+            if (auto target = f->getDropTarget()) {
+                VSTGUI::DragEventData data{package.get(), pos, VSTGUI::Modifiers{}};
+                const auto op = target->onDragEnter(data);
+                entered = true;
+                UpdateCursor(f, op);
+            }
+            return true;
+        }
+
+        void Cancel(VSTGUI::CFrame *f) {
+            if (!active) return;
+            if (f != nullptr && entered) {
+                if (auto target = f->getDropTarget()) {
+                    VSTGUI::CPoint pos;
+                    f->getCurrentMouseLocation(pos);
+                    target->onDragLeave(VSTGUI::DragEventData{package.get(), pos, VSTGUI::Modifiers{}});
+                }
+            }
+            xdnd.Cancel();
+            Finish(f);
+        }
+
+        void Poll() { xdnd.Poll(); }
+
+        void onMouseEntered(VSTGUI::CView *, VSTGUI::CFrame *) override {}
+        void onMouseExited(VSTGUI::CView *, VSTGUI::CFrame *) override {}
+        void onMouseEvent(VSTGUI::MouseEvent &event, VSTGUI::CFrame *f) override {
+            if (!active || f == nullptr) return;
+            if (event.type == VSTGUI::EventType::MouseMove) {
+                event.consumed = true;
+                const double zoom = f->getZoom() > 0.0 ? f->getZoom() : 1.0;
+                const bool inside = event.mousePosition.x >= 0.0 && event.mousePosition.y >= 0.0 &&
+                                    event.mousePosition.x <= f->getWidth() / zoom &&
+                                    event.mousePosition.y <= f->getHeight() / zoom;
+                auto target = f->getDropTarget();
+                VSTGUI::DragEventData data{package.get(), event.mousePosition, event.modifiers};
+                if (inside) {
+                    if (!inFrame) {
+                        xdnd.LeaveExternal();
+                        inFrame = true;
+                        entered = false;
+                    }
+                    VSTGUI::DragOperation op = VSTGUI::DragOperation::None;
+                    if (target) {
+                        if (!entered) {
+                            op = target->onDragEnter(data);
+                            entered = true;
+                        } else {
+                            op = target->onDragMove(data);
+                        }
+                    }
+                    UpdateCursor(f, op);
+                } else {
+                    if (inFrame) {
+                        if (target && entered) target->onDragLeave(data);
+                        inFrame = false;
+                        entered = false;
+                    }
+                    const bool accepted = xdnd.UpdateExternal();
+                    f->setCursor(accepted ? VSTGUI::kCursorCopy : VSTGUI::kCursorNotAllowed);
+                }
+            } else if (event.type == VSTGUI::EventType::MouseUp) {
+                event.consumed = true;
+                const double zoom = f->getZoom() > 0.0 ? f->getZoom() : 1.0;
+                const bool inside = event.mousePosition.x >= 0.0 && event.mousePosition.y >= 0.0 &&
+                                    event.mousePosition.x <= f->getWidth() / zoom &&
+                                    event.mousePosition.y <= f->getHeight() / zoom;
+                if (inside && inFrame) {
+                    if (auto target = f->getDropTarget()) {
+                        target->onDrop(VSTGUI::DragEventData{package.get(), event.mousePosition, event.modifiers});
+                    }
+                    xdnd.Cancel();
+                } else {
+                    if (inFrame && entered) {
+                        if (auto target = f->getDropTarget()) {
+                            target->onDragLeave(VSTGUI::DragEventData{package.get(), event.mousePosition, event.modifiers});
+                        }
+                    }
+                    xdnd.DropExternal();
+                }
+                Finish(f);
+            } else if (event.type == VSTGUI::EventType::MouseCancel) {
+                event.consumed = true;
+                Cancel(f);
+            }
+        }
+
+    private:
+        static void UpdateCursor(VSTGUI::CFrame *f, VSTGUI::DragOperation op) {
+            if (op == VSTGUI::DragOperation::Copy) f->setCursor(VSTGUI::kCursorCopy);
+            else if (op == VSTGUI::DragOperation::Move) f->setCursor(VSTGUI::kCursorSizeAll);
+            else f->setCursor(VSTGUI::kCursorNotAllowed);
+        }
+
+        void Finish(VSTGUI::CFrame *f) {
+            if (f != nullptr) f->setCursor(VSTGUI::kCursorDefault);
+            active = false;
+            inFrame = false;
+            entered = false;
+            package = nullptr;
+            auto cb = std::move(onEnd);
+            onEnd = nullptr;
+            if (cb) cb();
+        }
+    };
+    LinuxDragObserver linuxDrag_;
+    bool StartLinuxDrag(VSTGUI::SharedPointer<VSTGUI::IDataPackage> package,
+                        const std::vector<std::string> &paths, std::function<void()> onEnd);
+#endif
     ClickObserver clickObserver_;
     FocusZone focusZone_ = FocusZone::kNone;
     void NoteClick(const VSTGUI::CPoint &point);

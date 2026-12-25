@@ -54,12 +54,22 @@ if(NOT EXISTS "${vst3sdk_SOURCE_DIR}/CMakeLists.txt")
         "https://github.com/steinbergmedia/vst3sdk.git third_party/vst3sdk")
 endif()
 
-# VSTGUI: the Windows editor (the mac editor is SwiftUI, but the mac build
+# VSTGUI: the Windows/Linux editor (the mac editor is SwiftUI, but the mac build
 # COMPILES the Windows editor as its syntax gate, so VSTGUI builds there too).
-set(SMTG_ENABLE_VSTGUI_SUPPORT ON CACHE BOOL "" FORCE)
+# On Linux, SMTG_VstGuiSupport.cmake unconditionally forces VSTGUI_STANDALONE=ON
+# (which requires gtkmm-3.0 and sqlite3 solely for VSTGUI's standalone library).
+# Add vstgui4 directly with VSTGUI_STANDALONE=OFF instead so Linux builds only
+# need X11/XCB/Cairo/Pango/Fontconfig.
+if(CMAKE_HOST_SYSTEM_NAME STREQUAL "Linux")
+    set(SMTG_ENABLE_VSTGUI_SUPPORT OFF CACHE BOOL "" FORCE)
+else()
+    set(SMTG_ENABLE_VSTGUI_SUPPORT ON CACHE BOOL "" FORCE)
+endif()
 set(SMTG_ENABLE_VST3_PLUGIN_EXAMPLES OFF CACHE BOOL "" FORCE)
 set(SMTG_ENABLE_VST3_HOSTING_EXAMPLES OFF CACHE BOOL "" FORCE)
+set(VSTGUI_DISABLE_UNITTESTS 1)
 set(VSTGUI_STANDALONE OFF CACHE BOOL "" FORCE)
+set(VSTGUI_STANDALONE_EXAMPLES OFF CACHE BOOL "" FORCE)
 set(VSTGUI_TOOLS OFF CACHE BOOL "" FORCE)
 # Hold vstgui's own text-rendering option OFF, always. It is UNUSABLE (see the
 # TEXT SHARPNESS block below, which sets the define itself): turning it on
@@ -71,6 +81,9 @@ set(VSTGUI_TEXTRENDERING_LEGACY_INCONSISTENCY OFF CACHE BOOL "" FORCE)
 
 add_subdirectory(${vst3sdk_SOURCE_DIR} ${PROJECT_BINARY_DIR}/vst3sdk)
 smtg_enable_vst3_sdk()
+if(SMTG_LINUX AND NOT TARGET vstgui)
+    add_subdirectory(${vst3sdk_SOURCE_DIR}/vstgui4 ${PROJECT_BINARY_DIR}/vstgui4)
+endif()
 
 # VSTGUI builds with -Werror; newer clangs surface warnings in its code that
 # we cannot fix upstream. Downgrade them to warnings for the SDK's UI libs.
@@ -145,6 +158,7 @@ set(OXO_WIN_EDITOR_SOURCES
     source/editor/OxoDrumsEditorViewWin.h
     source/editor/OxoDrumsEditorViewWin.cpp
     source/editor/OxoLinuxPlatform.h
+    source/editor/OxoLinuxXdnd.h
     source/editor/OxoWinAudioEditor.h
     source/editor/OxoWinDrumsBrowser.h
     source/editor/OxoWinDrumsLayout.h
@@ -221,6 +235,13 @@ else()
         source/OxoDrumsController.mm
         PROPERTIES LANGUAGE CXX
     )
+    if(NOT MSVC)
+        set_source_files_properties(
+            source/OxoDrumsProcessor.mm
+            source/OxoDrumsController.mm
+            PROPERTIES COMPILE_OPTIONS "-x;c++"
+        )
+    endif()
     # Bundle fonts where VSTGUI's Win32 custom-font scan finds them
     # (<Bundle>/Contents/Resources/Fonts — see OxoWinUi.h / d2dfont.cpp).
     smtg_target_add_plugin_resources(OxoDrumsVST3
@@ -346,7 +367,9 @@ elseif(WIN32)
     # winhttp: menu > Check for updates (editor/OxoWinUpdateCheck.h).
     target_link_libraries(OxoDrumsVST3 PRIVATE sdk vstgui ws2_32 winhttp)
 else()
-    target_link_libraries(OxoDrumsVST3 PRIVATE sdk vstgui)
+    find_package(X11 REQUIRED)
+    target_sources(OxoDrumsVST3 PRIVATE source/editor/OxoLinuxXdnd.cpp)
+    target_link_libraries(OxoDrumsVST3 PRIVATE sdk vstgui X11::X11)
 endif()
 
 if(SMTG_MAC AND XCODE AND SMTG_ENABLE_AUV2_BUILDS)

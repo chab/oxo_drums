@@ -1517,7 +1517,7 @@ public:
                             layout.note, VSTGUI::kLeftText);
 
         static const char *const kColumns[kParams] = {"LPF", "DETUNE", "ENV1", "ENV2"};
-        for (int block = 0; block < 2; ++block) {
+        for (int block = 0; block < kBlocks; ++block) {
             for (int p = 0; p < kParams; ++p) {
                 context->setFont(SystemSemibold(7.2));
                 context->setFontColor(kTopBarMuted);
@@ -1525,6 +1525,7 @@ public:
             }
             for (int row = 0; row < kRows; ++row) {
                 const int voice = block * kRows + row;
+                if (voice >= kVoices) continue;
                 context->setFont(SystemBold(12.0));
                 context->setFontColor(kTopBarText);
                 context->drawString(std::to_string(voice + 1).c_str(), layout.voiceLabel[voice], VSTGUI::kLeftText);
@@ -1627,11 +1628,12 @@ private:
     static constexpr int kVoices = oxo::sampler::kVoicesPerSlot;
     static constexpr int kParams = oxo::sampler::kVoiceTuningParamCount;
     static constexpr int kRows = 4;
+    static constexpr int kBlocks = (kVoices + kRows - 1) / kRows;
     static constexpr int kKnobMax = oxo::sampler::kVoiceTuningKnobMax;
 
     struct Layout {
         VSTGUI::CRect panel, title, close, random, zero, factory, note;
-        VSTGUI::CRect columnLabel[2][kParams];
+        VSTGUI::CRect columnLabel[kBlocks][kParams];
         VSTGUI::CRect voiceLabel[kVoices];
         VSTGUI::CRect knob[kVoices][kParams];
         VSTGUI::CRect readout[kVoices][kParams];
@@ -1665,8 +1667,8 @@ private:
         layout.note = VSTGUI::CRect(left + padding, y, left + width - padding, y + noteH);
         y += noteH + gap;
         const double cellW = 62.0, voiceLabelW = 18.0, blockW = voiceLabelW + cellW * kParams, blockGap = 28.0;
-        const double blocksLeft = left + (width - (blockW * 2.0 + blockGap)) / 2.0;
-        for (int block = 0; block < 2; ++block) {
+        const double blocksLeft = left + (width - (blockW * kBlocks + blockGap * (kBlocks - 1))) / 2.0;
+        for (int block = 0; block < kBlocks; ++block) {
             const double bx = blocksLeft + block * (blockW + blockGap);
             for (int p = 0; p < kParams; ++p) {
                 const double cx = bx + voiceLabelW + p * cellW;

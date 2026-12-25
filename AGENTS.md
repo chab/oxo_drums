@@ -177,6 +177,7 @@ LOAD buttons: clear = pad menu, load = Browser / drop).
   -I../../../OxoDrumsAudioUnit/DSP -I../../../third_party/vst3sdk/vstgui4
   -I../../../third_party/vst3sdk -I../../../third_party/nlohmann_json/
   include OxoDrumsEditorViewWin.cpp` (only the non-`_WIN32` branches).
+- Linux VST3 (`x86_64` / `aarch64`): shares the VSTGUI editor (`OxoDrumsEditorViewWin.{h,cpp}`, `OxoWin*.h` + `OxoLinuxPlatform.h` + `OxoLinuxXdnd.{h,cpp}`) via VSTGUI's X11/XCB + Cairo + Pango + Fontconfig backend (`VSTGUI_STANDALONE=OFF` so gtkmm-3.0 is not required). Dev build: `./build_linux.sh` (`--no-install`, `--skip-validator`) installs into `~/.vst3`. Storage: support `$XDG_CONFIG_HOME/Oxo Music/Oxo Drums`, library `XDG_DOCUMENTS_DIR/Oxo Music/Oxo Drums`, factories `$XDG_DATA_HOME/Oxo Music/Oxo Drums/{Oxo Factory,Factory}` with `/usr/local/share/...` fallback. Async zenity/kdialog file dialogs, freedesktop Trash, curl update check (`oxo_drums.linux`). Release packaging: `tools/prepare_linux_installer {build,package}` + `.github/workflows/linux-release.yml` (Debian 12 glibc 2.36 ceiling, static libstdc++/libgcc, universal x86_64+aarch64 `.tar.gz` + free `Factory/`); paid content: `tools/prepare_linux_factory_installer` -> `.zip` + `install.sh`.
 - iPad UI checks (simulator screenshots, no touch): see "iPad AUv3 >
   iPad UI > Checking it".
 - iOS STACK (appex crashed at load in AUM, 2026-10-26): main thread 1 MB,

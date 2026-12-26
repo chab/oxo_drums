@@ -3315,7 +3315,7 @@ void OxoDrumsEditorViewWin::BuildTopBar() {
     using namespace winui;
     // Build marker so the VM can confirm it runs the latest binary — bump
     // per Windows-visible UI change.
-    frame->addView(MakeLabel(VSTGUI::CRect(6, 0, 120, 8), "win28", Michroma(6.0), kTextLight));
+    frame->addView(MakeLabel(VSTGUI::CRect(6, 0, 120, 8), "win29", Michroma(6.0), kTextLight));
 
     // The wordmark (mac `OxoLogoMark`, `topbar_logo`) at the canvas' left
     // edge; the whole logo rect is the zoom / theme menu's click zone. No

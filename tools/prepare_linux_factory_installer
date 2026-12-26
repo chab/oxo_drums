@@ -1,0 +1,97 @@
+#!/usr/bin/env bash
+#
+# Builds the Linux distribution of the OXO FACTORY — the PAID factory content,
+# sold apart from the free plug-in: ONE .zip containing Oxo Factory/,
+# install.sh, README.txt and LICENSE.txt. Run from anywhere (macOS or Linux):
+#
+#   tools/prepare_linux_factory_installer
+#
+# TWO FACTORIES, TWO INSTALLERS, side by side in
+# ~/.local/share/Oxo Music/Oxo Drums (or /usr/local/share/Oxo Music/Oxo Drums
+# with --system):
+#   Factory/      the FREE starter: tools/prepare_linux_installer (the plug-in)
+#   Oxo Factory/  the PAID content: THIS script
+# Each installer mirrors ITS folder only, so an engine update never re-downloads
+# the content and this one never touches what the plug-in installed. The plug-in
+# shows ONE of them: the Oxo Factory when installed, else the free one — so the
+# Oxo Factory must hold every free file at the same path with the same bytes
+# (checked below via convert_to_factory.py --check --free).
+#
+# Source: `Shared/Resources/Oxo Factory` (git-ignored: never in the public
+# repo), or OXO_FACTORY_SRC. Version: tools/oxo_factory_version.txt (its own
+# line, not the plug-in's), override with OXO_FACTORY_VERSION.
+#
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
+RES_DIR="$SCRIPT_DIR/linux_factory_installer"
+LICENSE_SRC="$SCRIPT_DIR/oxo_factory_LICENSE.txt"
+FACTORY_SRC="${OXO_FACTORY_SRC:-$REPO_DIR/Shared/Resources/Oxo Factory}"
+FREE_SRC="$REPO_DIR/Shared/Resources/Factory"
+FACTORY_SECTIONS=(Samples Tracks Kits Pads)
+DIST_DIR="$REPO_DIR/dist/linux_oxo_factory"
+
+fail() { echo "ERROR: $*" >&2; exit 1; }
+
+VERSION="${OXO_FACTORY_VERSION:-$(tr -d '[:space:]' < "$SCRIPT_DIR/oxo_factory_version.txt")}"
+[[ "$VERSION" =~ ^[0-9]+(\.[0-9]+)*$ ]] \
+    || fail "not a dotted numeric version: '$VERSION' (tools/oxo_factory_version.txt)"
+
+OUT_NAME="OxoFactory-$VERSION-Linux"
+STAGE_DIR="$DIST_DIR/$OUT_NAME"
+ZIP_PATH="$DIST_DIR/$OUT_NAME.zip"
+
+echo "==> Oxo Factory $VERSION Linux installer ($FACTORY_SRC)"
+
+# ------------------------------------------------------------- 1. check
+[[ -f "$LICENSE_SRC" ]] || fail "missing $LICENSE_SRC"
+[[ -f "$RES_DIR/install.sh" ]] || fail "missing $RES_DIR/install.sh"
+[[ -f "$RES_DIR/README.txt" ]] || fail "missing $RES_DIR/README.txt"
+for section in "${FACTORY_SECTIONS[@]}"; do
+    [[ -d "$FACTORY_SRC/$section" ]] || fail "Oxo Factory incomplete - missing $FACTORY_SRC/$section"
+done
+if command -v python3 >/dev/null 2>&1; then
+    python3 "$REPO_DIR/tools/packs/convert_to_factory.py" --check --out "$FACTORY_SRC" --free "$FREE_SRC" \
+        || fail "the Oxo Factory failed its check (above)"
+else
+    echo "!!! python3 not found: skipping convert_to_factory.py --check"
+fi
+
+# ------------------------------------------------------------- 2. stage
+echo "==> Staging"
+rm -rf "$STAGE_DIR" "$ZIP_PATH" "$ZIP_PATH.sha256"
+mkdir -p "$STAGE_DIR/Oxo Factory"
+if command -v rsync >/dev/null 2>&1; then
+    rsync -aL --exclude '.DS_Store' --exclude '.gitkeep' "$FACTORY_SRC/" "$STAGE_DIR/Oxo Factory/"
+else
+    cp -RL "$FACTORY_SRC/." "$STAGE_DIR/Oxo Factory/"
+    find "$STAGE_DIR/Oxo Factory" \( -name '.DS_Store' -o -name '.gitkeep' \) -delete
+fi
+cp "$LICENSE_SRC" "$STAGE_DIR/Oxo Factory/LICENSE.txt"
+cp "$LICENSE_SRC" "$STAGE_DIR/LICENSE.txt"
+cp "$RES_DIR/install.sh" "$RES_DIR/README.txt" "$STAGE_DIR/"
+for section in "${FACTORY_SECTIONS[@]}"; do mkdir -p "$STAGE_DIR/Oxo Factory/$section"; done
+
+if find "$STAGE_DIR" -type l | grep -q .; then
+    find "$STAGE_DIR" -type l >&2
+    fail "symlinks left in the staged tree"
+fi
+find "$STAGE_DIR" -type d -exec chmod 755 {} +
+find "$STAGE_DIR" -type f -exec chmod 644 {} +
+chmod 755 "$STAGE_DIR/install.sh"
+
+# --------------------------------------------------------------- 3. zip
+echo "==> Zipping"
+command -v zip >/dev/null 2>&1 || fail "zip command not found"
+(cd "$DIST_DIR" && zip -q -r "$OUT_NAME.zip" "$OUT_NAME")
+if command -v sha256sum >/dev/null 2>&1; then
+    (cd "$DIST_DIR" && sha256sum "$OUT_NAME.zip" > "$OUT_NAME.zip.sha256")
+elif command -v shasum >/dev/null 2>&1; then
+    (cd "$DIST_DIR" && shasum -a 256 "$OUT_NAME.zip" > "$OUT_NAME.zip.sha256")
+fi
+rm -rf "$STAGE_DIR"
+
+echo "==> Done"
+echo "zip: $ZIP_PATH ($(du -h "$ZIP_PATH" | cut -f1))"
+[[ -f "$ZIP_PATH.sha256" ]] && cat "$ZIP_PATH.sha256"

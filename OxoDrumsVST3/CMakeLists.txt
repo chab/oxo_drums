@@ -24,11 +24,11 @@ endif()
 
 # CMAKE_HOST_SYSTEM_NAME is available before project() and reflects the OS
 # where the build is running. WIN32/APPLE aren't set until the first
-# project()/enable_language() call. Windows has no Objective-C/Swift toolchain
-# and no SwiftUI editor (see the "Windows VST3" section of AGENTS.md) —
-# everything Apple-only below is gated behind if(SMTG_MAC), set later by
+# project()/enable_language() call. Windows and Linux have no Objective-C/Swift
+# toolchain and no SwiftUI editor (see the "Windows VST3" section of AGENTS.md)
+# — everything Apple-only below is gated behind if(SMTG_MAC), set later by
 # smtg_enable_vst3_sdk()'s platform detection.
-if(CMAKE_HOST_SYSTEM_NAME STREQUAL "Windows")
+if(NOT CMAKE_HOST_SYSTEM_NAME STREQUAL "Darwin")
     project(OxoDrumsVST3
         VERSION ${OXO_MARKETING_VERSION}
         DESCRIPTION "Oxo Drums VST3 drum machine (4 engines x 16 pads, Oxo Simple voices)"
@@ -54,11 +54,23 @@ if(NOT EXISTS "${vst3sdk_SOURCE_DIR}/CMakeLists.txt")
         "https://github.com/steinbergmedia/vst3sdk.git third_party/vst3sdk")
 endif()
 
-# VSTGUI: the Windows editor (the mac editor is SwiftUI, but the mac build
+# VSTGUI: the Windows/Linux editor (the mac editor is SwiftUI, but the mac build
 # COMPILES the Windows editor as its syntax gate, so VSTGUI builds there too).
-set(SMTG_ENABLE_VSTGUI_SUPPORT ON CACHE BOOL "" FORCE)
+# On Linux, SMTG_VstGuiSupport.cmake unconditionally forces VSTGUI_STANDALONE=ON
+# (which requires gtkmm-3.0 and sqlite3 solely for VSTGUI's standalone library).
+# Add vstgui4 directly with VSTGUI_STANDALONE=OFF instead so Linux builds only
+# need X11/XCB/Cairo/Pango/Fontconfig.
+if(CMAKE_HOST_SYSTEM_NAME STREQUAL "Linux")
+    set(SMTG_ENABLE_VSTGUI_SUPPORT OFF CACHE BOOL "" FORCE)
+else()
+    set(SMTG_ENABLE_VSTGUI_SUPPORT ON CACHE BOOL "" FORCE)
+endif()
 set(SMTG_ENABLE_VST3_PLUGIN_EXAMPLES OFF CACHE BOOL "" FORCE)
 set(SMTG_ENABLE_VST3_HOSTING_EXAMPLES OFF CACHE BOOL "" FORCE)
+set(VSTGUI_DISABLE_UNITTESTS 1)
+set(VSTGUI_STANDALONE OFF CACHE BOOL "" FORCE)
+set(VSTGUI_STANDALONE_EXAMPLES OFF CACHE BOOL "" FORCE)
+set(VSTGUI_TOOLS OFF CACHE BOOL "" FORCE)
 # Hold vstgui's own text-rendering option OFF, always. It is UNUSABLE (see the
 # TEXT SHARPNESS block below, which sets the define itself): turning it on
 # aborts the configure. Forcing it here also HEALS a build dir that already has
@@ -69,12 +81,25 @@ set(VSTGUI_TEXTRENDERING_LEGACY_INCONSISTENCY OFF CACHE BOOL "" FORCE)
 
 add_subdirectory(${vst3sdk_SOURCE_DIR} ${PROJECT_BINARY_DIR}/vst3sdk)
 smtg_enable_vst3_sdk()
+if(SMTG_LINUX AND NOT TARGET vstgui)
+    add_subdirectory(${vst3sdk_SOURCE_DIR}/vstgui4 ${PROJECT_BINARY_DIR}/vstgui4)
+endif()
+if(SMTG_LINUX AND TARGET vstgui)
+    include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/PatchLinuxVstgui.cmake")
+endif()
 
 # VSTGUI builds with -Werror; newer clangs surface warnings in its code that
 # we cannot fix upstream. Downgrade them to warnings for the SDK's UI libs.
 if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
     if(TARGET vstgui)
         target_compile_options(vstgui PRIVATE -Wno-error)
+        if(SMTG_LINUX)
+            target_compile_options(vstgui PRIVATE
+                -Wno-cpp
+                -Wno-deprecated-declarations
+                $<$<CXX_COMPILER_ID:GNU>:-Wno-psabi>
+            )
+        endif()
     endif()
     if(TARGET vstgui_uidescription)
         target_compile_options(vstgui_uidescription PRIVATE -Wno-error)
@@ -142,6 +167,8 @@ file(GLOB OXO_THEME_FILES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/../Shar
 set(OXO_WIN_EDITOR_SOURCES
     source/editor/OxoDrumsEditorViewWin.h
     source/editor/OxoDrumsEditorViewWin.cpp
+    source/editor/OxoLinuxPlatform.h
+    source/editor/OxoLinuxXdnd.h
     source/editor/OxoWinAudioEditor.h
     source/editor/OxoWinDrumsBrowser.h
     source/editor/OxoWinDrumsLayout.h
@@ -218,6 +245,13 @@ else()
         source/OxoDrumsController.mm
         PROPERTIES LANGUAGE CXX
     )
+    if(NOT MSVC)
+        set_source_files_properties(
+            source/OxoDrumsProcessor.mm
+            source/OxoDrumsController.mm
+            PROPERTIES COMPILE_OPTIONS "-x;c++"
+        )
+    endif()
     # Bundle fonts where VSTGUI's Win32 custom-font scan finds them
     # (<Bundle>/Contents/Resources/Fonts — see OxoWinUi.h / d2dfont.cpp).
     smtg_target_add_plugin_resources(OxoDrumsVST3
@@ -240,11 +274,19 @@ else()
     # and re-copied so renamed/deleted factory themes do not linger.
     set(OXO_WIN_VST3_RES
         "${PROJECT_BINARY_DIR}/VST3/$<CONFIG>/OxoDrums.vst3/Contents/Resources")
-    add_custom_command(TARGET OxoDrumsVST3 POST_BUILD
-        COMMAND ${CMAKE_COMMAND} -E rm -rf "${OXO_WIN_VST3_RES}/Factory"
-        COMMAND powershell -NoProfile -Command "Remove-Item -Path '${OXO_WIN_VST3_RES}/??.*.json' -Force -ErrorAction SilentlyContinue"
-        COMMAND ${CMAKE_COMMAND} -E copy_if_different ${OXO_THEME_FILES} "${OXO_WIN_VST3_RES}/"
-        COMMENT "Syncing theme presets and removing a stale Factory tree from the bundle")
+    if(WIN32)
+        add_custom_command(TARGET OxoDrumsVST3 POST_BUILD
+            COMMAND ${CMAKE_COMMAND} -E rm -rf "${OXO_WIN_VST3_RES}/Factory"
+            COMMAND powershell -NoProfile -Command "Remove-Item -Path '${OXO_WIN_VST3_RES}/??.*.json' -Force -ErrorAction SilentlyContinue"
+            COMMAND ${CMAKE_COMMAND} -E copy_if_different ${OXO_THEME_FILES} "${OXO_WIN_VST3_RES}/"
+            COMMENT "Syncing theme presets and removing a stale Factory tree from the bundle")
+    else()
+        add_custom_command(TARGET OxoDrumsVST3 POST_BUILD
+            COMMAND ${CMAKE_COMMAND} -E rm -rf "${OXO_WIN_VST3_RES}/Factory"
+            COMMAND sh -c "rm -f \"${OXO_WIN_VST3_RES}\"/[0-9]*.*.json"
+            COMMAND ${CMAKE_COMMAND} -E copy_if_different ${OXO_THEME_FILES} "${OXO_WIN_VST3_RES}/"
+            COMMENT "Syncing theme presets and removing a stale Factory tree from the bundle")
+    endif()
 endif()
 
 if(SMTG_MAC)
@@ -330,10 +372,15 @@ if(SMTG_MAC)
         XCODE_ATTRIBUTE_LIBRARY_SEARCH_PATHS "$(TOOLCHAIN_DIR)/usr/lib/swift/macosx /usr/lib/swift $(inherited)"
         XCODE_ATTRIBUTE_ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES "NO"
     )
-else()
+elseif(WIN32)
     # ws2_32: the INPUT CHROME localhost server (OxoChromeAudioBridge.cpp);
     # winhttp: menu > Check for updates (editor/OxoWinUpdateCheck.h).
     target_link_libraries(OxoDrumsVST3 PRIVATE sdk vstgui ws2_32 winhttp)
+else()
+    find_package(X11 REQUIRED)
+    target_sources(OxoDrumsVST3 PRIVATE source/editor/OxoLinuxXdnd.cpp)
+    target_link_libraries(OxoDrumsVST3 PRIVATE sdk vstgui X11::X11)
+    target_compile_options(OxoDrumsVST3 PRIVATE $<$<CXX_COMPILER_ID:GNU>:-Wno-psabi>)
 endif()
 
 if(SMTG_MAC AND XCODE AND SMTG_ENABLE_AUV2_BUILDS)

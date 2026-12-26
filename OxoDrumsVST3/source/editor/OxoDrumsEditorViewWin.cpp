@@ -11,6 +11,7 @@
 #include "vstgui/lib/cdropsource.h"
 #include "vstgui/lib/cfileselector.h"
 #include "vstgui/lib/cgradient.h"
+#include "vstgui/lib/coffscreencontext.h"
 #include "vstgui/lib/cvstguitimer.h"
 #include "vstgui/lib/controls/ctextlabel.h"
 #include "vstgui/lib/dragging.h"
@@ -23,6 +24,20 @@
 #include <windows.h>
 #include <shellapi.h> // ShellExecuteW (the About dialog's links)
 #include <filesystem>
+#elif defined(__linux__)
+#include "pluginterfaces/gui/iplugview.h"
+#include "vstgui/lib/platform/iplatformframe.h"
+#include "vstgui/lib/platform/linux/linuxfactory.h"
+#include "vstgui/lib/platform/platform_x11.h"
+#include <cstdint>
+#include <filesystem>
+
+namespace VSTGUI::X11 {
+uint32_t oxoLoadNamedCursor(const char* const* names, size_t count);
+uint32_t oxoCreateShapeCursor(const uint8_t* pixels, uint16_t size, uint16_t hotX, uint16_t hotY);
+void oxoFreeCursor(uint32_t cursorId);
+void oxoSetCustomFrameCursor(VSTGUI::IPlatformFrame* platformFrame, uint32_t cursorId);
+} // namespace VSTGUI::X11
 #endif
 
 #include <algorithm>
@@ -1015,6 +1030,93 @@ void SetupWin32ResourceBasePath() {
     // installed under %PROGRAMDATA%, storage::FactoryRoot).
     storage::SetResourcesRoot(resources);
 }
+#elif defined(__linux__)
+// VSTGUI's LinuxFactory already computes <bundle>/Contents/Resources/ from the
+// .so handle (and cairofont.cpp auto-loads <Resources>/Fonts/). Mirror it into
+// storage::ResourcesRoot() so themes, init_slot.json, and PNGs resolve.
+void SetupWin32ResourceBasePath() {
+    if (!storage::ResourcesRoot().empty()) return;
+    if (auto factory = VSTGUI::getPlatformFactory().asLinuxFactory()) {
+        const std::string res = factory->getResourcePath();
+        if (!res.empty()) storage::SetResourcesRoot(std::filesystem::path(res));
+    }
+}
+
+// Adapts the VST3 host's Steinberg::Linux::IRunLoop to VSTGUI::X11::IRunLoop
+// (mirrors vstgui/plugin-bindings/vst3editor.cpp).
+class LinuxRunLoop : public VSTGUI::X11::IRunLoop, public VSTGUI::AtomicReferenceCounted {
+public:
+    struct EventHandler : Steinberg::Linux::IEventHandler, public Steinberg::FObject {
+        VSTGUI::X11::IEventHandler *handler{nullptr};
+        void PLUGIN_API onFDIsSet(Steinberg::Linux::FileDescriptor) override {
+            if (handler) handler->onEvent();
+        }
+        DELEGATE_REFCOUNT(Steinberg::FObject)
+        DEFINE_INTERFACES
+            DEF_INTERFACE(Steinberg::Linux::IEventHandler)
+        END_DEFINE_INTERFACES(Steinberg::FObject)
+    };
+    struct TimerHandler : Steinberg::Linux::ITimerHandler, public Steinberg::FObject {
+        VSTGUI::X11::ITimerHandler *handler{nullptr};
+        void PLUGIN_API onTimer() final {
+            if (handler) handler->onTimer();
+        }
+        DELEGATE_REFCOUNT(Steinberg::FObject)
+        DEFINE_INTERFACES
+            DEF_INTERFACE(Steinberg::Linux::ITimerHandler)
+        END_DEFINE_INTERFACES(Steinberg::FObject)
+    };
+
+    explicit LinuxRunLoop(Steinberg::FUnknown *rl) : runLoop_(rl) {}
+
+    bool registerEventHandler(int fd, VSTGUI::X11::IEventHandler *handler) final {
+        if (!runLoop_) return false;
+        auto smtg = Steinberg::owned(new EventHandler());
+        smtg->handler = handler;
+        if (runLoop_->registerEventHandler(smtg, fd) == Steinberg::kResultTrue) {
+            eventHandlers_.push_back(smtg);
+            return true;
+        }
+        return false;
+    }
+    bool unregisterEventHandler(VSTGUI::X11::IEventHandler *handler) final {
+        if (!runLoop_) return false;
+        for (auto it = eventHandlers_.begin(); it != eventHandlers_.end(); ++it) {
+            if ((*it)->handler == handler) {
+                runLoop_->unregisterEventHandler(*it);
+                eventHandlers_.erase(it);
+                return true;
+            }
+        }
+        return false;
+    }
+    bool registerTimer(std::uint64_t interval, VSTGUI::X11::ITimerHandler *handler) final {
+        if (!runLoop_) return false;
+        auto smtg = Steinberg::owned(new TimerHandler());
+        smtg->handler = handler;
+        if (runLoop_->registerTimer(smtg, interval) == Steinberg::kResultTrue) {
+            timerHandlers_.push_back(smtg);
+            return true;
+        }
+        return false;
+    }
+    bool unregisterTimer(VSTGUI::X11::ITimerHandler *handler) final {
+        if (!runLoop_) return false;
+        for (auto it = timerHandlers_.begin(); it != timerHandlers_.end(); ++it) {
+            if ((*it)->handler == handler) {
+                runLoop_->unregisterTimer(*it);
+                timerHandlers_.erase(it);
+                return true;
+            }
+        }
+        return false;
+    }
+
+private:
+    std::vector<Steinberg::IPtr<EventHandler>> eventHandlers_;
+    std::vector<Steinberg::IPtr<TimerHandler>> timerHandlers_;
+    Steinberg::FUnknownPtr<Steinberg::Linux::IRunLoop> runLoop_;
+};
 #else
 // mac dev shortcut (this editor also builds against the Cocoa backend): the
 // bundle layout is the same, minus the arch folder.
@@ -1027,6 +1129,8 @@ void OpenExternalURL(const char *url) {
     const std::string narrow(url);
     const std::wstring wide(narrow.begin(), narrow.end()); // URLs are ASCII
     ShellExecuteW(nullptr, L"open", wide.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
+#elif defined(__linux__)
+    if (url != nullptr) oxo::lx::OpenExternal(url);
 #else
     // mac dev-shortcut build only (the shipping mac editor is SwiftUI).
     const std::string command = std::string("open '") + url + "'";
@@ -1046,6 +1150,8 @@ void RevealInExplorer(const std::filesystem::path &path) {
     }
     const std::wstring args = L"/select,\"" + path.wstring() + L"\"";
     ShellExecuteW(nullptr, L"open", L"explorer.exe", args.c_str(), nullptr, SW_SHOWNORMAL);
+#elif defined(__linux__)
+    oxo::lx::Reveal(path.string());
 #else
     const std::string command = std::string("open -R '") + path.string() + "'";
     (void)std::system(command.c_str());
@@ -1060,6 +1166,8 @@ void OpenFolderInExplorer(const std::filesystem::path &folder) {
     std::filesystem::create_directories(folder, ec);
 #if defined(_WIN32)
     ShellExecuteW(nullptr, L"explore", folder.wstring().c_str(), nullptr, nullptr, SW_SHOWNORMAL);
+#elif defined(__linux__)
+    oxo::lx::OpenExternal(folder.string());
 #else
     const std::string command = std::string("open '") + folder.string() + "'";
     (void)std::system(command.c_str());
@@ -1182,7 +1290,13 @@ bool PLUGIN_API OxoDrumsEditorViewWin::open(void* parent,
     theme_ = wintheme::StoredTheme();
     ApplyThemeToUi(/*rebuild*/ false);
     frame->setBackgroundColor(winui::T.bg);
-    if (!frame->open(parent, platformType)) {
+    VSTGUI::IPlatformFrameConfig *frameConfig = nullptr;
+#if defined(__linux__)
+    VSTGUI::X11::FrameConfig x11Config;
+    x11Config.runLoop = VSTGUI::owned(new LinuxRunLoop(plugFrame));
+    frameConfig = &x11Config;
+#endif
+    if (!frame->open(parent, platformType, frameConfig)) {
         frame->forget();
         frame = nullptr;
         return false;
@@ -1252,6 +1366,9 @@ bool PLUGIN_API OxoDrumsEditorViewWin::open(void* parent,
     frame->registerMouseObserver(&helpTipZones_);
     clickObserver_.onMouseDown = [this](const VSTGUI::CPoint &point) { NoteClick(point); };
     frame->registerMouseObserver(&clickObserver_);
+#if defined(__linux__)
+    frame->registerMouseObserver(&linuxDrag_);
+#endif
     RefreshAll();
     // Both sides agree on one snapshot of the learn table (mac: the AUVC /
     // bridge re-pushes through the store after the headless push).
@@ -1284,8 +1401,14 @@ void PLUGIN_API OxoDrumsEditorViewWin::close() {
     }
     browserListWorkers_.clear();
     browserListJob_.reset();
-#if defined(_WIN32)
+#if defined(_WIN32) || defined(__linux__)
     updateCheck_.Cancel();
+#endif
+#if defined(__linux__)
+    linuxDrag_.Cancel(frame);
+    if (frame != nullptr) frame->unregisterMouseObserver(&linuxDrag_);
+    linuxDialogs_.Cancel();
+    linuxDialogVeil_ = nullptr;
 #endif
     updateCheckDialogOpen_ = false;
     // Final snapshot then clear the provider (mac contract): the engine
@@ -1310,18 +1433,31 @@ void PLUGIN_API OxoDrumsEditorViewWin::close() {
     if (browserSearchEdit_ != nullptr) browserSearchEdit_->onFocusChanged = nullptr;
     browserSearchEdit_ = nullptr;
     browserSearchFocused_ = false;
+#if defined(__linux__)
+    for (void **cursor : {&gatePencilCursor_, &gateMoveCursor_, &gateMoveDragCursor_, &gateEraserCursor_,
+                          &gateCopyCursor_, &gateResizeStartCursor_, &gateResizeEndCursor_, &gateZoomCursor_,
+                          &gateFileDragCursor_, &gateFileCopyCursor_}) {
+        if (*cursor != nullptr) {
+            VSTGUI::X11::oxoFreeCursor(static_cast<uint32_t>(reinterpret_cast<std::uintptr_t>(*cursor)));
+        }
+        *cursor = nullptr;
+    }
+#endif
     if (frame != nullptr) {
         frame->unregisterKeyboardHook(this);
         frame->unregisterMouseObserver(&helpTipZones_);
         frame->unregisterMouseObserver(&clickObserver_);
         clickObserver_.onMouseDown = nullptr;
         helpTipZones_.reset();
+        // CFrame::close() calls forget() itself (cframe.cpp); calling forget()
+        // again double-decrements a freed CFrame and corrupts the heap.
         frame->close();
-        frame->forget();
         frame = nullptr;
     }
 #if defined(_WIN32)
-    for (void **cursor : {&gateEraserCursor_, &gateCopyCursor_, &gateResizeStartCursor_, &gateResizeEndCursor_, &gateZoomCursor_}) {
+    for (void **cursor : {&gatePencilCursor_, &gateMoveCursor_, &gateMoveDragCursor_, &gateEraserCursor_,
+                          &gateCopyCursor_, &gateResizeStartCursor_, &gateResizeEndCursor_, &gateZoomCursor_,
+                          &gateFileDragCursor_, &gateFileCopyCursor_}) {
         if (*cursor != nullptr) DestroyCursor((HCURSOR)*cursor);
         *cursor = nullptr;
     }
@@ -1375,7 +1511,7 @@ public:
         std::function<int(const VSTGUI::CPoint &)> padAt;
         std::function<void(int pad)> highlightPad;      // -1 = none
         std::function<bool()> ownPadDragActive;
-        std::function<void(const VSTGUI::CPoint &, bool copy)> ownPadDragMove;
+        std::function<bool(const VSTGUI::CPoint &, bool copy)> ownPadDragMove;
         std::function<bool(const VSTGUI::CPoint &, bool copy)> ownPadDrop;
         std::function<void(const std::string &)> loadDocument;
         std::function<void(int pad, const std::vector<std::string> &)> loadAudio;
@@ -1396,12 +1532,12 @@ public:
         // A PATTERNS chip of this editor being dragged (BeginPatternDrag):
         // another chip = SWAP (Alt = COPY), nothing else takes it.
         std::function<bool()> ownPatternDragActive;
-        std::function<void(const VSTGUI::CPoint &)> ownPatternDragMove;
+        std::function<bool(const VSTGUI::CPoint &)> ownPatternDragMove;
         std::function<bool(const VSTGUI::CPoint &, bool copy)> ownPatternDrop;
     };
 
-    EditorDropTarget(VSTGUI::SharedPointer<VSTGUI::IDropTarget> inner, Handlers handlers)
-        : inner_(std::move(inner)), h_(std::move(handlers)) {}
+    EditorDropTarget(VSTGUI::CFrame *frame, VSTGUI::SharedPointer<VSTGUI::IDropTarget> inner, Handlers handlers)
+        : frame_(frame), inner_(std::move(inner)), h_(std::move(handlers)) {}
 
     VSTGUI::DragOperation onDragEnter(VSTGUI::DragEventData data) override {
         Classify(data);
@@ -1421,6 +1557,7 @@ public:
         if (h_.highlightTrack) h_.highlightTrack(-1);
         if (h_.highlightPattern) h_.highlightPattern(-1);
         if (kind_ == Kind::kOwnPad && h_.ownPadDragMove) h_.ownPadDragMove(VSTGUI::CPoint(-1, -1), false);
+        if (kind_ == Kind::kOwnPattern && h_.ownPatternDragMove) h_.ownPatternDragMove(VSTGUI::CPoint(-1, -1));
         kind_ = Kind::kNone;
     }
     bool onDrop(VSTGUI::DragEventData data) override {
@@ -1430,20 +1567,21 @@ public:
         if (h_.highlightPattern) h_.highlightPattern(-1);
         const Kind kind = kind_;
         kind_ = Kind::kNone;
+        const VSTGUI::CPoint pos = ToDesign(data.pos);
         const bool alt = data.modifiers.has(VSTGUI::ModifierKey::Alt);
         switch (kind) {
             case Kind::kOwnPad:
-                return h_.ownPadDrop && h_.ownPadDrop(data.pos, alt);
+                return h_.ownPadDrop && h_.ownPadDrop(pos, alt);
             case Kind::kOwnPattern:
-                return h_.ownPatternDrop && h_.ownPatternDrop(data.pos, alt);
+                return h_.ownPatternDrop && h_.ownPatternDrop(pos, alt);
             case Kind::kMidi: {
-                const int pattern = h_.patternAt ? h_.patternAt(data.pos) : -1;
+                const int pattern = h_.patternAt ? h_.patternAt(pos) : -1;
                 if (pattern < 0) return false;
                 if (h_.importMidi) h_.importMidi(paths_.front(), pattern);
                 return true;
             }
             case Kind::kDocument: {
-                const int track = IsTrackFile() && h_.trackAt ? h_.trackAt(data.pos) : -1;
+                const int track = IsTrackFile() && h_.trackAt ? h_.trackAt(pos) : -1;
                 if (track >= 0) {
                     if (h_.loadTrack) h_.loadTrack(paths_.front(), track);
                 } else if (h_.loadDocument) {
@@ -1453,7 +1591,7 @@ public:
             }
             case Kind::kAudioOnPad:
             case Kind::kEditorAudio: {
-                const int pad = PadTarget(kind, data.pos);
+                const int pad = PadTarget(kind, pos);
                 if (pad < 0) return false;
                 if (h_.loadAudio) h_.loadAudio(pad, paths_);
                 return true;
@@ -1465,6 +1603,12 @@ public:
 
 private:
     enum class Kind { kNone, kOwnPad, kOwnPattern, kDocument, kAudioOnPad, kEditorAudio, kMidi };
+
+    VSTGUI::CPoint ToDesign(const VSTGUI::CPoint &pos) const {
+        VSTGUI::CPoint p = pos;
+        if (frame_ != nullptr) frame_->getTransform().inverse().transform(p);
+        return p;
+    }
 
     // The pad a drop of `kind` lands on at `pos` (-1 = none).
     int PadTarget(Kind kind, const VSTGUI::CPoint &pos) const {
@@ -1504,25 +1648,29 @@ private:
     }
 
     VSTGUI::DragOperation Track(const VSTGUI::DragEventData &data) {
+        const VSTGUI::CPoint pos = ToDesign(data.pos);
         const bool alt = data.modifiers.has(VSTGUI::ModifierKey::Alt);
         switch (kind_) {
-            case Kind::kOwnPad:
-                if (h_.ownPadDragMove) h_.ownPadDragMove(data.pos, alt);
-                return alt ? VSTGUI::DragOperation::Copy : VSTGUI::DragOperation::Move;
-            case Kind::kOwnPattern:
-                if (h_.ownPatternDragMove) h_.ownPatternDragMove(data.pos);
-                return alt ? VSTGUI::DragOperation::Copy : VSTGUI::DragOperation::Move;
+            case Kind::kOwnPad: {
+                const bool valid = h_.ownPadDragMove && h_.ownPadDragMove(pos, alt);
+                return valid ? (alt ? VSTGUI::DragOperation::Copy : VSTGUI::DragOperation::Move)
+                             : VSTGUI::DragOperation::None;
+            }
+            case Kind::kOwnPattern: {
+                const bool valid = h_.ownPatternDragMove && h_.ownPatternDragMove(pos);
+                return (valid && alt) ? VSTGUI::DragOperation::Copy : VSTGUI::DragOperation::Move;
+            }
             case Kind::kDocument:
-                if (IsTrackFile() && h_.highlightTrack) h_.highlightTrack(h_.trackAt ? h_.trackAt(data.pos) : -1);
+                if (IsTrackFile() && h_.highlightTrack) h_.highlightTrack(h_.trackAt ? h_.trackAt(pos) : -1);
                 return VSTGUI::DragOperation::Copy;
             case Kind::kMidi: {
-                const int pattern = h_.patternAt ? h_.patternAt(data.pos) : -1;
+                const int pattern = h_.patternAt ? h_.patternAt(pos) : -1;
                 if (h_.highlightPattern) h_.highlightPattern(pattern);
                 return pattern >= 0 ? VSTGUI::DragOperation::Copy : VSTGUI::DragOperation::None;
             }
             case Kind::kAudioOnPad:
             case Kind::kEditorAudio: {
-                const int pad = PadTarget(kind_, data.pos);
+                const int pad = PadTarget(kind_, pos);
                 if (h_.highlightPad) h_.highlightPad(pad);
                 if (pad >= 0) {
                     if (innerEntered_ && inner_) { inner_->onDragLeave(data); innerEntered_ = false; }
@@ -1546,6 +1694,7 @@ private:
                kind == storage::DocumentKind::kTrack;
     }
 
+    VSTGUI::CFrame *frame_ = nullptr;
     VSTGUI::SharedPointer<VSTGUI::IDropTarget> inner_;
     Handlers h_;
     Kind kind_ = Kind::kNone;
@@ -1591,7 +1740,7 @@ void OxoDrumsEditorViewWin::InstallDocumentDropTarget() {
         if (padsPanel_ != nullptr) padsPanel_->invalid();
     };
     handlers.ownPadDragActive = [this]() { return padDragSource_ >= 0; };
-    handlers.ownPadDragMove = [this](const VSTGUI::CPoint &p, bool copy) { UpdateOwnPadDragTarget(p, copy); };
+    handlers.ownPadDragMove = [this](const VSTGUI::CPoint &p, bool copy) { return UpdateOwnPadDragTarget(p, copy); };
     handlers.ownPadDrop = [this](const VSTGUI::CPoint &p, bool copy) { return HandleOwnPadDrop(p, copy); };
     handlers.loadDocument = [this](const std::string &path) { LoadDocumentFromFile(storage::PathFromUtf8(path)); };
     handlers.loadAudio = [this](int pad, const std::vector<std::string> &paths) {
@@ -1627,9 +1776,9 @@ void OxoDrumsEditorViewWin::InstallDocumentDropTarget() {
         ImportMidiFile(storage::PathFromUtf8(path), pattern);
     };
     handlers.ownPatternDragActive = [this]() { return patternDragSource_ >= 0; };
-    handlers.ownPatternDragMove = [this](const VSTGUI::CPoint &p) { UpdateOwnPatternDragTarget(p); };
+    handlers.ownPatternDragMove = [this](const VSTGUI::CPoint &p) { return UpdateOwnPatternDragTarget(p); };
     handlers.ownPatternDrop = [this](const VSTGUI::CPoint &p, bool copy) { return HandleOwnPatternDrop(p, copy); };
-    auto *wrapper = new EditorDropTarget(inner, std::move(handlers));
+    auto *wrapper = new EditorDropTarget(frame, inner, std::move(handlers));
     // Owned by the attribute (beforeDelete forgets it with the frame).
     frame->setAttribute(kFrameDropTargetAttribute, static_cast<VSTGUI::IDropTarget *>(wrapper));
 }
@@ -1646,6 +1795,9 @@ Steinberg::tresult PLUGIN_API OxoDrumsEditorViewWin::removed() {
 Steinberg::tresult PLUGIN_API OxoDrumsEditorViewWin::onSize(Steinberg::ViewRect* newSize) {
     if (newSize == nullptr) {
         return Steinberg::kInvalidArgument;
+    }
+    if (newSize->getWidth() <= 0 || newSize->getHeight() <= 0) {
+        return kResultTrue;
     }
     // NOT VSTGUIEditor::onSize: it does frame->setSize(PHYSICAL width/height)
     // while the frame still carries the PREVIOUS zoom transform, and CFrame::
@@ -1710,8 +1862,15 @@ void OxoDrumsEditorViewWin::onIdle() {
         RestorePresetFromEngine();
     }
     PollDrums();
-#if defined(_WIN32)
+#if defined(_WIN32) || defined(__linux__)
     if (updateCheck_.Done()) UpdateCheckArrived();
+#endif
+#if defined(__linux__)
+    linuxDialogs_.Poll();
+    linuxDrag_.Poll();
+    if (linuxDialogVeil_ != nullptr) linuxDialogVeil_->setActive(linuxDialogs_.Busy());
+#endif
+#if defined(_WIN32)
     {
         // The host back in front (or, bridged, this plug-in's own window):
         // a folder may have changed in Explorer meanwhile — a quiet re-list.
@@ -1721,10 +1880,10 @@ void OxoDrumsEditorViewWin::onIdle() {
         if (inFront && !processInFront_) RelistBrowser();
         processInFront_ = inFront;
     }
-    if (sequencerPanel_ != nullptr) {
+    if (sequencerPanel_ != nullptr || sceneBar_ != nullptr) {
         // Modifier keys reach no view while the pointer rests: polled here so
-        // the gate grid's cursor follows them (the keyboard state is global,
-        // whoever has the focus).
+        // the gate grid's and scene drag's cursor follows them (the keyboard
+        // state is global, whoever has the focus).
         VSTGUI::Modifiers modifiers;
         int bits = 0;
         if (GetAsyncKeyState(VK_SHIFT) & 0x8000) { bits |= 1; modifiers.add(VSTGUI::ModifierKey::Shift); }
@@ -1732,7 +1891,27 @@ void OxoDrumsEditorViewWin::onIdle() {
         if (GetAsyncKeyState(VK_MENU) & 0x8000) { bits |= 4; modifiers.add(VSTGUI::ModifierKey::Alt); }
         if (bits != gateModifierBits_) {
             gateModifierBits_ = bits;
-            sequencerPanel_->ModifiersChanged(modifiers);
+            if (sequencerPanel_ != nullptr) sequencerPanel_->ModifiersChanged(modifiers);
+            if (sceneBar_ != nullptr) sceneBar_->ModifiersChanged(modifiers);
+        }
+    }
+#elif defined(__linux__)
+    if (frame != nullptr) {
+        if (auto *platform = frame->getPlatformFrame()) {
+            VSTGUI::Modifiers modifiers;
+            if (platform->getCurrentModifiers(modifiers)) {
+                const int bits = (modifiers.has(VSTGUI::ModifierKey::Shift) ? 1 : 0)
+                               | (modifiers.has(VSTGUI::ModifierKey::Control) ? 2 : 0)
+                               | (modifiers.has(VSTGUI::ModifierKey::Alt) ? 4 : 0);
+                if (bits != gateModifierBits_) {
+                    gateModifierBits_ = bits;
+                    if (linuxDrag_.Active()) linuxDrag_.ModifiersChanged(frame, modifiers);
+                    else {
+                        if (sequencerPanel_ != nullptr) sequencerPanel_->ModifiersChanged(modifiers);
+                        if (sceneBar_ != nullptr) sceneBar_->ModifiersChanged(modifiers);
+                    }
+                }
+            }
         }
     }
 #endif
@@ -2618,6 +2797,12 @@ void OxoDrumsEditorViewWin::BuildUi() {
             if (waveform_ != nullptr && waveform_->onDropFile) waveform_->onDropFile(path);
         };
         audioEditorView_->onZoomCursor = [this]() { SetGateCursor(winui::DrumsSequencerPanel::kGateCursorZoom); };
+#if defined(__linux__)
+        audioEditorView_->onStartDrag = [this](VSTGUI::SharedPointer<VSTGUI::IDataPackage> pkg,
+                                               std::function<void()> onEnd) {
+            return StartLinuxDrag(std::move(pkg), DraggedFilePaths(pkg.get()), std::move(onEnd));
+        };
+#endif
         if (!VisibleLayerData().empty() && audioEditorSourceID_ == VisibleLayerSampleID()) {
             audioEditorView_->show();
         } else {
@@ -2673,10 +2858,16 @@ void OxoDrumsEditorViewWin::BuildUi() {
         VSTGUI::CRect(0, 0, kDesignWidth, kDesignHeight), kDropdownScale, winui::T.dialogAccent);
     dropdown_->onSelect = [this](int index) { OnDropdownSelection(index); };
     dropdown_->onSelectSubmenu = [this](int index) {
-        if (dropdownKind_ == DropdownKind::kPadMenu) OnChokeSubmenuSelection(index);
-        else if (!browserTrackSubmenu_.empty()) OnBrowserTrackSubmenuSelection(index);
-        else if (uiSizeSubmenuOpen_) ApplyZoomStep(index);
-        else OnExportImportSubmenuSelection(index);
+        const DropdownKind kind = dropdownKind_;
+        dropdownKind_ = DropdownKind::kNone;
+        if (kind == DropdownKind::kPadMenu) OnChokeSubmenuSelection(index);
+        else if (kind == DropdownKind::kBrowserRowMenu) OnBrowserTrackSubmenuSelection(index);
+        else if (kind == DropdownKind::kMenu && uiSizeSubmenuOpen_) {
+            uiSizeSubmenuOpen_ = false;
+            ApplyZoomStep(index);
+        } else if (kind == DropdownKind::kMenu) {
+            OnExportImportSubmenuSelection(index);
+        }
     };
     frame->addView(dropdown_);
     // The SAVE dialog (Simple's preset dialog in SAVE mode, one library
@@ -2764,6 +2955,11 @@ void OxoDrumsEditorViewWin::BuildUi() {
     modalPromptEdit_->setVisible(false);
     modalPromptEdit_->setMouseEnabled(false);
     frame->addView(modalPromptEdit_);
+#if defined(__linux__)
+    linuxDialogVeil_ = new winui::LinuxDialogVeil(VSTGUI::CRect(0, 0, kDesignWidth, kDesignHeight));
+    frame->addView(linuxDialogVeil_);
+    linuxDialogs_.fallback = [this](const std::string &msg) { ShowAlert("File dialog", msg); };
+#endif
     // The tooltips: above even the modal, mouse-transparent.
     tooltip_ = new winui::TooltipView(VSTGUI::CRect(0, 0, kDesignWidth, kDesignHeight));
     tooltip_->setShowsOptional(showHelpTooltips_);
@@ -2939,6 +3135,7 @@ void OxoDrumsEditorViewWin::BuildDrumsPanels() {
         if (sceneBar_ != nullptr) sceneBar_->invalid();
     };
     sceneBar_->onReadout = [this](const std::string &name, const std::string &value) { ShowLastChanged(name, value); };
+    sceneBar_->onCursor = [this](int cursor) { SetGateCursor(cursor); };
     frame->addView(sceneBar_);
 
     sequencerPanel_ = new DrumsSequencerPanel(&drums_);
@@ -3118,7 +3315,7 @@ void OxoDrumsEditorViewWin::BuildTopBar() {
     using namespace winui;
     // Build marker so the VM can confirm it runs the latest binary — bump
     // per Windows-visible UI change.
-    frame->addView(MakeLabel(VSTGUI::CRect(6, 0, 120, 8), "win25", Michroma(6.0), kTextLight));
+    frame->addView(MakeLabel(VSTGUI::CRect(6, 0, 120, 8), "win29", Michroma(6.0), kTextLight));
 
     // The wordmark (mac `OxoLogoMark`, `topbar_logo`) at the canvas' left
     // edge; the whole logo rect is the zoom / theme menu's click zone. No
@@ -3864,7 +4061,7 @@ void OxoDrumsEditorViewWin::OpenMenuDropdown() {
     add("UI size  >", MenuAction::kUiSize);
     items.back().opensSubmenu = true;
     add("Settings", MenuAction::kSettings);
-#if defined(_WIN32)
+#if defined(_WIN32) || defined(__linux__)
     add("Check for updates...", MenuAction::kCheckForUpdates, !updateCheck_.Running());
 #endif
     add("About", MenuAction::kAbout);
@@ -4000,8 +4197,13 @@ void OxoDrumsEditorViewWin::ShowAboutDialog() {
 // replaces it (OxoWinUpdateCheck.h = Shared/DrumsUpdateCheck.swift's texts).
 // Closing the editor cancels it.
 void OxoDrumsEditorViewWin::CheckForUpdates() {
-#if defined(_WIN32) && defined(OXO_MARKETING_VERSION) && defined(OXO_BUILD_NUMBER)
-    if (modalDialog_ == nullptr || !updateCheck_.Start(L"https://oxo-music.com/releases.json")) return;
+#if (defined(_WIN32) || defined(__linux__)) && defined(OXO_MARKETING_VERSION) && defined(OXO_BUILD_NUMBER)
+#if defined(_WIN32)
+    const bool started = updateCheck_.Start(L"https://oxo-music.com/releases.json");
+#else
+    const bool started = updateCheck_.Start("https://oxo-music.com/releases.json");
+#endif
+    if (modalDialog_ == nullptr || !started) return;
     modalPromptRequiresText_ = false;
     modalDialog_->setConfirmEnabled(true);
     const auto dismissed = [this]() {
@@ -4019,13 +4221,18 @@ void OxoDrumsEditorViewWin::CheckForUpdates() {
 }
 
 void OxoDrumsEditorViewWin::UpdateCheckArrived() {
-#if defined(_WIN32) && defined(OXO_MARKETING_VERSION) && defined(OXO_BUILD_NUMBER)
+#if (defined(_WIN32) || defined(__linux__)) && defined(OXO_MARKETING_VERSION) && defined(OXO_BUILD_NUMBER)
     const std::optional<std::string> body = updateCheck_.Take();
     // Another dialog took its place: the answer is dropped.
     if (!updateCheckDialogOpen_ || modalDialog_ == nullptr || !modalDialog_->isOpen()) return;
     updateCheckDialogOpen_ = false;
+#if defined(__linux__)
+    const char *platform = "linux";
+#else
+    const char *platform = "win";
+#endif
     const update::State state =
-        body ? update::Evaluate(*body, "win", OXO_ABOUT_STR(OXO_MARKETING_VERSION), int(OXO_BUILD_NUMBER))
+        body ? update::Evaluate(*body, platform, OXO_ABOUT_STR(OXO_MARKETING_VERSION), int(OXO_BUILD_NUMBER))
              : update::State{};
     if (state.kind == update::Kind::Available) {
         AskConfirm(update::kTitle, update::Message(state), "Download page",
@@ -4384,7 +4591,12 @@ void OxoDrumsEditorViewWin::OnDropdownSelection(int index) {
                 case PadMenuAction::kPaste: PastePadFromClipboard(pad); return;
                 case PadMenuAction::kCopyWithEvents: CopyPadToClipboard(pad, true); return;
                 case PadMenuAction::kPasteWithEvents: PastePadFromClipboard(pad, true); return;
-                case PadMenuAction::kChoke: OpenChokeSubmenu(index); return;
+                case PadMenuAction::kChoke:
+                    // The pad menu stays open under the submenu, so it is still
+                    // the list a later hover/click or submenu pick answers from.
+                    dropdownKind_ = DropdownKind::kPadMenu;
+                    OpenChokeSubmenu(index);
+                    return;
                 case PadMenuAction::kStop: StopPads(mask); return;
                 case PadMenuAction::kSavePad: OpenSaveDialog(storage::DocumentKind::kPad, info.name); return;
                 case PadMenuAction::kSaveKit:
@@ -5455,18 +5667,57 @@ void OxoDrumsEditorViewWin::RefreshSettingsLibraryRow() {
     settingsDialog_->setLocalDataBytes(storage::StorageRootBytes());
 }
 
-// "Change...": the OS folder picker (mac `chooseLibraryLocation`).
-void OxoDrumsEditorViewWin::RunLibraryLocationDialog() {
+void OxoDrumsEditorViewWin::RunFileDialog(FileDialogMode mode, const std::string &title,
+                                          const std::string &initialDir, const std::string &defaultName,
+                                          const std::vector<FileDialogFilter> &filters,
+                                          std::function<void(const std::filesystem::path &)> onChosen) {
     if (frame == nullptr) return;
-    VSTGUI::CNewFileSelector *selector =
-        VSTGUI::CNewFileSelector::create(frame, VSTGUI::CNewFileSelector::kSelectDirectory);
+#if defined(__linux__)
+    std::vector<oxo::lx::Dialogs::Filter> lxFilters;
+    lxFilters.reserve(filters.size());
+    for (const FileDialogFilter &f : filters) lxFilters.push_back({f.label, f.ext});
+    auto then = [onChosen = std::move(onChosen)](const std::string &picked) {
+        if (!picked.empty() && onChosen) onChosen(storage::PathFromUtf8(picked));
+    };
+    switch (mode) {
+        case FileDialogMode::kOpenFile:
+            linuxDialogs_.OpenFile(title, initialDir, lxFilters, std::move(then));
+            break;
+        case FileDialogMode::kSaveFile:
+            linuxDialogs_.SaveFile(title, initialDir, defaultName, lxFilters, std::move(then));
+            break;
+        case FileDialogMode::kSelectDirectory:
+            linuxDialogs_.PickFolder(title, initialDir, std::move(then));
+            break;
+    }
+    if (linuxDialogVeil_ != nullptr) linuxDialogVeil_->setActive(linuxDialogs_.Busy());
+#else
+    const VSTGUI::CNewFileSelector::Style style =
+        mode == FileDialogMode::kSaveFile         ? VSTGUI::CNewFileSelector::kSelectSaveFile
+        : mode == FileDialogMode::kSelectDirectory ? VSTGUI::CNewFileSelector::kSelectDirectory
+                                                   : VSTGUI::CNewFileSelector::kSelectFile;
+    VSTGUI::CNewFileSelector *selector = VSTGUI::CNewFileSelector::create(frame, style);
     if (selector == nullptr) return;
-    selector->setTitle("Choose the Oxo Drums library folder");
-    selector->setInitialDirectory(storage::GenericPath(storage::LibraryRoot()).c_str());
+    selector->setTitle(title.c_str());
+    if (!initialDir.empty()) selector->setInitialDirectory(initialDir.c_str());
+    if (!defaultName.empty()) selector->setDefaultSaveName(defaultName.c_str());
+    for (const FileDialogFilter &f : filters) {
+        selector->addFileExtension(VSTGUI::CFileExtension(f.label.c_str(), f.ext.c_str()));
+    }
+    std::string picked;
     if (selector->runModal() && selector->getNumSelectedFiles() > 0) {
-        if (VSTGUI::UTF8StringPtr picked = selector->getSelectedFile(0)) ApplyLibraryLocation(storage::PathFromUtf8(picked));
+        if (VSTGUI::UTF8StringPtr file = selector->getSelectedFile(0)) picked = file;
     }
     selector->forget();
+    if (!picked.empty() && onChosen) onChosen(storage::PathFromUtf8(picked));
+#endif
+}
+
+// "Change...": the OS folder picker (mac `chooseLibraryLocation`).
+void OxoDrumsEditorViewWin::RunLibraryLocationDialog() {
+    RunFileDialog(FileDialogMode::kSelectDirectory, "Choose the Oxo Drums library folder",
+                  storage::GenericPath(storage::LibraryRoot()), {}, {},
+                  [this](const std::filesystem::path &picked) { ApplyLibraryLocation(picked); });
 }
 
 // JUST SWITCHES the library pointer (mac `SampleStore.setLibraryLocation`):
@@ -5524,45 +5775,38 @@ void OxoDrumsEditorViewWin::OpenThemeDropdown(const VSTGUI::CRect &anchor) {
 // keys ignored, bad values defaulted), copied into the user Themes folder as
 // `<name>.json` and applied. A failure shows under the row, the theme stays.
 void OxoDrumsEditorViewWin::RunAddThemeDialog() {
-    if (frame == nullptr) return;
-    VSTGUI::CNewFileSelector *selector =
-        VSTGUI::CNewFileSelector::create(frame, VSTGUI::CNewFileSelector::kSelectFile);
-    if (selector == nullptr) return;
-    selector->setTitle("Add theme");
-    selector->addFileExtension(VSTGUI::CFileExtension("Oxo Simple Theme", "json"));
     settingsThemeError_.clear();
-    if (selector->runModal() && selector->getNumSelectedFiles() > 0) {
-        if (VSTGUI::UTF8StringPtr picked = selector->getSelectedFile(0)) {
-            const std::filesystem::path path(picked);
-            std::string text;
-            std::error_code error;
-            const auto bytes = std::filesystem::file_size(path, error);
-            constexpr std::uintmax_t kMaxThemeFileBytes = 20u * 1024u * 1024u;
-            if (error || !storage::ReadFile(path, text)) {
-                settingsThemeError_ = "The selected file could not be read.";
-            } else if (bytes > kMaxThemeFileBytes) {
-                settingsThemeError_ = "File is " + std::to_string(bytes / (1024 * 1024)) +
-                                      " MB; the limit is 20 MB.";
-            } else {
-                auto parsed = wintheme::ParseTheme(text, wintheme::BuiltinDefault());
-                if (!parsed) {
-                    settingsThemeError_ = "Not valid JSON.";
-                } else if (parsed->recognizedKeyCount == 0) {
-                    settingsThemeError_ = "This file is not a valid Oxo theme.";
-                } else {
-                    wintheme::Theme stored;
-                    std::string addError;
-                    if (wintheme::AddUserTheme(text, parsed->theme, path, stored, addError)) {
-                        SetTheme(stored);
-                    } else {
-                        settingsThemeError_ = addError;
-                    }
-                }
-            }
-        }
-    }
-    selector->forget();
     RefreshSettingsThemeRow();
+    RunFileDialog(FileDialogMode::kOpenFile, "Add theme", {}, {}, {{"Oxo Simple Theme", "json"}},
+                  [this](const std::filesystem::path &path) {
+                      settingsThemeError_.clear();
+                      std::string text;
+                      std::error_code error;
+                      const auto bytes = std::filesystem::file_size(path, error);
+                      constexpr std::uintmax_t kMaxThemeFileBytes = 20u * 1024u * 1024u;
+                      if (error || !storage::ReadFile(path, text)) {
+                          settingsThemeError_ = "The selected file could not be read.";
+                      } else if (bytes > kMaxThemeFileBytes) {
+                          settingsThemeError_ = "File is " + std::to_string(bytes / (1024 * 1024)) +
+                                                " MB; the limit is 20 MB.";
+                      } else {
+                          auto parsed = wintheme::ParseTheme(text, wintheme::BuiltinDefault());
+                          if (!parsed) {
+                              settingsThemeError_ = "Not valid JSON.";
+                          } else if (parsed->recognizedKeyCount == 0) {
+                              settingsThemeError_ = "This file is not a valid Oxo theme.";
+                          } else {
+                              wintheme::Theme stored;
+                              std::string addError;
+                              if (wintheme::AddUserTheme(text, parsed->theme, path, stored, addError)) {
+                                  SetTheme(stored);
+                              } else {
+                                  settingsThemeError_ = addError;
+                              }
+                          }
+                      }
+                      RefreshSettingsThemeRow();
+                  });
 }
 
 // Settings > Delete: asks, then removes the USER theme on screen and falls
@@ -5753,26 +5997,18 @@ void OxoDrumsEditorViewWin::ImportSampleFromPath(const std::filesystem::path &pa
 void OxoDrumsEditorViewWin::RunSlotSampleSaveDialog() {
     if (frame == nullptr) return;
     if (selectedSlot().sampleData.empty()) return;
-    VSTGUI::CNewFileSelector *selector =
-        VSTGUI::CNewFileSelector::create(frame, VSTGUI::CNewFileSelector::kSelectSaveFile);
-    if (selector == nullptr) return;
-    selector->setTitle("Save sample as WAV");
     std::string name = SelectedSlotCosmeticFileName();
     if (name.empty()) name = "sample";
-    selector->setDefaultSaveName((name + ".wav").c_str());
-    selector->addFileExtension(VSTGUI::CFileExtension("WAV audio", "wav"));
-    if (selector->runModal() && selector->getNumSelectedFiles() > 0) {
-        if (VSTGUI::UTF8StringPtr path = selector->getSelectedFile(0)) {
-            std::vector<std::uint8_t> wav = VisibleLayerData(); // the layer the panel shows
-            if (auto decoded = oxo::sampler::SampleWaveCodec::Decode(wav)) {
-                wav = BakedExportWav(decoded->samples, decoded->sampleRate, decoded->channels,
-                                     selectedSlot().sampleGainDb);
-            }
-            storage::WriteFileAtomic(std::filesystem::path(path),
-                                     std::string(wav.begin(), wav.end()));
-        }
+    std::vector<std::uint8_t> wav = VisibleLayerData(); // the layer the panel shows
+    if (auto decoded = oxo::sampler::SampleWaveCodec::Decode(wav)) {
+        wav = BakedExportWav(decoded->samples, decoded->sampleRate, decoded->channels,
+                             selectedSlot().sampleGainDb);
     }
-    selector->forget();
+    RunFileDialog(FileDialogMode::kSaveFile, "Save sample as WAV", {}, name + ".wav",
+                  {{"WAV audio", "wav"}},
+                  [wav = std::move(wav)](const std::filesystem::path &path) {
+                      storage::WriteFileAtomic(path, std::string(wav.begin(), wav.end()));
+                  });
 }
 
 // ---- Modal dialogs ---------------------------------------------------------
@@ -6064,6 +6300,17 @@ void OxoDrumsEditorViewWin::CommitFocusedTextEdit() {
 // dialog that opened it), so ESCAPE peels the layers off one at a time.
 bool OxoDrumsEditorViewWin::CloseTopmostDialog() {
     CommitFocusedTextEdit();
+#if defined(__linux__)
+    if (linuxDrag_.Active()) {
+        linuxDrag_.Cancel(frame);
+        return true;
+    }
+    if (linuxDialogs_.Busy()) {
+        linuxDialogs_.Close();
+        if (linuxDialogVeil_ != nullptr) linuxDialogVeil_->setActive(linuxDialogs_.Busy());
+        return true;
+    }
+#endif
     if (modalDialog_ != nullptr && modalDialog_->isOpen()) {
         modalDialog_->triggerCancel();
         return true;
@@ -7025,25 +7272,17 @@ void OxoDrumsEditorViewWin::RunSaveSelectionDialog() {
     const int channels = std::max(decoded->channels, 1);
     const std::vector<float> slice = SliceFrames(decoded->samples, channels, bounds.start, bounds.end);
     if (slice.empty()) return;
-    VSTGUI::CNewFileSelector *selector =
-        VSTGUI::CNewFileSelector::create(frame, VSTGUI::CNewFileSelector::kSelectSaveFile);
-    if (selector == nullptr) return;
-    selector->setTitle("Save selection as WAV");
     // Seeded with the slot's name like the panel SAVE: a better starting point
     // than a generated one.
     std::string name = SelectedSlotCosmeticFileName();
     if (name.empty()) name = "sample";
-    selector->setDefaultSaveName((name + ".wav").c_str());
-    selector->addFileExtension(VSTGUI::CFileExtension("WAV audio", "wav"));
-    if (selector->runModal() && selector->getNumSelectedFiles() > 0) {
-        if (VSTGUI::UTF8StringPtr path = selector->getSelectedFile(0)) {
-            const std::vector<std::uint8_t> wav =
-                BakedExportWav(slice, decoded->sampleRate, channels, selectedSlot().sampleGainDb);
-            storage::WriteFileAtomic(std::filesystem::path(path),
-                                     std::string(wav.begin(), wav.end()));
-        }
-    }
-    selector->forget();
+    std::vector<std::uint8_t> wav =
+        BakedExportWav(slice, decoded->sampleRate, channels, selectedSlot().sampleGainDb);
+    RunFileDialog(FileDialogMode::kSaveFile, "Save selection as WAV", {}, name + ".wav",
+                  {{"WAV audio", "wav"}},
+                  [wav = std::move(wav)](const std::filesystem::path &path) {
+                      storage::WriteFileAtomic(path, std::string(wav.begin(), wav.end()));
+                  });
 }
 
 // Audio editor drag handle (mac `exportAudioEditorRangeForDrag`): the
@@ -7078,25 +7317,15 @@ void OxoDrumsEditorViewWin::RunSaveDialog() {
 }
 
 void OxoDrumsEditorViewWin::RunLoadDialog() {
-    if (frame == nullptr) return;
-    VSTGUI::CNewFileSelector *selector =
-        VSTGUI::CNewFileSelector::create(frame, VSTGUI::CNewFileSelector::kSelectFile);
-    if (selector == nullptr) return;
-    selector->setTitle("Load Oxo Drums document");
     const std::filesystem::path library = storage::PresetsRoot();
-    if (storage::EnsureDirectory(library)) {
-        selector->setInitialDirectory(library.string().c_str());
-    }
-    selector->addFileExtension(VSTGUI::CFileExtension("Oxo Drums Preset", "oxd"));
-    selector->addFileExtension(VSTGUI::CFileExtension("Oxo Drums Track", "oxdtrack"));
-    selector->addFileExtension(VSTGUI::CFileExtension("Oxo Drums Kit", "oxdkit"));
-    selector->addFileExtension(VSTGUI::CFileExtension("Oxo Drums Pad", "oxdpad"));
-    selector->addFileExtension(VSTGUI::CFileExtension("Oxo Simple Preset", "oxs"));
-    if (selector->runModal() && selector->getNumSelectedFiles() > 0) {
-        VSTGUI::UTF8StringPtr path = selector->getSelectedFile(0);
-        if (path != nullptr) LoadDocumentFromFile(storage::PathFromUtf8(path));
-    }
-    selector->forget();
+    const std::string initial = storage::EnsureDirectory(library) ? storage::GenericPath(library) : std::string();
+    RunFileDialog(FileDialogMode::kOpenFile, "Load Oxo Drums document", initial, {},
+                  {{"Oxo Drums Preset", "oxd"},
+                   {"Oxo Drums Track", "oxdtrack"},
+                   {"Oxo Drums Kit", "oxdkit"},
+                   {"Oxo Drums Pad", "oxdpad"},
+                   {"Oxo Simple Preset", "oxs"}},
+                  [this](const std::filesystem::path &path) { LoadDocumentFromFile(path); });
 }
 
 // ONE load path for every source: a Drums document (preset / kit / pad /
@@ -7160,77 +7389,52 @@ void OxoDrumsEditorViewWin::OnExportImportSubmenuSelection(int index) {
 // library preset), its samples copied into "<name>.samples" beside the file
 // so the export travels (the document keeps its own refs).
 void OxoDrumsEditorViewWin::RunExportCurrentPresetDialog() {
-    if (frame == nullptr) return;
-    VSTGUI::CNewFileSelector *selector =
-        VSTGUI::CNewFileSelector::create(frame, VSTGUI::CNewFileSelector::kSelectSaveFile);
-    if (selector == nullptr) return;
-    selector->setTitle("Export current preset");
     const std::string name =
         samplePreset_.presetName.empty() ? std::string("preset") : samplePreset_.presetName;
-    selector->setDefaultSaveName(storage::PresetFileName(name).c_str());
-    selector->addFileExtension(VSTGUI::CFileExtension("Oxo Drums Preset", "oxd"));
-    if (selector->runModal() && selector->getNumSelectedFiles() > 0) {
-        if (VSTGUI::UTF8StringPtr picked = selector->getSelectedFile(0)) {
-            const std::filesystem::path path = storage::PathFromUtf8(picked);
-            PushPresetBlobNow();
-            const std::string folder = storage::GenericPath(path.parent_path());
-            const std::string exportName = storage::DecodeFileStem(storage::GenericPath(path.stem()));
-            const std::optional<std::vector<std::uint8_t>> bytes =
-                ExportPresetBytes(nullptr, nullptr, folder.c_str(), exportName.c_str());
-            if (!bytes || !storage::WriteFileAtomic(path, std::string(bytes->begin(), bytes->end()))) {
-                ShowAlert("Export preset", "Could not save the file.");
-            }
-        }
-    }
-    selector->forget();
+    RunFileDialog(FileDialogMode::kSaveFile, "Export current preset", {}, storage::PresetFileName(name),
+                  {{"Oxo Drums Preset", "oxd"}},
+                  [this](const std::filesystem::path &path) {
+                      PushPresetBlobNow();
+                      const std::string folder = storage::GenericPath(path.parent_path());
+                      const std::string exportName = storage::DecodeFileStem(storage::GenericPath(path.stem()));
+                      const std::optional<std::vector<std::uint8_t>> bytes =
+                          ExportPresetBytes(nullptr, nullptr, folder.c_str(), exportName.c_str());
+                      if (!bytes || !storage::WriteFileAtomic(path, std::string(bytes->begin(), bytes->end()))) {
+                          ShowAlert("Export preset", "Could not save the file.");
+                      }
+                  });
 }
 
 void OxoDrumsEditorViewWin::RunExportAllPresetsDialog() {
-    if (frame == nullptr) return;
-    VSTGUI::CNewFileSelector *selector =
-        VSTGUI::CNewFileSelector::create(frame, VSTGUI::CNewFileSelector::kSelectDirectory);
-    if (selector == nullptr) return;
-    selector->setTitle("Export all presets");
-    if (selector->runModal() && selector->getNumSelectedFiles() > 0) {
-        if (VSTGUI::UTF8StringPtr path = selector->getSelectedFile(0)) {
-            std::string error;
-            const ExportSummary summary =
-                ExportAllPresetsTo(storage::PathFromUtf8(path), error);
-            ShowAlert("Export presets",
-                      error.empty() ? ExportSuccessMessage(summary)
-                                    : "Could not export presets. " + error);
-        }
-    }
-    selector->forget();
+    RunFileDialog(FileDialogMode::kSelectDirectory, "Export all presets", {}, {}, {},
+                  [this](const std::filesystem::path &path) {
+                      std::string error;
+                      const ExportSummary summary = ExportAllPresetsTo(path, error);
+                      ShowAlert("Export presets",
+                                error.empty() ? ExportSuccessMessage(summary)
+                                              : "Could not export presets. " + error);
+                  });
 }
 
 void OxoDrumsEditorViewWin::RunImportOnePresetDialog() {
-    if (frame == nullptr) return;
-    VSTGUI::CNewFileSelector *selector =
-        VSTGUI::CNewFileSelector::create(frame, VSTGUI::CNewFileSelector::kSelectFile);
-    if (selector == nullptr) return;
-    selector->setTitle("Import one preset");
-    selector->addFileExtension(VSTGUI::CFileExtension("Oxo Drums Preset", "oxd"));
-    if (selector->runModal() && selector->getNumSelectedFiles() > 0) {
-        if (VSTGUI::UTF8StringPtr path = selector->getSelectedFile(0)) {
-            std::vector<std::string> existingNames = PresetNamesIn(std::string());
-            ImportOneOutcome outcome;
-            std::string error;
-            if (!ImportPresetFile(storage::PathFromUtf8(path), std::string(), existingNames,
-                                  /*reportErrors*/ true, outcome, error)) {
-                ShowAlert("Import preset", "Could not import preset. " + error);
-            } else {
-                // An immediate take-over action, like the mac: once the file is
-                // in the library, load it so the user hears it at once.
-                const std::filesystem::path stored =
-                    storage::PresetsRoot() / storage::PresetFileName(outcome.finalName);
-                const bool loaded = LoadDrumsDocumentFile(stored);
-                ShowAlert("Import preset", ImportOneSuccessMessage(outcome, loaded));
-                RebuildBrowserFiles();
-            }
-        }
-    }
-    selector->forget();
+    RunFileDialog(FileDialogMode::kOpenFile, "Import one preset", {}, {}, {{"Oxo Drums Preset", "oxd"}},
+                  [this](const std::filesystem::path &path) {
+                      std::vector<std::string> existingNames = PresetNamesIn(std::string());
+                      ImportOneOutcome outcome;
+                      std::string error;
+                      if (!ImportPresetFile(path, std::string(), existingNames,
+                                            /*reportErrors*/ true, outcome, error)) {
+                          ShowAlert("Import preset", "Could not import preset. " + error);
+                      } else {
+                          // An immediate take-over action, like the mac: once the file is
+                          // in the library, load it so the user hears it at once.
+                          const std::filesystem::path stored =
+                              storage::PresetsRoot() / storage::PresetFileName(outcome.finalName);
+                          const bool loaded = LoadDrumsDocumentFile(stored);
+                          ShowAlert("Import preset", ImportOneSuccessMessage(outcome, loaded));
+                          RebuildBrowserFiles();
+                      }
+                  });
 }
 
 // The mac asks for the destination FIRST (Home, or one new folder) and only
@@ -7265,23 +7469,15 @@ void OxoDrumsEditorViewWin::RunImportAllPresetsDialog() {
                       ShowAlert("Import presets", "\"" + folder + "\" is a reserved name.");
                       return;
                   }
-                  if (frame == nullptr) return;
-                  VSTGUI::CNewFileSelector *selector = VSTGUI::CNewFileSelector::create(
-                      frame, VSTGUI::CNewFileSelector::kSelectDirectory);
-                  if (selector == nullptr) return;
-                  selector->setTitle("Import all presets");
-                  if (selector->runModal() && selector->getNumSelectedFiles() > 0) {
-                      if (VSTGUI::UTF8StringPtr path = selector->getSelectedFile(0)) {
-                          std::string error;
-                          const ImportSummary summary = ImportAllPresetsFrom(
-                              storage::PathFromUtf8(path), folder, error);
-                          ShowAlert("Import presets",
-                                    error.empty() ? ImportAllSuccessMessage(summary)
-                                                  : "Could not import presets. " + error);
-                          RebuildBrowserFiles();
-                      }
-                  }
-                  selector->forget();
+                  RunFileDialog(FileDialogMode::kSelectDirectory, "Import all presets", {}, {}, {},
+                                [this, folder](const std::filesystem::path &path) {
+                                    std::string error;
+                                    const ImportSummary summary = ImportAllPresetsFrom(path, folder, error);
+                                    ShowAlert("Import presets",
+                                              error.empty() ? ImportAllSuccessMessage(summary)
+                                                            : "Could not import presets. " + error);
+                                    RebuildBrowserFiles();
+                                });
               },
               /*requiresText*/ false);
 }
@@ -8115,7 +8311,11 @@ void OxoDrumsEditorViewWin::OpenPadMenu(int pad, const VSTGUI::CRect &cell) {
     separator();
     add("Save pad as...", PadMenuAction::kSavePad, !multi && info.hasSample);
     add("Save kit as...", PadMenuAction::kSaveKit);
+#if defined(__linux__)
+    add("Show in File Manager", PadMenuAction::kReveal, !multi && info.hasSample && !info.samplePath.empty());
+#else
     add("Show in Explorer", PadMenuAction::kReveal, !multi && info.hasSample && !info.samplePath.empty());
+#endif
     add("Show in Browser", PadMenuAction::kShowInBrowser, !multi && info.hasSample && !info.samplePath.empty());
     separator();
     add(multi ? ("Initialize " + std::to_string(selectedCount) + " pads") : "Initialize pad",
@@ -8146,21 +8346,27 @@ void OxoDrumsEditorViewWin::OpenChokeSubmenu(int parentIndex) {
         if (current == -2) current = g;
         else if (current != g) current = -1;
     }
+    const int perColumn = drumsmodel::kChokeGroupCount / 2;
     std::vector<winui::DropdownList::Item> items;
-    for (int group = 1; group <= drumsmodel::kChokeGroupCount; ++group) {
-        items.push_back({"Group " + std::to_string(group), group == current});
+    for (int row = 0; row < perColumn; ++row) {
+        for (int col = 0; col < 2; ++col) {
+            const int group = col * perColumn + row + 1;
+            items.push_back({"Group " + std::to_string(group), group == current});
+        }
     }
     items.push_back({"OFF", current == 0});
-    items.push_back({"", false, false, /*separator*/ false});
-    items.back().enabled = false;
+    items.back().fullWidth = true;
     dropdown_->showSubmenu(parentIndex, std::move(items), 200.0, 2);
 }
 
 void OxoDrumsEditorViewWin::OnChokeSubmenuSelection(int index) {
     if (index < 0) return;
-    const int group = index < drumsmodel::kChokeGroupCount ? index + 1 : 0;
+    const int perColumn = drumsmodel::kChokeGroupCount / 2;
+    const int group = index < drumsmodel::kChokeGroupCount
+                          ? (index % 2) * perColumn + (index / 2) + 1
+                          : 0;
     const std::uint16_t mask = menuPadMask_ != 0 ? menuPadMask_ : (std::uint16_t)(1u << menuPad_);
-    if (PadMaskCount(mask) > 1) {
+    if (hooks_.patternEdit != nullptr) {
         EditPadsParamMask(mask, OxoDrumsPadParamChokeGroup, OxoDrumsPadParamAbsolute, group);
         return;
     }
@@ -8295,8 +8501,12 @@ void OxoDrumsEditorViewWin::BeginPadDrag(int pad) {
     padsPanel_->invalid();
     const std::string path = storage::GenericPath(file);
     auto package = VSTGUI::CDropSource::create(path.c_str(), (std::uint32_t)path.size() + 1, VSTGUI::IDataPackage::kFilePath);
+#if defined(__linux__)
+    if (!StartLinuxDrag(package, {path}, [this]() { EndPadDrag(); })) EndPadDrag();
+#else
     auto callback = VSTGUI::makeOwned<PadDragCallback>([this]() { EndPadDrag(); });
     if (!padsPanel_->doDrag(VSTGUI::DragDescription(package), callback)) EndPadDrag();
+#endif
 }
 
 // The session is over (dropped on a pad of ours — already handled — or
@@ -8313,8 +8523,8 @@ void OxoDrumsEditorViewWin::EndPadDrag() {
     EndPressNote(pad);
 }
 
-void OxoDrumsEditorViewWin::UpdateOwnPadDragTarget(const VSTGUI::CPoint &where, bool copy) {
-    if (padDragSource_ < 0) return;
+bool OxoDrumsEditorViewWin::UpdateOwnPadDragTarget(const VSTGUI::CPoint &where, bool copy) {
+    if (padDragSource_ < 0) return false;
     const int target = DL::Pads::PadAt(where.x, where.y);
     const int next = target == padDragSource_ ? -1 : target;
     if (drums_.dropTargetPad != next || drums_.padDragCopy != copy) {
@@ -8322,6 +8532,7 @@ void OxoDrumsEditorViewWin::UpdateOwnPadDragTarget(const VSTGUI::CPoint &where, 
         drums_.padDragCopy = copy;
         if (padsPanel_ != nullptr) padsPanel_->invalid();
     }
+    return next >= 0;
 }
 
 // Release over a pad of ours: SWAP the two pads or COPY the source over the
@@ -8503,19 +8714,9 @@ void OxoDrumsEditorViewWin::PasteSequencerClipboard(int kind, int pattern, int p
 
 // The pattern menu's "Import MIDI file...": the OS dialog, then ImportMidiFile.
 void OxoDrumsEditorViewWin::RunImportMidiDialog(int pattern) {
-    if (frame == nullptr) return;
-    VSTGUI::CNewFileSelector *selector =
-        VSTGUI::CNewFileSelector::create(frame, VSTGUI::CNewFileSelector::kSelectFile);
-    if (selector == nullptr) return;
-    selector->setTitle(("Import into pattern " + std::to_string(pattern + 1)).c_str());
-    selector->addFileExtension(VSTGUI::CFileExtension("MIDI file", "mid"));
-    selector->addFileExtension(VSTGUI::CFileExtension("MIDI file", "midi"));
-    std::string picked;
-    if (selector->runModal() && selector->getNumSelectedFiles() > 0) {
-        if (VSTGUI::UTF8StringPtr file = selector->getSelectedFile(0)) picked = file;
-    }
-    selector->forget();
-    if (!picked.empty()) ImportMidiFile(storage::PathFromUtf8(picked), pattern);
+    RunFileDialog(FileDialogMode::kOpenFile, "Import into pattern " + std::to_string(pattern + 1),
+                  {}, {}, {{"MIDI file", "mid"}, {"MIDI file", "midi"}},
+                  [this, pattern](const std::filesystem::path &path) { ImportMidiFile(path, pattern); });
 }
 
 // A Standard MIDI File REPLACES pattern `pattern` of the selected track (the
@@ -8569,27 +8770,17 @@ std::string OxoDrumsEditorViewWin::PatternMidiFileName(int pattern) const {
 
 // The pattern menu's "Export MIDI file...": the OS dialog, then the file.
 void OxoDrumsEditorViewWin::RunExportMidiDialog(int pattern) {
-    if (frame == nullptr) return;
-    VSTGUI::CNewFileSelector *selector =
-        VSTGUI::CNewFileSelector::create(frame, VSTGUI::CNewFileSelector::kSelectSaveFile);
-    if (selector == nullptr) return;
-    selector->setTitle(("Export pattern " + std::to_string(pattern + 1)).c_str());
-    selector->setDefaultSaveName(PatternMidiFileName(pattern).c_str());
-    selector->addFileExtension(VSTGUI::CFileExtension("MIDI file", "mid"));
-    std::string picked;
-    if (selector->runModal() && selector->getNumSelectedFiles() > 0) {
-        if (VSTGUI::UTF8StringPtr file = selector->getSelectedFile(0)) picked = file;
-    }
-    selector->forget();
-    if (picked.empty()) return;
-    std::filesystem::path path = storage::PathFromUtf8(picked);
-    if (!storage::IsMidiFile(path)) path += ".mid";
-    const std::optional<std::vector<std::uint8_t>> bytes = PatternMidiBytes(pattern);
-    if (!bytes || !storage::WriteFileAtomic(path, std::string(bytes->begin(), bytes->end()))) {
-        ShowAlert("Export MIDI file", "The file could not be written.");
-        return;
-    }
-    ShowLastChanged("EXPORT MIDI", std::to_string(pattern + 1));
+    RunFileDialog(FileDialogMode::kSaveFile, "Export pattern " + std::to_string(pattern + 1),
+                  {}, PatternMidiFileName(pattern), {{"MIDI file", "mid"}},
+                  [this, pattern](std::filesystem::path path) {
+                      if (!storage::IsMidiFile(path)) path += ".mid";
+                      const std::optional<std::vector<std::uint8_t>> bytes = PatternMidiBytes(pattern);
+                      if (!bytes || !storage::WriteFileAtomic(path, std::string(bytes->begin(), bytes->end()))) {
+                          ShowAlert("Export MIDI file", "The file could not be written.");
+                          return;
+                      }
+                      ShowLastChanged("EXPORT MIDI", std::to_string(pattern + 1));
+                  });
 }
 
 // ---- Pattern drag (mac `handOffPatternDrag` / `DrumsPatternDragSession`) ------------
@@ -8598,6 +8789,51 @@ void OxoDrumsEditorViewWin::RunExportMidiDialog(int pattern) {
 // `.mid` (temp file): over another chip of THIS editor the release SWAPS
 // them (Alt = COPY; the frame's drop target knows the session is ours),
 // elsewhere the file goes (a DAW track, Explorer, another instance).
+
+#if !defined(__linux__)
+namespace {
+VSTGUI::SharedPointer<VSTGUI::CBitmap> MakePatternDragBitmap() {
+    auto off = VSTGUI::COffscreenContext::create(VSTGUI::CPoint(32.0, 32.0), 2.0);
+    if (!off) return nullptr;
+    off->beginDraw();
+    winui::BeginSmoothDraw(off.get());
+    off->clearRect(VSTGUI::CRect(0.0, 0.0, 32.0, 32.0));
+    if (auto path = VSTGUI::owned(off->createGraphicsPath())) {
+        path->beginSubpath(VSTGUI::CPoint(5.0, 2.0));
+        path->addLine(VSTGUI::CPoint(20.0, 2.0));
+        path->addLine(VSTGUI::CPoint(27.0, 9.0));
+        path->addLine(VSTGUI::CPoint(27.0, 30.0));
+        path->addLine(VSTGUI::CPoint(5.0, 30.0));
+        path->closeSubpath();
+        off->setFillColor(VSTGUI::CColor(246, 248, 251, 255));
+        off->setFrameColor(VSTGUI::CColor(48, 56, 68, 240));
+        off->setLineWidth(1.5);
+        off->drawGraphicsPath(path, VSTGUI::CDrawContext::kPathFilled);
+        off->drawGraphicsPath(path, VSTGUI::CDrawContext::kPathStroked);
+    }
+    if (auto fold = VSTGUI::owned(off->createGraphicsPath())) {
+        fold->beginSubpath(VSTGUI::CPoint(20.0, 2.0));
+        fold->addLine(VSTGUI::CPoint(20.0, 9.0));
+        fold->addLine(VSTGUI::CPoint(27.0, 9.0));
+        fold->closeSubpath();
+        off->setFillColor(VSTGUI::CColor(214, 222, 232, 255));
+        off->setFrameColor(VSTGUI::CColor(48, 56, 68, 240));
+        off->setLineWidth(1.2);
+        off->drawGraphicsPath(fold, VSTGUI::CDrawContext::kPathFilled);
+        off->drawGraphicsPath(fold, VSTGUI::CDrawContext::kPathStroked);
+    }
+    winui::FillRound(off.get(), VSTGUI::CRect(7.5, 13.0, 24.5, 22.5), 2.0, VSTGUI::CColor(52, 108, 176, 255));
+    off->setFont(winui::SystemBold(7.0));
+    off->setFontColor(VSTGUI::CColor(255, 255, 255, 255));
+    off->drawString("MID", VSTGUI::CRect(7.5, 13.0, 24.5, 22.5), VSTGUI::kCenterText);
+    off->setFrameColor(VSTGUI::CColor(120, 132, 148, 220));
+    off->setLineWidth(1.2);
+    off->drawLine(VSTGUI::CPoint(9.0, 25.5), VSTGUI::CPoint(23.0, 25.5));
+    off->endDraw();
+    return off->getBitmap();
+}
+} // namespace
+#endif
 
 void OxoDrumsEditorViewWin::BeginPatternDrag(int pattern) {
     if (frame == nullptr || sequencerPanel_ == nullptr || patternDragSource_ >= 0) return;
@@ -8614,8 +8850,23 @@ void OxoDrumsEditorViewWin::BeginPatternDrag(int pattern) {
     sequencerPanel_->invalid();
     const std::string path = storage::GenericPath(file);
     auto package = VSTGUI::CDropSource::create(path.c_str(), (std::uint32_t)path.size() + 1, VSTGUI::IDataPackage::kFilePath);
+#if defined(__linux__)
+    auto dragCursor = [this](VSTGUI::DragOperation op, bool outside) {
+        if (outside && op == VSTGUI::DragOperation::None) {
+            if (frame != nullptr) frame->setCursor(VSTGUI::kCursorNotAllowed);
+            return;
+        }
+        SetGateCursor(op == VSTGUI::DragOperation::Copy
+                          ? winui::DrumsSequencerPanel::kGateCursorFileCopy
+                          : winui::DrumsSequencerPanel::kGateCursorFileDrag);
+    };
+    if (!StartLinuxDrag(package, {path}, [this]() { EndPatternDrag(); }, std::move(dragCursor))) EndPatternDrag();
+#else
     auto callback = VSTGUI::makeOwned<PadDragCallback>([this]() { EndPatternDrag(); });
-    if (!sequencerPanel_->doDrag(VSTGUI::DragDescription(package), callback)) EndPatternDrag();
+    auto bitmap = MakePatternDragBitmap();
+    VSTGUI::DragDescription desc(package, VSTGUI::CPoint(12.0, 12.0), bitmap);
+    if (!sequencerPanel_->doDrag(desc, callback)) EndPatternDrag();
+#endif
 }
 
 void OxoDrumsEditorViewWin::EndPatternDrag() {
@@ -8636,11 +8887,13 @@ int OxoDrumsEditorViewWin::OwnPatternDragTarget(const VSTGUI::CPoint &where) con
     return -1;
 }
 
-void OxoDrumsEditorViewWin::UpdateOwnPatternDragTarget(const VSTGUI::CPoint &where) {
+bool OxoDrumsEditorViewWin::UpdateOwnPatternDragTarget(const VSTGUI::CPoint &where) {
     const int target = OwnPatternDragTarget(where);
-    if (drums_.dropTargetPattern == target) return;
-    drums_.dropTargetPattern = target;
-    if (sequencerPanel_ != nullptr) sequencerPanel_->invalid();
+    if (drums_.dropTargetPattern != target) {
+        drums_.dropTargetPattern = target;
+        if (sequencerPanel_ != nullptr) sequencerPanel_->invalid();
+    }
+    return target >= 0;
 }
 
 // Release over another chip of ours: SWAP (a swap touching the pattern shown
@@ -9296,18 +9549,21 @@ void OxoDrumsEditorViewWin::EditGroup(int phase) {
     PatternEditSelected(OxoDrumsPatternEditGroup, phase);
 }
 
-#if defined(_WIN32)
+#if defined(_WIN32) || defined(__linux__)
 namespace {
+
+using NativeGateCursor = void *;
 
 // A monochrome 32 x 32 cursor rasterized from a shape test (0 = outside,
 // 1 = white, 2 = black): the shape's edge is black, its inside as tested.
-HCURSOR MakeShapeCursor(const std::function<int(double, double)> &shape, int hotX, int hotY) {
+NativeGateCursor MakeShapeCursor(const std::function<int(double, double)> &shape, int hotX, int hotY) {
     constexpr int kSize = 32;
+    auto at = [&](int x, int y) { return x >= 0 && y >= 0 && x < kSize && y < kSize ? shape(x + 0.5, y + 0.5) : 0; };
+#if defined(_WIN32)
     BYTE andPlane[kSize * kSize / 8];
     BYTE xorPlane[kSize * kSize / 8];
     std::memset(andPlane, 0xFF, sizeof andPlane);
     std::memset(xorPlane, 0x00, sizeof xorPlane);
-    auto at = [&](int x, int y) { return x >= 0 && y >= 0 && x < kSize && y < kSize ? shape(x + 0.5, y + 0.5) : 0; };
     for (int y = 0; y < kSize; ++y) {
         for (int x = 0; x < kSize; ++x) {
             const int value = at(x, y);
@@ -9319,7 +9575,21 @@ HCURSOR MakeShapeCursor(const std::function<int(double, double)> &shape, int hot
             if (!edge && value == 1) xorPlane[index] = (BYTE)(xorPlane[index] | bit);
         }
     }
-    return CreateCursor(GetModuleHandleW(nullptr), hotX, hotY, kSize, kSize, andPlane, xorPlane);
+    return (NativeGateCursor)CreateCursor(GetModuleHandleW(nullptr), hotX, hotY, kSize, kSize, andPlane, xorPlane);
+#else
+    uint8_t pixels[kSize * kSize];
+    std::memset(pixels, 0, sizeof pixels);
+    for (int y = 0; y < kSize; ++y) {
+        for (int x = 0; x < kSize; ++x) {
+            const int value = at(x, y);
+            if (value == 0) continue;
+            const bool edge = at(x - 1, y) == 0 || at(x + 1, y) == 0 || at(x, y - 1) == 0 || at(x, y + 1) == 0;
+            pixels[y * kSize + x] = (!edge && value == 1) ? 1u : 2u;
+        }
+    }
+    const uint32_t cid = VSTGUI::X11::oxoCreateShapeCursor(pixels, kSize, (uint16_t)hotX, (uint16_t)hotY);
+    return reinterpret_cast<NativeGateCursor>(static_cast<std::uintptr_t>(cid));
+#endif
 }
 
 bool InsidePolygon(const std::vector<std::pair<double, double>> &points, double x, double y) {
@@ -9331,9 +9601,73 @@ bool InsidePolygon(const std::vector<std::pair<double, double>> &points, double 
     return inside;
 }
 
+double DistToSegment(double px, double py, double ax, double ay, double bx, double by) {
+    const double dx = bx - ax, dy = by - ay;
+    const double len2 = dx * dx + dy * dy;
+    const double t = len2 > 0.0 ? std::clamp(((px - ax) * dx + (py - ay) * dy) / len2, 0.0, 1.0) : 0.0;
+    return std::hypot(px - (ax + dx * t), py - (ay + dy * t));
+}
+
+// Tilted 45-degree pencil pointing bottom-left, hot spot at the lead tip.
+NativeGateCursor MakePencilCursor() {
+    return MakeShapeCursor([](double x, double y) {
+        constexpr double tipX = 5.0, tipY = 26.0, k = 0.70710678118654752;
+        const double u = ((x - tipX) - (y - tipY)) * k;
+        const double v = ((x - tipX) + (y - tipY)) * k;
+        if (u < 0.0 || u > 23.0) return 0;
+        if (u < 5.5) {
+            if (std::abs(v) > u * (2.6 / 5.5)) return 0;
+            return u < 2.2 ? 2 : 1;
+        }
+        if (u > 21.0) {
+            return std::hypot(u - 21.0, v) <= 2.6 ? 1 : 0;
+        }
+        if (std::abs(v) > 2.6) return 0;
+        return (u >= 18.2 && u <= 19.8) ? 2 : 1;
+    }, 5, 26);
+}
+
+// Open grab hand: spread fingers + thumb, hot spot at palm centre.
+NativeGateCursor MakeOpenHandCursor() {
+    return MakeShapeCursor([](double x, double y) {
+        const bool f1 = DistToSegment(x, y, 10.6, 8.0, 11.4, 15.5) <= 1.55;
+        const bool f2 = DistToSegment(x, y, 14.2, 6.2, 14.4, 15.0) <= 1.55;
+        const bool f3 = DistToSegment(x, y, 17.8, 7.0, 17.6, 15.0) <= 1.55;
+        const bool f4 = DistToSegment(x, y, 21.2, 10.2, 20.4, 16.5) <= 1.45;
+        const bool thumb = DistToSegment(x, y, 6.8, 15.2, 10.8, 20.0) <= 1.65;
+        const bool palm = x >= 10.2 && x <= 21.5 && y >= 14.8 && y <= 23.5
+            && std::hypot((x - 15.8) / 5.8, (y - 19.2) / 5.0) <= 1.05;
+        const bool wrist = x >= 11.8 && x <= 20.2 && y >= 22.0 && y <= 25.0;
+        if (!(f1 || f2 || f3 || f4 || thumb || palm || wrist)) return 0;
+        if (y >= 9.0 && y <= 14.6) {
+            if (std::abs(x - 12.5) < 0.55 || std::abs(x - 16.0) < 0.55 || std::abs(x - 19.5) < 0.55) return 2;
+        }
+        return 1;
+    }, 16, 16);
+}
+
+// Closed grab hand (curled fist), hot spot at centre.
+NativeGateCursor MakeClosedHandCursor() {
+    return MakeShapeCursor([](double x, double y) {
+        const bool k1 = DistToSegment(x, y, 11.0, 12.2, 11.2, 16.0) <= 1.8;
+        const bool k2 = DistToSegment(x, y, 14.2, 11.4, 14.2, 16.0) <= 1.8;
+        const bool k3 = DistToSegment(x, y, 17.4, 11.6, 17.4, 16.0) <= 1.8;
+        const bool k4 = DistToSegment(x, y, 20.4, 12.6, 20.2, 16.5) <= 1.7;
+        const bool thumb = DistToSegment(x, y, 8.6, 15.6, 11.2, 19.4) <= 1.65;
+        const bool palm = x >= 10.0 && x <= 21.8 && y >= 14.0 && y <= 22.4
+            && std::hypot((x - 15.9) / 6.0, (y - 18.2) / 4.8) <= 1.05;
+        const bool wrist = x >= 11.8 && x <= 20.0 && y >= 21.0 && y <= 24.0;
+        if (!(k1 || k2 || k3 || k4 || thumb || palm || wrist)) return 0;
+        if (y >= 11.5 && y <= 15.5) {
+            if (std::abs(x - 12.6) < 0.55 || std::abs(x - 15.8) < 0.55 || std::abs(x - 18.9) < 0.55) return 2;
+        }
+        return 1;
+    }, 16, 16);
+}
+
 // An eraser tilted 45 degrees (white body, black rubber end), hot spot at
 // the rubber's tip.
-HCURSOR MakeEraserCursor() {
+NativeGateCursor MakeEraserCursor() {
     return MakeShapeCursor([](double x, double y) {
         const double cx = 17.0, cy = 14.0, k = 0.70710678118654752;
         const double u = ((x - cx) - (y - cy)) * k; // along the body (towards the top-right)
@@ -9344,7 +9678,7 @@ HCURSOR MakeEraserCursor() {
 }
 
 // The arrow with a "+" box: the copy cursor.
-HCURSOR MakeCopyCursor() {
+NativeGateCursor MakeCopyCursor() {
     static const std::vector<std::pair<double, double>> arrow = {
         {1, 1}, {1, 18}, {5, 14}, {8, 21}, {11, 20}, {8, 13}, {13, 13}};
     return MakeShapeCursor([](double x, double y) {
@@ -9358,7 +9692,7 @@ HCURSOR MakeCopyCursor() {
 
 // NOTE LENGTH (Live's): "[" over a note's start, "]" over its end, a black
 // bracket in a white band (black rim), hot spot on the bar (= the edge).
-HCURSOR MakeBracketCursor(bool end) {
+NativeGateCursor MakeBracketCursor(bool end) {
     const double bar = end ? 15.0 : 17.0;   // the bar's left x (2 px wide)
     const double tipX = end ? 12.0 : 17.0;  // the serifs' left x (5 px wide)
     auto core = [=](double x, double y, double grow) {
@@ -9376,7 +9710,7 @@ HCURSOR MakeBracketCursor(bool end) {
 // Magnifying glass (mac `AudioEditorPointerBridge.Host.zoomCursor`): white ring
 // and 45-degree handle with black rim and transparent lens interior, hot spot
 // at the lens centre.
-HCURSOR MakeZoomCursor() {
+NativeGateCursor MakeZoomCursor() {
     return MakeShapeCursor([](double x, double y) {
         constexpr double cx = 12.5, cy = 12.5, k = 0.70710678118654752;
         const double dx = x - cx, dy = y - cy;
@@ -9390,52 +9724,131 @@ HCURSOR MakeZoomCursor() {
     }, 12, 12);
 }
 
+// Pointer arrow + folded-corner file icon (and optional "+" copy badge):
+// pattern drag cursor matching macOS's file / file + "+" feedback.
+NativeGateCursor MakeFileDragCursor(bool withPlus) {
+    static const std::vector<std::pair<double, double>> arrow = {
+        {1, 1}, {1, 18}, {5, 14}, {8, 21}, {11, 20}, {8, 13}, {13, 13}};
+    return MakeShapeCursor([withPlus](double x, double y) {
+        if (withPlus && x >= 19.0 && x <= 30.0 && y >= 2.0 && y <= 13.0) {
+            const bool plus = (x >= 23.5 && x <= 25.5 && y >= 4.0 && y <= 11.0)
+                           || (y >= 6.5 && y <= 8.5 && x >= 21.0 && x <= 28.0);
+            return plus ? 2 : 1;
+        }
+        if (x >= 13.0 && x <= 27.0 && y >= 14.0 && y <= 30.0) {
+            const double dx = x - 22.0, dy = y - 14.0;
+            if (dx > 0.0 && dy < 5.0 && dx > dy + 0.5) return 0;
+            if ((x >= 21.5 && x <= 22.5 && y <= 19.5) || (y >= 18.5 && y <= 19.5 && x >= 21.5)) return 2;
+            if (x >= 16.0 && x <= 24.0 && (std::abs(y - 22.0) <= 0.65 || std::abs(y - 24.5) <= 0.65
+                                           || std::abs(y - 27.0) <= 0.65)) return 2;
+            return 1;
+        }
+        return InsidePolygon(arrow, x, y) ? 1 : 0;
+    }, 1, 1);
+}
+
+#if defined(__linux__)
+NativeGateCursor LoadLinuxNamedOrFallback(std::initializer_list<const char *> names,
+                                          const std::function<NativeGateCursor()> &fallback) {
+    std::vector<const char *> list(names.begin(), names.end());
+    const uint32_t id = VSTGUI::X11::oxoLoadNamedCursor(list.data(), list.size());
+    if (id != 0) return reinterpret_cast<NativeGateCursor>(static_cast<std::uintptr_t>(id));
+    return fallback();
+}
+#endif
+
 } // namespace
 #endif
 
 // The gate grid's pointer (DrumsSequencerPanel::GateCursor): VSTGUI's
-// cursors where they exist, our own eraser / copy / bracket / zoom cursors
-// otherwise (set on the frame window's class like VSTGUI does, + at once).
+// cursors where they exist, our own pencil / hand / eraser / copy / bracket /
+// zoom cursors otherwise.
 void OxoDrumsEditorViewWin::SetGateCursor(int cursor) {
     if (frame == nullptr) return;
     using P = winui::DrumsSequencerPanel;
+    auto applyStandard = [this](VSTGUI::CCursorType type) {
+        frame->setCursor(type);
+#if defined(_WIN32)
+        if (auto *platform = frame->getPlatformFrame()) {
+            if (HWND window = (HWND)platform->getPlatformRepresentation()) {
+                if (HCURSOR cur = (HCURSOR)GetClassLongPtrW(window, GCLP_HCURSOR)) ::SetCursor(cur);
+            }
+        }
+#endif
+    };
     switch (cursor) {
-        case P::kGateCursorSelect: frame->setCursor(VSTGUI::kCursorCrosshair); return;
-        case P::kGateCursorMove: frame->setCursor(VSTGUI::kCursorSizeAll); return;
-        case P::kGateCursorVelocity: frame->setCursor(VSTGUI::kCursorVSize); return;
-#if !defined(_WIN32)
-        case P::kGateCursorZoom: frame->setCursor(VSTGUI::kCursorVSize); return; // the mac syntax build
-        case P::kGateCursorEraser: frame->setCursor(VSTGUI::kCursorNotAllowed); return; // the mac syntax build
-        case P::kGateCursorCopy: frame->setCursor(VSTGUI::kCursorCopy); return;
-        case P::kGateCursorResizeStart:
-        case P::kGateCursorResizeEnd: frame->setCursor(VSTGUI::kCursorHSize); return;
-#else
+        case P::kGateCursorSelect: applyStandard(VSTGUI::kCursorCrosshair); return;
+        case P::kGateCursorVelocity: applyStandard(VSTGUI::kCursorVSize); return;
+#if !defined(_WIN32) && !defined(__linux__)
+        case P::kGateCursorPencil:
+        case P::kGateCursorMove:
+        case P::kGateCursorMoveDrag:
         case P::kGateCursorZoom:
         case P::kGateCursorEraser:
         case P::kGateCursorCopy:
         case P::kGateCursorResizeStart:
-        case P::kGateCursorResizeEnd: {
-            void *&slot = cursor == P::kGateCursorZoom        ? gateZoomCursor_
-                : cursor == P::kGateCursorEraser              ? gateEraserCursor_
-                : cursor == P::kGateCursorCopy                ? gateCopyCursor_
-                : cursor == P::kGateCursorResizeStart         ? gateResizeStartCursor_
-                                                              : gateResizeEndCursor_;
+        case P::kGateCursorResizeEnd:
+        case P::kGateCursorFileDrag:
+        case P::kGateCursorFileCopy: frame->setCursor(VSTGUI::kCursorDefault); return; // the mac syntax build
+#else
+        case P::kGateCursorPencil:
+        case P::kGateCursorMove:
+        case P::kGateCursorMoveDrag:
+        case P::kGateCursorZoom:
+        case P::kGateCursorEraser:
+        case P::kGateCursorCopy:
+        case P::kGateCursorResizeStart:
+        case P::kGateCursorResizeEnd:
+        case P::kGateCursorFileDrag:
+        case P::kGateCursorFileCopy: {
+            void *&slot = cursor == P::kGateCursorPencil       ? gatePencilCursor_
+                : cursor == P::kGateCursorMove                 ? gateMoveCursor_
+                : cursor == P::kGateCursorMoveDrag             ? gateMoveDragCursor_
+                : cursor == P::kGateCursorZoom                 ? gateZoomCursor_
+                : cursor == P::kGateCursorEraser               ? gateEraserCursor_
+                : cursor == P::kGateCursorCopy                 ? gateCopyCursor_
+                : cursor == P::kGateCursorResizeStart          ? gateResizeStartCursor_
+                : cursor == P::kGateCursorResizeEnd            ? gateResizeEndCursor_
+                : cursor == P::kGateCursorFileDrag             ? gateFileDragCursor_
+                                                               : gateFileCopyCursor_;
             if (slot == nullptr) {
-                slot = cursor == P::kGateCursorZoom   ? MakeZoomCursor()
-                    : cursor == P::kGateCursorEraser  ? MakeEraserCursor()
-                    : cursor == P::kGateCursorCopy    ? MakeCopyCursor()
-                                                      : MakeBracketCursor(cursor == P::kGateCursorResizeEnd);
+#if defined(__linux__)
+                slot = cursor == P::kGateCursorPencil          ? MakePencilCursor()
+                    : cursor == P::kGateCursorMove             ? LoadLinuxNamedOrFallback({"grab", "openhand"}, MakeOpenHandCursor)
+                    : cursor == P::kGateCursorMoveDrag         ? LoadLinuxNamedOrFallback({"grabbing", "closedhand"}, MakeClosedHandCursor)
+                    : cursor == P::kGateCursorCopy             ? LoadLinuxNamedOrFallback({"dnd-copy", "copy"}, MakeCopyCursor)
+                    : cursor == P::kGateCursorZoom             ? MakeZoomCursor()
+                    : cursor == P::kGateCursorEraser           ? MakeEraserCursor()
+                    : cursor == P::kGateCursorFileDrag         ? MakeFileDragCursor(false)
+                    : cursor == P::kGateCursorFileCopy         ? MakeFileDragCursor(true)
+                                                               : MakeBracketCursor(cursor == P::kGateCursorResizeEnd);
+#else
+                slot = cursor == P::kGateCursorPencil          ? MakePencilCursor()
+                    : cursor == P::kGateCursorMove             ? MakeOpenHandCursor()
+                    : cursor == P::kGateCursorMoveDrag         ? MakeClosedHandCursor()
+                    : cursor == P::kGateCursorZoom             ? MakeZoomCursor()
+                    : cursor == P::kGateCursorEraser           ? MakeEraserCursor()
+                    : cursor == P::kGateCursorCopy             ? MakeCopyCursor()
+                    : cursor == P::kGateCursorFileDrag         ? MakeFileDragCursor(false)
+                    : cursor == P::kGateCursorFileCopy         ? MakeFileDragCursor(true)
+                                                               : MakeBracketCursor(cursor == P::kGateCursorResizeEnd);
+#endif
             }
             VSTGUI::IPlatformFrame *platform = frame->getPlatformFrame();
-            HWND window = platform != nullptr ? (HWND)platform->getPlatformRepresentation() : nullptr;
-            if (slot == nullptr || window == nullptr) { frame->setCursor(VSTGUI::kCursorDefault); return; }
+            if (slot == nullptr || platform == nullptr) { frame->setCursor(VSTGUI::kCursorDefault); return; }
+#if defined(_WIN32)
+            HWND window = (HWND)platform->getPlatformRepresentation();
+            if (window == nullptr) { frame->setCursor(VSTGUI::kCursorDefault); return; }
             SetClassLongPtrW(window, GCLP_HCURSOR, (LONG_PTR)slot);
             ::SetCursor((HCURSOR)slot);
+#else
+            VSTGUI::X11::oxoSetCustomFrameCursor(platform, static_cast<uint32_t>(reinterpret_cast<std::uintptr_t>(slot)));
+#endif
             return;
         }
 #endif
         default:
-            frame->setCursor(VSTGUI::kCursorDefault);
+            applyStandard(VSTGUI::kCursorDefault);
             return;
     }
 }
@@ -10384,27 +10797,20 @@ void OxoDrumsEditorViewWin::SaveBrowserFavouriteOrder() {
 
 // ADD: the OS folder picker, remembered in preferences.json.
 void OxoDrumsEditorViewWin::AddBrowserFolder() {
-    if (frame == nullptr) return;
-    VSTGUI::CNewFileSelector *selector =
-        VSTGUI::CNewFileSelector::create(frame, VSTGUI::CNewFileSelector::kSelectDirectory);
-    if (selector == nullptr) return;
-    selector->setTitle("Add folder");
-    if (selector->runModal() && selector->getNumSelectedFiles() > 0) {
-        if (VSTGUI::UTF8StringPtr picked = selector->getSelectedFile(0)) {
-            const std::string added = storage::GenericPath(storage::PathFromUtf8(picked));
-            storage::Preferences preferences = storage::LoadPreferences();
-            if (std::find(preferences.sampleFolders.begin(), preferences.sampleFolders.end(), added) == preferences.sampleFolders.end()) {
-                preferences.sampleFolders.push_back(added);
-                storage::SavePreferences(preferences);
-            }
-            RebuildBrowserRoots();
-            for (std::size_t i = 0; i < browserRoots_.size(); ++i) {
-                if (browserRoots_[i].id == added) SelectBrowserFolder((int)i);
-            }
-            RefreshBrowser();
-        }
-    }
-    selector->forget();
+    RunFileDialog(FileDialogMode::kSelectDirectory, "Add folder", {}, {}, {},
+                  [this](const std::filesystem::path &picked) {
+                      const std::string added = storage::GenericPath(picked);
+                      storage::Preferences preferences = storage::LoadPreferences();
+                      if (std::find(preferences.sampleFolders.begin(), preferences.sampleFolders.end(), added) == preferences.sampleFolders.end()) {
+                          preferences.sampleFolders.push_back(added);
+                          storage::SavePreferences(preferences);
+                      }
+                      RebuildBrowserRoots();
+                      for (std::size_t i = 0; i < browserRoots_.size(); ++i) {
+                          if (browserRoots_[i].id == added) SelectBrowserFolder((int)i);
+                      }
+                      RefreshBrowser();
+                  });
 }
 
 void OxoDrumsEditorViewWin::GoToBrowserParent() {
@@ -10675,8 +11081,21 @@ void OxoDrumsEditorViewWin::BeginBrowserDrag(int index) {
     if (paths.empty()) return;
     auto package = VSTGUI::makeOwned<VSTGUI::CDropSource>();
     for (const std::string &path : paths) package->add(path.c_str(), (std::uint32_t)path.size() + 1, VSTGUI::IDataPackage::kFilePath);
+#if defined(__linux__)
+    StartLinuxDrag(package, paths, {});
+#else
     browserPanel_->doDrag(VSTGUI::DragDescription(package));
+#endif
 }
+
+#if defined(__linux__)
+bool OxoDrumsEditorViewWin::StartLinuxDrag(VSTGUI::SharedPointer<VSTGUI::IDataPackage> package,
+                                           const std::vector<std::string> &paths,
+                                           std::function<void()> onEnd,
+                                           std::function<void(VSTGUI::DragOperation, bool outside)> onCursor) {
+    return linuxDrag_.Begin(frame, std::move(package), paths, std::move(onEnd), std::move(onCursor));
+}
+#endif
 
 // Right-click on a row: "Show in Explorer" (mac "Show in Finder"); a FILES
 // sub-folder gets "Add to favourites" first, a FILES row "Move to trash"
@@ -10722,7 +11141,11 @@ void OxoDrumsEditorViewWin::OpenBrowserRowMenu(int folder, int file, const VSTGU
         items.push_back({"", false, false, /*separator*/ true});
         browserRowMenuActions_.push_back(BrowserRowAction::kNone);
     }
+#if defined(__linux__)
+    add("Show in File Manager", BrowserRowAction::kReveal);
+#else
     add("Show in Explorer", BrowserRowAction::kReveal);
+#endif
     browserTrashTargets_.clear();
     if (isFileRow && !inFactory) {
         // A row of the selection trashes the whole selection.
@@ -10835,6 +11258,8 @@ bool MoveToTrash(const std::filesystem::path &path) {
     op.pFrom = from.c_str();
     op.fFlags = FOF_ALLOWUNDO | FOF_NOCONFIRMATION | FOF_SILENT | FOF_NOERRORUI;
     return SHFileOperationW(&op) == 0 && !op.fAnyOperationsAborted;
+#elif defined(__linux__)
+    return oxo::lx::MoveToTrash(path);
 #else
     // mac dev-shortcut build only (the shipping mac editor is SwiftUI).
     const std::string command = std::string("osascript -e 'tell application \"Finder\" to delete POSIX file \"") +

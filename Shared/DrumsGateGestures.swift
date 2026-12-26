@@ -66,7 +66,7 @@ final class DrumsGateGestureController {
         var control = false
     }
 
-    enum Cursor: Equatable { case arrow, eraser, select, move, copy, velocity, resize(Edge) }
+    enum Cursor: Equatable { case arrow, pencil, eraser, select, move, moveDrag, copy, velocity, resize(Edge) }
 
     /// The note edge a press grabs (resize).
     enum Edge { case start, end }
@@ -221,7 +221,10 @@ final class DrumsGateGestureController {
         guard let drums, drums.lastStepMode == .off, cell(at: point, in: drums) != nil else { return .arrow }
         if modifiers.shift { return .select }
         if !modifiers.command && !modifiers.option, let grab = resizeGrab(at: point, in: drums) { return .resize(grab.edge) }
-        guard let note = note(at: point, in: drums) else { return .arrow }
+        guard let note = note(at: point, in: drums) else {
+            if modifiers.command || modifiers.option || hasVisibleSelection(drums) { return .arrow }
+            return .pencil
+        }
         let selected = drums.selectedGateCells.contains(note.cell)
         // A press with a selection elsewhere only deselects.
         if !selected && hasVisibleSelection(drums) { return .arrow }
@@ -231,14 +234,15 @@ final class DrumsGateGestureController {
 
     func dragCursor(modifiers: Modifiers) -> Cursor {
         switch mode {
-        case .idle, .pencil: return .arrow
-        case .notePress: return modifiers.option ? .copy : .move
+        case .idle: return .arrow
+        case .pencil: return .pencil
+        case .notePress: return modifiers.option ? .copy : .moveDrag
         case .lanePress: return .velocity
         case .consumed(let cursor): return cursor
         case .laneDrag: return .velocity
         case .eraser: return .eraser
         case .marquee: return .select
-        case .move: return modifiers.option ? .copy : .move
+        case .move: return modifiers.option ? .copy : .moveDrag
         case .resize(_, _, _, let edge, _, _): return .resize(edge)
         }
     }
@@ -638,15 +642,35 @@ struct DrumsGateMouseSurface: View {
     static func cursor(_ cursor: DrumsGateGestureController.Cursor) -> NSCursor {
         switch cursor {
         case .arrow: return .arrow
+        case .pencil: return pencilCursor
         case .eraser: return eraserCursor
         case .select: return .crosshair
         case .move: return .openHand
+        case .moveDrag: return .closedHand
         case .copy: return .dragCopy
         case .velocity: return .resizeUpDown
         case .resize(.start): return resizeStartCursor
         case .resize(.end): return resizeEndCursor
         }
     }
+
+    static let pencilCursor: NSCursor = {
+        let size = CGSize(width: 20, height: 20)
+        let image = NSImage(size: size, flipped: false) { rect in
+            guard let symbol = NSImage(systemSymbolName: "pencil", accessibilityDescription: nil)?
+                .withSymbolConfiguration(.init(pointSize: 15, weight: .bold)) else { return false }
+            let inset = rect.insetBy(dx: 1.5, dy: 1.5)
+            let outline = symbol.tinted(.black)
+            for dx in [-1.0, 1.0] {
+                for dy in [-1.0, 1.0] {
+                    outline.draw(in: inset.offsetBy(dx: dx, dy: dy), from: .zero, operation: .sourceOver, fraction: 0.85)
+                }
+            }
+            symbol.tinted(.white).draw(in: inset, from: .zero, operation: .sourceOver, fraction: 1)
+            return true
+        }
+        return NSCursor(image: image, hotSpot: NSPoint(x: 3, y: 17))
+    }()
 
     static let resizeStartCursor = bracketCursor(end: false)
     static let resizeEndCursor = bracketCursor(end: true)

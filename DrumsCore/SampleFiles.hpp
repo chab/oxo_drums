@@ -264,6 +264,63 @@ inline std::string PathString(const std::filesystem::path &path) {
 #endif
 }
 
+#if defined(__linux__)
+inline std::string LinuxConfigHome() {
+    if (const char *xdg = std::getenv("XDG_CONFIG_HOME"); xdg != nullptr && *xdg != '\0') return xdg;
+    const char *home = std::getenv("HOME");
+    if (home == nullptr || *home == '\0') return {};
+    return JoinPath(home, ".config");
+}
+
+inline std::string LinuxDataHome() {
+    if (const char *xdg = std::getenv("XDG_DATA_HOME"); xdg != nullptr && *xdg != '\0') return xdg;
+    const char *home = std::getenv("HOME");
+    if (home == nullptr || *home == '\0') return {};
+    return JoinPath(home, ".local/share");
+}
+
+inline std::string LinuxDocumentsDir() {
+    const char *homeEnv = std::getenv("HOME");
+    if (homeEnv == nullptr || *homeEnv == '\0') return {};
+    const std::filesystem::path home(homeEnv);
+    const std::string config = LinuxConfigHome();
+    if (!config.empty()) {
+        std::ifstream file(std::filesystem::path(config) / "user-dirs.dirs");
+        std::string line;
+        while (std::getline(file, line)) {
+            const std::string key = "XDG_DOCUMENTS_DIR=\"";
+            const std::size_t start = line.find_first_not_of(" \t");
+            if (start == std::string::npos || line.compare(start, key.size(), key) != 0) continue;
+            std::string value;
+            for (std::size_t i = start + key.size(); i < line.size() && line[i] != '"'; ++i) {
+                if (line[i] == '\\' && i + 1 < line.size()) ++i;
+                value += line[i];
+            }
+            std::filesystem::path dir;
+            if (value.rfind("$HOME", 0) == 0 && (value.size() == 5 || value[5] == '/'))
+                dir = home / value.substr(value.size() > 5 ? 6 : 5);
+            else if (!value.empty() && value[0] == '/')
+                dir = value;
+            if (!dir.empty() && dir.lexically_normal() != home.lexically_normal() &&
+                (dir / "").lexically_normal() != (home / "").lexically_normal()) {
+                return PathString(dir.lexically_normal());
+            }
+            break;
+        }
+    }
+    return JoinPath(homeEnv, "Documents");
+}
+
+inline std::vector<std::string> LinuxFactoryParentCandidates() {
+    std::vector<std::string> out;
+    const std::string userData = LinuxDataHome();
+    if (!userData.empty()) out.push_back(JoinPath(userData, "Oxo Music/Oxo Drums"));
+    out.push_back("/usr/local/share/Oxo Music/Oxo Drums");
+    out.push_back("/usr/share/Oxo Music/Oxo Drums");
+    return out;
+}
+#endif
+
 // The SUPPORT folder (technical files: prefs, themes, clipboards,
 // the library location): `~/Library/Application Support/Oxo Music/Oxo
 // Drums` (`OxoStorage.containerURL`), `%APPDATA%/Oxo Music/Oxo Drums` on
@@ -277,6 +334,10 @@ inline std::string DefaultSupportFolder() {
     std::string root = appData;
     for (char &c : root) if (c == '\\') c = '/';
     return JoinPath(root, "Oxo Music/Oxo Drums");
+#elif defined(__linux__)
+    const std::string config = LinuxConfigHome();
+    if (config.empty()) return {};
+    return JoinPath(config, "Oxo Music/Oxo Drums");
 #else
     const char *home = std::getenv("HOME");
     if (home == nullptr || *home == '\0') return {};
@@ -318,6 +379,10 @@ inline std::string DefaultDataFolder() {
     std::string root = profile;
     for (char &c : root) if (c == '\\') c = '/';
     return JoinPath(root, "Documents/Oxo Music/Oxo Drums");
+#elif defined(__linux__)
+    const std::string docs = LinuxDocumentsDir();
+    if (docs.empty()) return {};
+    return JoinPath(docs, "Oxo Music/Oxo Drums");
 #else
     const char *home = std::getenv("HOME");
     if (home == nullptr || *home == '\0') return {};
@@ -341,6 +406,22 @@ inline std::string FactoryParentFolder() {
     std::string root = programData;
     for (char &c : root) if (c == '\\') c = '/';
     return JoinPath(root, "Oxo Music/Oxo Drums");
+#elif defined(__linux__)
+    const std::vector<std::string> candidates = LinuxFactoryParentCandidates();
+    std::error_code ec;
+    for (const std::string &parent : candidates) {
+        if (std::filesystem::is_directory(FsPath(JoinPath(JoinPath(parent, kOxoFactoryFolderName), "Samples")), ec))
+            return parent;
+    }
+    for (const std::string &parent : candidates) {
+        if (std::filesystem::is_directory(FsPath(JoinPath(JoinPath(parent, kFreeFactoryFolderName), "Samples")), ec))
+            return parent;
+    }
+    for (const std::string &parent : candidates) {
+        if (std::filesystem::is_directory(FsPath(JoinPath(parent, kFreeFactoryFolderName)), ec))
+            return parent;
+    }
+    return candidates.empty() ? std::string() : candidates.front();
 #else
     return "/Library/Application Support/Oxo Music/Oxo Drums";
 #endif
@@ -399,10 +480,19 @@ inline bool RepickDefaultFactoryFolder() {
 // The free `Factory` when `factory` (a `DefaultFactoryFolder`) is the Oxo
 // Factory, else empty (SampleRoots::factoryFallback).
 inline std::string FactoryFallbackFolder(const std::string &factory) {
+#if defined(__linux__)
+    std::error_code ec;
+    for (const std::string &parent : LinuxFactoryParentCandidates()) {
+        const std::string free = JoinPath(parent, kFreeFactoryFolderName);
+        if (factory != free && std::filesystem::is_directory(FsPath(JoinPath(free, "Samples")), ec)) return free;
+    }
+    return {};
+#else
     const std::string parent = FactoryParentFolder();
     if (parent.empty()) return {};
     const std::string free = JoinPath(parent, kFreeFactoryFolderName);
     return factory == free ? std::string() : free;
+#endif
 }
 
 // A stored ref -> the absolute path it names. Empty when the ref's root is

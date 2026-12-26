@@ -27,6 +27,8 @@
 #include <mutex>
 #include <optional>
 #include <thread>
+#elif defined(__linux__)
+#include "OxoLinuxPlatform.h"
 #endif
 
 namespace oxo::update {
@@ -217,6 +219,8 @@ private:
     bool cancelled_ = false, done_ = false;
     std::optional<std::string> body_;
 };
+#elif defined(__linux__)
+using HttpGet = oxo::lx::HttpGet;
 #endif
 
 } // namespace oxo::update

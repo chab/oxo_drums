@@ -1,0 +1,188 @@
+#!/usr/bin/env bash
+#
+# Builds the Linux distribution: ONE tar.gz holding a VST3 bundle with every
+# architecture inside (Contents/x86_64-linux + Contents/aarch64-linux, the
+# host loads its own), the free starter Factory/ library,
+# tools/linux_installer/install.sh and README.txt.
+# Run by .github/workflows/linux-release.yml; works the same on a Linux box:
+#
+#   tools/prepare_linux_installer build
+#       this machine's architecture -> dist/linux/<arch>/OxoDrums.vst3
+#   tools/prepare_linux_installer package [--arches "x86_64 aarch64"] <dir>...
+#       merges the bundles found under <dir>... + free Factory ->
+#       dist/linux/OxoDrums-<version>-<build>-Linux.tar.gz (+ .sha256)
+#
+# BUILD ON THE OLDEST SYSTEM YOU SUPPORT. A Linux binary needs the glibc it
+# was linked against or newer: the workflow builds in a Debian 12 container
+# (glibc 2.36: Debian 12+, Ubuntu 24.04+, Mint 22+, Fedora 37+, Arch...).
+# `build` refuses a .so needing more than OXO_MAX_GLIBC (default 2.36).
+#
+# STATIC C++ RUNTIME (-static-libstdc++ -static-libgcc), like the Windows
+# release's static CRT: otherwise the .so needs the GLIBCXX of the build
+# machine's GCC, which an older distribution lacks. A version script exports
+# only the three VST3 entry points: no C++ symbol (ours, or the copies of
+# std:: templates GCC makes visible) can bind to the host's own libstdc++.
+# OWN BUILD DIR (dist/linux/build-<arch>) for these flags; build_linux.sh's
+# OxoDrumsVST3/build is the developer's.
+#
+# Needs: CMake 3.25+, GCC 12+, pkg-config, the VSTGUI Linux X11/XCB/Cairo/
+# Pango/Fontconfig dev packages (build_linux.sh), objdump + readelf (binutils).
+#
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
+RES_DIR="$SCRIPT_DIR/linux_installer"
+DIST_DIR="$REPO_DIR/dist/linux"
+PBX="$REPO_DIR/OxoDrums.xcodeproj/project.pbxproj"
+FACTORY_SRC="$REPO_DIR/Shared/Resources/Factory"
+FACTORY_SECTIONS=(Samples Tracks Kits Pads)
+
+fail() { echo "ERROR: $*" >&2; exit 1; }
+
+[[ -f "$PBX" ]] || fail "not a repo checkout: missing $PBX"
+VERSION="${OXO_VERSION:-$(sed -n 's/.*MARKETING_VERSION = \([0-9.]*\);.*/\1/p' "$PBX" | head -1)}"
+BUILD_NUM="${OXO_BUILD:-$(sed -n 's/.*CURRENT_PROJECT_VERSION = \([0-9]*\);.*/\1/p' "$PBX" | head -1)}"
+[[ -n "$VERSION" && -n "$BUILD_NUM" ]] || fail "could not read MARKETING_VERSION / CURRENT_PROJECT_VERSION from $PBX"
+
+PRODUCT_FILE="OxoDrums"
+BUNDLE="$PRODUCT_FILE.vst3"
+OUT_NAME="$PRODUCT_FILE-$VERSION-$BUILD_NUM-Linux"
+
+build() {
+    local arch build_dir log bundle so syms glibc_max themes
+    arch="$(uname -m)"
+    build_dir="$DIST_DIR/build-$arch"
+    log="$DIST_DIR/build-$arch.log"
+    [[ -f "$REPO_DIR/third_party/vst3sdk/CMakeLists.txt" ]] \
+        || fail "VST3 SDK missing: git submodule update --init --recursive"
+    [[ -f "$REPO_DIR/OxoDrumsVST3/CMakeLists.txt" ]] || fail "OxoDrumsVST3/CMakeLists.txt missing"
+    rm -rf "$build_dir" "$DIST_DIR/$arch"
+    mkdir -p "$build_dir"
+
+    echo "==> Oxo Drums $VERSION ($BUILD_NUM), $arch: configuring"
+    printf '{ global: GetPluginFactory; ModuleEntry; ModuleExit; local: *; };\n' > "$build_dir/exports.map"
+    local static="-static-libstdc++ -static-libgcc -Wl,--version-script=$build_dir/exports.map"
+    cmake -S "$REPO_DIR/OxoDrumsVST3" -B "$build_dir" -DCMAKE_BUILD_TYPE=Release \
+        -DSMTG_CREATE_PLUGIN_LINK=OFF \
+        -DSMTG_RUN_VST_VALIDATOR=OFF \
+        -DCMAKE_MODULE_LINKER_FLAGS="$static" -DCMAKE_SHARED_LINKER_FLAGS="$static" \
+        > "$log" 2>&1 || { tail -30 "$log"; fail "configure failed"; }
+    echo "==> Building the plug-in and Steinberg's validator"
+    cmake --build "$build_dir" --target OxoDrumsVST3 validator -j"$(nproc)" >> "$log" 2>&1 \
+        || { grep -aE "error|Error" "$log" | head -30; fail "build failed"; }
+    grep -aE "warning:" "$log" | grep -v "/third_party/" | sort -u | head -20 || true
+
+    bundle="$build_dir/VST3/Release/$BUNDLE"
+    so="$bundle/Contents/$arch-linux/$PRODUCT_FILE.so"
+    echo "==> Checking the bundle"
+    [[ -f "$so" ]] || fail "missing $so"
+    [[ -f "$bundle/Contents/Resources/moduleinfo.json" ]] || fail "missing moduleinfo.json"
+    [[ -f "$bundle/Contents/Resources/Fonts/Michroma-Regular.ttf" ]] || fail "missing Michroma-Regular.ttf"
+    [[ -f "$bundle/Contents/Resources/Fonts/DSEG7Classic-Regular.ttf" ]] || fail "missing DSEG7Classic-Regular.ttf"
+    [[ -f "$bundle/Contents/Resources/init_slot.json" ]] || fail "missing init_slot.json"
+    [[ -f "$bundle/Contents/Resources/oxo_factory_banner.png" ]] || fail "missing oxo_factory_banner.png"
+    [[ -f "$bundle/Contents/Resources/start_desktop.png" ]] || fail "missing start_desktop.png"
+    themes="$(find "$bundle/Contents/Resources" -maxdepth 1 -name '[0-9][0-9].*.json' | wc -l)"
+    [[ "$themes" -gt 0 ]] || fail "no theme JSONs in Contents/Resources"
+    if readelf -d "$so" | grep -E "NEEDED.*(libstdc\+\+|libgcc_s)"; then
+        fail "the C++ runtime is not static"
+    fi
+    syms="$(objdump -T "$so")"
+    for entry in GetPluginFactory ModuleEntry ModuleExit; do
+        grep -q -E "\.text.* $entry$" <<< "$syms" || fail "$entry is not exported"
+    done
+    if grep -v "\*UND\*" <<< "$syms" | grep -E " _Z"; then
+        fail "C++ symbols are exported"
+    fi
+    glibc_max="$(grep -o -E 'GLIBC_[0-9.]+' <<< "$syms" | sed 's/GLIBC_//' | sort -V | tail -1)"
+    [[ "$(printf '%s\n' "$glibc_max" "${OXO_MAX_GLIBC:-2.36}" | sort -V | tail -1)" == "${OXO_MAX_GLIBC:-2.36}" ]] \
+        || fail "needs glibc $glibc_max, more than ${OXO_MAX_GLIBC:-2.36}: build on an older system"
+    echo "    $themes themes, needs glibc $glibc_max+, $(du -h "$so" | cut -f1) .so"
+
+    echo "==> Validator"
+    local home validator_bin
+    home="$(mktemp -d)" # keeps the user's library and settings out of it
+    validator_bin="$build_dir/bin/Release/validator"
+    [[ -x "$validator_bin" ]] || validator_bin="$build_dir/bin/validator"
+    HOME="$home" "$validator_bin" "$bundle" > "$DIST_DIR/validator-$arch.log" 2>&1 \
+        || { grep -aE "\[(Failed|Error)\]|Result:" "$DIST_DIR/validator-$arch.log" | head -20; rm -rf "$home"; fail "validator failed"; }
+    rm -rf "$home"
+    grep -a "Result:" "$DIST_DIR/validator-$arch.log"
+
+    echo "==> C++ test suites"
+    for suite in EngineCoreTests DrumsCoreTests GeistImportTests StepsEngineCoreTests; do
+        make -s -C "$REPO_DIR/$suite" clean
+        make -s -C "$REPO_DIR/$suite" test CXX=g++ | tail -2
+    done
+
+    mkdir -p "$DIST_DIR/$arch"
+    cp -R "$bundle" "$DIST_DIR/$arch/"
+    echo "==> $DIST_DIR/$arch/$BUNDLE"
+}
+
+package() {
+    local arches="x86_64 aarch64" dirs=() merged stage bundles arch b tarball section
+    while [[ $# -gt 0 ]]; do
+        case "$1" in
+            --arches) arches="$2"; shift 2 ;;
+            *) dirs+=("$1"); shift ;;
+        esac
+    done
+    [[ ${#dirs[@]} -gt 0 ]] || fail "package: no input folder"
+    mapfile -t bundles < <(find "${dirs[@]}" -type d -name "$BUNDLE" -prune | sort)
+    [[ ${#bundles[@]} -gt 0 ]] || fail "no $BUNDLE under ${dirs[*]}"
+    [[ -d "$FACTORY_SRC" ]] || fail "missing free Factory library: $FACTORY_SRC"
+    for section in "${FACTORY_SECTIONS[@]}"; do
+        [[ -d "$FACTORY_SRC/$section" ]] || fail "free Factory incomplete: missing $FACTORY_SRC/$section"
+    done
+
+    stage="$DIST_DIR/$OUT_NAME"
+    merged="$stage/$BUNDLE"
+    rm -rf "$stage" "$DIST_DIR/$OUT_NAME.tar.gz" "$DIST_DIR/$OUT_NAME.tar.gz.sha256"
+    mkdir -p "$stage"
+    echo "==> Merging ${#bundles[@]} bundle(s)"
+    cp -R "${bundles[0]}" "$merged"
+    for b in "${bundles[@]:1}"; do
+        # Everything but the binaries must be the same build of the same commit.
+        diff -r "$b/Contents/Resources" "$merged/Contents/Resources" > /dev/null \
+            || fail "$b: its Resources differ from ${bundles[0]}"
+        cp -R "$b/Contents/"*-linux "$merged/Contents/"
+    done
+    for arch in $arches; do
+        [[ -f "$merged/Contents/$arch-linux/$PRODUCT_FILE.so" ]] || fail "no $arch build among the inputs"
+    done
+
+    echo "==> Staging free Factory library"
+    cp -RL "$FACTORY_SRC" "$stage/Factory"
+    find "$stage/Factory" \( -name '.DS_Store' -o -name '.gitkeep' \) -delete
+    for section in "${FACTORY_SECTIONS[@]}"; do mkdir -p "$stage/Factory/$section"; done
+    if find "$stage" -type l | grep -q .; then
+        find "$stage" -type l >&2
+        fail "symlinks left in the staged tree"
+    fi
+
+    cp "$RES_DIR/install.sh" "$RES_DIR/README.txt" "$stage/"
+    # Artifacts drop permissions: set them here, the tar keeps them.
+    find "$stage" -type d -exec chmod 755 {} +
+    find "$stage" -type f -exec chmod 644 {} +
+    chmod 755 "$stage/install.sh" "$merged/Contents/"*-linux/*.so
+
+    echo "==> Archiving"
+    tarball="$DIST_DIR/$OUT_NAME.tar.gz"
+    tar --sort=name --owner=0 --group=0 --numeric-owner \
+        --mtime="@$(git -C "$REPO_DIR" log -1 --format=%ct 2>/dev/null || date +%s)" \
+        -C "$DIST_DIR" -czf "$tarball" "$OUT_NAME"
+    (cd "$DIST_DIR" && sha256sum "$OUT_NAME.tar.gz" > "$OUT_NAME.tar.gz.sha256")
+    tar -tzf "$tarball" | grep -E "\.so$|install\.sh$|README\.txt$|Factory/Samples/" | head -20 | sed 's/^/    /'
+    echo "==> $tarball ($(du -h "$tarball" | cut -f1))"
+    cat "$tarball.sha256"
+    [[ -n "${GITHUB_OUTPUT:-}" ]] && echo "name=$OUT_NAME" >> "$GITHUB_OUTPUT"
+    return 0
+}
+
+case "${1:-}" in
+    build) build ;;
+    package) shift; package "$@" ;;
+    *) sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
+esac

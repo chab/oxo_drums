@@ -363,7 +363,7 @@ inline VSTGUI::SharedPointer<VSTGUI::CFontDesc> Dseg7(double size) {
 // bounding box, so a size nudge moves geometry.
 // WIN32 only — the mac keeps the transcribed sizes exactly.
 inline double SnapFontSize(double size) {
-#if defined(_WIN32)
+#if defined(_WIN32) || defined(__linux__)
     return std::round(size);
 #else
     return size;
@@ -372,16 +372,29 @@ inline double SnapFontSize(double size) {
 // The mac knob/group labels use the SYSTEM font (semibold), not Michroma —
 // Segoe UI Semibold is the Windows equivalent (ships with Windows).
 inline VSTGUI::SharedPointer<VSTGUI::CFontDesc> SystemSemibold(double size) {
+#if defined(__linux__)
+    return VSTGUI::makeOwned<VSTGUI::CFontDesc>("sans-serif", SnapFontSize(size));
+#else
     return VSTGUI::makeOwned<VSTGUI::CFontDesc>("Segoe UI Semibold", SnapFontSize(size));
+#endif
 }
 // .weight(.bold) labels (MUTE/SOLO, COPY/CLEAR/LOAD/SAVE, slider labels).
 inline VSTGUI::SharedPointer<VSTGUI::CFontDesc> SystemBold(double size) {
+#if defined(__linux__)
+    return VSTGUI::makeOwned<VSTGUI::CFontDesc>("sans-serif", SnapFontSize(size),
+                                                VSTGUI::kBoldFace);
+#else
     return VSTGUI::makeOwned<VSTGUI::CFontDesc>("Segoe UI", SnapFontSize(size),
                                                 VSTGUI::kBoldFace);
+#endif
 }
 // .weight(.regular) — dialog body text (the preset browser's rows).
 inline VSTGUI::SharedPointer<VSTGUI::CFontDesc> SystemNormal(double size) {
+#if defined(__linux__)
+    return VSTGUI::makeOwned<VSTGUI::CFontDesc>("sans-serif", SnapFontSize(size));
+#else
     return VSTGUI::makeOwned<VSTGUI::CFontDesc>("Segoe UI", SnapFontSize(size));
+#endif
 }
 
 // SwiftUI .lineLimit(1) equivalent: drawString hard-clips at the cell edge,
@@ -2410,11 +2423,14 @@ public:
                 return VSTGUI::kMouseEventHandled;
             }
             if (submenuPanel_.pointInside(where)) return VSTGUI::kMouseEventHandled;
-            submenuItems_.clear();
-            invalid();
             if (!panel_.pointInside(where)) {
+                submenuItems_.clear();
                 hide();
                 return VSTGUI::kMouseDownEventHandledButDontNeedMovedOrUpEvents;
+            }
+            if (RowAt(items_, panel_, columns_, where) != submenuParent_) {
+                submenuItems_.clear();
+                invalid();
             }
             // Fall through: the click may also press a parent row.
         }
@@ -2728,6 +2744,8 @@ public:
     // The extension's repository link at the end of that row.
     std::function<void(const char *url)> onOpenURL;
     static constexpr const char *kChromeExtensionURL = "https://github.com/chab/oxo_chrome_extension.git";
+    static constexpr const char *kThemeEditorURL = "https://oxo-music.com/products/oxo_drums/theme_editor";
+    static constexpr const char *kThemeEditorLinkText = "oxo-music.com/products/oxo_drums/theme_editor";
     // Shortcuts tab (mac `DrumsShortcutsPane`): edits `shortcuts::Shared()`,
     // then asks the editor to save it.
     std::function<void()> onShortcutsChanged;
@@ -2827,6 +2845,7 @@ public:
         recording_ = -1;
         pressed_ = Pressed::kNone;
         pressInside_ = true;
+        SetHoverHand(false);
         setVisible(false);
         invalid();
     }
@@ -2921,12 +2940,32 @@ public:
         DrawDownChevron(context, layout.themeField, kTopBarMuted);
         DrawButton(context, layout.addButton, "Add...", Held(Pressed::kAdd), true);
         DrawButton(context, layout.deleteButton, "Delete", Held(Pressed::kDelete), themeDeletable_);
-        context->setFont(SystemNormal(kNoteFontPt * scale_));
-        context->setFontColor(Fade(kTopBarMuted, 0.78));
-        context->drawString("Create your own theme on oxo-music.com/products/oxo_drums/theme_editor,",
-                            layout.themeHint[0], VSTGUI::kLeftText);
-        context->drawString("save it as a file on your computer and add it here.",
-                            layout.themeHint[1], VSTGUI::kLeftText);
+        {
+            context->setFont(SystemNormal(kNoteFontPt * scale_));
+            const VSTGUI::CColor muted = Fade(kTopBarMuted, 0.78);
+            const char *prefix = "Create your own theme on ";
+            const double linkLeft = context->getStringWidth(prefix);
+            const double linkWidth = context->getStringWidth(kThemeEditorLinkText);
+            themeLinkLeft_ = linkLeft;
+            themeLinkWidth_ = linkWidth;
+            const VSTGUI::CRect &row = layout.themeHint[0];
+            context->setFontColor(muted);
+            context->drawString(prefix, VSTGUI::CRect(row.left, row.top, row.left + linkLeft, row.bottom),
+                                VSTGUI::kLeftText);
+            const VSTGUI::CRect link(row.left + linkLeft, row.top, row.left + linkLeft + linkWidth, row.bottom);
+            const VSTGUI::CColor linkColor = Held(Pressed::kThemeLink) ? kTopBarText : kBeige;
+            context->setFontColor(linkColor);
+            context->drawString(kThemeEditorLinkText, link, VSTGUI::kLeftText);
+            context->setFillColor(linkColor);
+            context->drawRect(VSTGUI::CRect(link.left, link.bottom - 3.0 * scale_, link.right,
+                                            link.bottom - 2.0 * scale_),
+                              VSTGUI::kDrawFilled);
+            context->setFontColor(muted);
+            context->drawString(",", VSTGUI::CRect(link.right, row.top, link.right + 10.0 * scale_, row.bottom),
+                                VSTGUI::kLeftText);
+            context->drawString("save it as a file on your computer and add it here.",
+                                layout.themeHint[1], VSTGUI::kLeftText);
+        }
         if (!themeError_.empty()) {
             context->setFontColor(kBeige);
             context->drawString(themeError_.c_str(), layout.themeError, VSTGUI::kLeftText);
@@ -2964,8 +3003,13 @@ public:
             context->setFont(SystemNormal(kNoteFontPt * scale_));
             const VSTGUI::CColor color = Held(Pressed::kLocalData) ? kBeige : Fade(kTopBarMuted, 0.78);
             context->setFontColor(color);
-            context->drawString(label.c_str(), layout.localDataLink, VSTGUI::kLeftText);
             const double tw = context->getStringWidth(label.c_str());
+            localDataWidth_ = tw;
+            context->drawString(label.c_str(),
+                                VSTGUI::CRect(layout.localDataLink.left, layout.localDataLink.top,
+                                              layout.localDataLink.left + tw + 4.0 * scale_,
+                                              layout.localDataLink.bottom),
+                                VSTGUI::kLeftText);
             context->setFillColor(color);
             context->drawRect(VSTGUI::CRect(layout.localDataLink.left, layout.localDataLink.bottom - 3.0 * scale_,
                                             layout.localDataLink.left + tw, layout.localDataLink.bottom - 2.0 * scale_),
@@ -3077,6 +3121,11 @@ public:
             invalid();
             return VSTGUI::kMouseEventHandled;
         }
+        if (layout.themeLink.pointInside(where)) {
+            pressed_ = Pressed::kThemeLink;
+            invalid();
+            return VSTGUI::kMouseEventHandled;
+        }
         if (layout.libraryChange.pointInside(where)) {
             pressed_ = Pressed::kLibraryChange;
             invalid();
@@ -3109,7 +3158,16 @@ public:
 
     VSTGUI::CMouseEventResult onMouseMoved(VSTGUI::CPoint &where,
                                            const VSTGUI::CButtonState &buttons) override {
-        if (!open_ || !(buttons & VSTGUI::kLButton)) return VSTGUI::kMouseEventNotHandled;
+        if (!open_) return VSTGUI::kMouseEventNotHandled;
+        if (!(buttons & VSTGUI::kLButton)) {
+            const Layout layout = LayoutNow();
+            const bool overLink = tab_ == Tab::kGeneral
+                                  && (layout.themeLink.pointInside(where)
+                                      || layout.chromeLink.pointInside(where)
+                                      || layout.localDataLink.pointInside(where));
+            SetHoverHand(overLink);
+            return VSTGUI::kMouseEventHandled;
+        }
         if (pressed_ != Pressed::kNone) {
             const Layout layout = LayoutNow();
             const VSTGUI::CRect &rect = PressedRect(layout, pressed_);
@@ -3151,6 +3209,7 @@ public:
                 case Pressed::kTheme: if (onOpenThemePicker) onOpenThemePicker(layout.themeField); break;
                 case Pressed::kAdd: if (onAddTheme) onAddTheme(); break;
                 case Pressed::kDelete: if (onDeleteTheme) onDeleteTheme(); break;
+                case Pressed::kThemeLink: if (onOpenURL) onOpenURL(kThemeEditorURL); break;
                 case Pressed::kLocalData: if (onOpenLocalData) onOpenLocalData(); break;
                 case Pressed::kLibraryChange: if (onChangeLibrary) onChangeLibrary(); break;
                 case Pressed::kLibraryDefault: if (onDefaultLibrary) onDefaultLibrary(); break;
@@ -3204,6 +3263,14 @@ public:
         return VSTGUI::kMouseEventHandled;
     }
 
+    VSTGUI::CMouseEventResult onMouseExited(VSTGUI::CPoint &where,
+                                            const VSTGUI::CButtonState &buttons) override {
+        (void)where;
+        (void)buttons;
+        SetHoverHand(false);
+        return VSTGUI::kMouseEventHandled;
+    }
+
     // Modal: nothing underneath may react to a wheel.
     void onMouseWheelEvent(VSTGUI::MouseWheelEvent &event) override {
         if (open_) event.consumed = true;
@@ -3231,7 +3298,7 @@ private:
         std::array<ShortcutRowRects, shortcuts::kCommandCount> rows;
         VSTGUI::CRect notice, restore;
         VSTGUI::CRect helpTooltips, chromeInput, chromeLink;
-        VSTGUI::CRect themeLabel, themeField, addButton, deleteButton, themeHint[2], themeError, localDataLink;
+        VSTGUI::CRect themeLabel, themeField, addButton, deleteButton, themeHint[2], themeLink, themeError, localDataLink;
         VSTGUI::CRect libraryLabel, libraryField, libraryChange, libraryDefault, libraryHint[2];
         VSTGUI::CRect colorLabel, colorField;
         VSTGUI::CRect widthLabel, widthField;
@@ -3380,6 +3447,8 @@ private:
             layout.themeHint[i] = VSTGUI::CRect(themeHintLeft, y, contentRight, y + LineHeight());
             y += LineHeight();
         }
+        layout.themeLink = VSTGUI::CRect(themeHintLeft + themeLinkLeft_, layout.themeHint[0].top,
+                                         themeHintLeft + themeLinkLeft_ + themeLinkWidth_, layout.themeHint[0].bottom);
         if (!themeError_.empty()) {
             layout.themeError = VSTGUI::CRect(themeHintLeft, y, contentRight, y + LineHeight());
             y += LineHeight();
@@ -3397,7 +3466,9 @@ private:
             y += LineHeight();
         }
         y += 8.0 * scale_;
-        layout.localDataLink = VSTGUI::CRect(contentLeft, y, contentLeft + 320.0 * scale_, y + LineHeight());
+        layout.localDataLink = VSTGUI::CRect(contentLeft, y,
+                                             contentLeft + (localDataWidth_ > 0.0 ? localDataWidth_ : 320.0 * scale_),
+                                             y + LineHeight());
         y += LineHeight();
         if (kShowsSequencerColorSetting) {
             y += 16.0 * scale_;
@@ -3526,9 +3597,14 @@ private:
 
     // Which button a press is on, and whether it still is.
     enum class Pressed {
-        kNone, kClose, kHelpTooltips, kChromeInput, kChromeLink, kColor, kTheme, kAdd, kDelete, kLocalData, kLibraryChange, kLibraryDefault,
+        kNone, kClose, kHelpTooltips, kChromeInput, kChromeLink, kColor, kTheme, kAdd, kDelete, kThemeLink, kLocalData, kLibraryChange, kLibraryDefault,
         kTabGeneral, kTabShortcuts, kShortcutField, kShortcutReset, kShortcutClear, kRestoreShortcuts
     };
+    void SetHoverHand(bool hand) {
+        if (hoverHand_ == hand) return;
+        hoverHand_ = hand;
+        if (VSTGUI::CFrame *f = getFrame()) f->setCursor(hand ? VSTGUI::kCursorHand : VSTGUI::kCursorDefault);
+    }
     // `row` = the Shortcuts row for the per-row buttons (-1 = any).
     bool Held(Pressed which, int row = -1) const {
         return pressed_ == which && pressInside_ && (row < 0 || pressedRow_ == row);
@@ -3549,6 +3625,7 @@ private:
             case Pressed::kTheme: return layout.themeField;
             case Pressed::kAdd: return layout.addButton;
             case Pressed::kDelete: return layout.deleteButton;
+            case Pressed::kThemeLink: return layout.themeLink;
             case Pressed::kLocalData: return layout.localDataLink;
             case Pressed::kLibraryChange: return layout.libraryChange;
             case Pressed::kLibraryDefault: return layout.libraryDefault;
@@ -3723,6 +3800,10 @@ private:
     mutable double chromeLabelEnd_ = 0.0;
     mutable double chromeLinkLeft_ = 0.0;
     mutable double chromeLinkWidth_ = 0.0;
+    mutable double themeLinkLeft_ = 0.0;
+    mutable double themeLinkWidth_ = 0.0;
+    mutable double localDataWidth_ = 0.0;
+    bool hoverHand_ = false;
     int colorHex_ = 0x5394A7;
     int uiMaxWidth_ = kUIMaxWidthRecommended;
     bool showsUIMaxWidth_ = kShowsUIMaxWidthSetting;
@@ -6643,6 +6724,68 @@ private:
     int mode_ = 0;
     bool pressed_ = false;
 };
+
+#if defined(__linux__)
+// Modal veil shown over the canvas while an external OS file/folder dialog
+// (zenity / kdialog) is open: blocks panel input so clicks cannot trigger
+// hidden edits, and tells the user how to bring the dialog back or cancel it.
+class LinuxDialogVeil : public VSTGUI::CView {
+public:
+    explicit LinuxDialogVeil(const VSTGUI::CRect &size) : VSTGUI::CView(size) {
+        setVisible(false);
+        setMouseEnabled(false);
+    }
+
+    void setActive(bool active) {
+        if (active_ == active) return;
+        active_ = active;
+        setVisible(active);
+        setMouseEnabled(active);
+        invalid();
+    }
+
+    bool isActive() const { return active_; }
+
+    void draw(VSTGUI::CDrawContext *context) override {
+        if (!active_) return;
+        BeginSmoothDraw(context);
+        const VSTGUI::CRect r = getViewSize();
+        context->setFillColor(VSTGUI::CColor(0, 0, 0, 140));
+        context->drawRect(r, VSTGUI::kDrawFilled);
+        const double w = 360.0;
+        const double h = 84.0;
+        const VSTGUI::CRect card(r.left + (r.getWidth() - w) * 0.5, r.top + (r.getHeight() - h) * 0.5,
+                                 r.left + (r.getWidth() + w) * 0.5, r.top + (r.getHeight() + h) * 0.5);
+        FillRound(context, card, 8.0, T.dialogBg);
+        StrokeRound(context, card, 8.0, T.dialogBorder, 1.0);
+        context->setFont(SystemBold(14.0));
+        context->setFontColor(T.dialogText);
+        context->drawString("A dialog is open", VSTGUI::CRect(card.left, card.top + 16.0, card.right, card.top + 40.0),
+                            VSTGUI::kCenterText, true);
+        context->setFont(SystemNormal(11.5));
+        context->setFontColor(T.dialogMutedText);
+        context->drawString("Alt+Tab to show it, Esc to close it",
+                            VSTGUI::CRect(card.left, card.top + 44.0, card.right, card.top + 66.0),
+                            VSTGUI::kCenterText, true);
+        setDirty(false);
+    }
+
+    VSTGUI::CMouseEventResult onMouseDown(VSTGUI::CPoint &, const VSTGUI::CButtonState &) override {
+        if (VSTGUI::CFrame *f = getFrame()) f->setFocusView(this);
+        return VSTGUI::kMouseEventHandled;
+    }
+    VSTGUI::CMouseEventResult onMouseMoved(VSTGUI::CPoint &, const VSTGUI::CButtonState &) override {
+        return VSTGUI::kMouseEventHandled;
+    }
+    VSTGUI::CMouseEventResult onMouseUp(VSTGUI::CPoint &, const VSTGUI::CButtonState &) override {
+        return VSTGUI::kMouseEventHandled;
+    }
+    void onMouseWheelEvent(VSTGUI::MouseWheelEvent &event) override { event.consumed = true; }
+
+private:
+    bool active_ = false;
+};
+#endif
 
 } // namespace winui
 } // namespace vst3

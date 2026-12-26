@@ -1972,6 +1972,8 @@ public:
     std::function<bool()> acceptsDrop;
     std::function<void(const std::string &path)> onDropFile;
     std::function<void()> onZoomCursor;
+    // Optional async drag runner (used on Linux where VSTGUI's x11frame::doDrag is a stub).
+    std::function<bool(VSTGUI::SharedPointer<VSTGUI::IDataPackage>, std::function<void()>)> onStartDrag;
 
     bool isOpen() const { return open_; }
     // The drag-out handle's drag is running (`doDrag` is modal): the editor's
@@ -2229,6 +2231,12 @@ public:
         SetDragHandleHovered(false);
         draggingOut_ = true;
         invalid();
+        if (onStartDrag && onStartDrag(package, [this]() {
+                draggingOut_ = false;
+                invalid();
+            })) {
+            return;
+        }
         doDrag(VSTGUI::DragDescription(package));
         draggingOut_ = false;
         invalid();

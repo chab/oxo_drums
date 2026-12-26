@@ -217,8 +217,10 @@ public:
     // A control's value for the readout strip (name, value).
     std::function<void(const std::string &, const std::string &)> onReadout;
 
-    enum GateCursor { kGateCursorArrow, kGateCursorEraser, kGateCursorSelect, kGateCursorMove, kGateCursorCopy,
-                      kGateCursorVelocity, kGateCursorZoom, kGateCursorResizeStart, kGateCursorResizeEnd };
+    enum GateCursor { kGateCursorArrow, kGateCursorPencil, kGateCursorEraser, kGateCursorSelect,
+                      kGateCursorMove, kGateCursorMoveDrag, kGateCursorCopy,
+                      kGateCursorVelocity, kGateCursorZoom, kGateCursorResizeStart, kGateCursorResizeEnd,
+                      kGateCursorFileDrag, kGateCursorFileCopy };
 
     // 30 Hz: the playhead, the launch fill and the armed tools' blink are
     // the only things that move without an edit.
@@ -780,6 +782,7 @@ public:
                 const int index = pressedPattern_;
                 pressedPattern_ = -1;
                 gesture_ = Gesture::kNone;
+                SetGateCursor(kGateCursorArrow);
                 if (onBeginPatternDrag) onBeginPatternDrag(index);
                 return;
             }
@@ -801,7 +804,20 @@ public:
         EndGesture();
         namespace S = DL::Sequencer;
         const VSTGUI::CPoint p = event.mousePosition;
-        SetGateCursor(S::kGrid.contains(p.x, p.y) ? GateHoverCursor(p, event.modifiers)
+        hoverPoint_ = p;
+        hoverInGrid_ = S::kGrid.contains(p.x, p.y);
+        SetGateCursor(hoverInGrid_ ? GateHoverCursor(p, event.modifiers)
+                      : S::kRulerHit.contains(p.x, p.y) ? kGateCursorZoom : kGateCursorArrow);
+    }
+
+    void onMouseEnterEvent(VSTGUI::MouseEnterEvent &event) override {
+        gateCursor_ = -1;
+        if (state_ == nullptr || gesture_ != Gesture::kNone) return;
+        namespace S = DL::Sequencer;
+        const VSTGUI::CPoint p = event.mousePosition;
+        hoverPoint_ = p;
+        hoverInGrid_ = S::kGrid.contains(p.x, p.y);
+        SetGateCursor(hoverInGrid_ ? GateHoverCursor(p, event.modifiers)
                       : S::kRulerHit.contains(p.x, p.y) ? kGateCursorZoom : kGateCursorArrow);
     }
 
@@ -825,6 +841,8 @@ public:
     void onMouseCancelEvent(VSTGUI::MouseCancelEvent &event) override {
         event.consumed = gesture_ != Gesture::kNone;
         EndGesture();
+        hoverInGrid_ = false;
+        SetGateCursor(kGateCursorArrow);
     }
 
     void onMouseWheelEvent(VSTGUI::MouseWheelEvent &event) override {
@@ -1389,15 +1407,19 @@ private:
         if (state_->lastStepMode != drumsmodel::LastStepMode::kOff || !GateCellAt(p, pad, step)) return kGateCursorArrow;
         if (modifiers.has(VSTGUI::ModifierKey::Shift)) return kGateCursorSelect;
         const bool control = modifiers.has(VSTGUI::ModifierKey::Control);
+        const bool alt = modifiers.has(VSTGUI::ModifierKey::Alt);
         GateResizeGrab grab;
-        if (!control && !modifiers.has(VSTGUI::ModifierKey::Alt) && GateResizeAt(p, grab))
+        if (!control && !alt && GateResizeAt(p, grab))
             return grab.end ? kGateCursorResizeEnd : kGateCursorResizeStart;
         drumsmodel::GateNote note;
-        if (!GateNoteAt(p, note)) return kGateCursorArrow;
+        if (!GateNoteAt(p, note)) {
+            if (control || alt || !SelectedGateNotes().empty()) return kGateCursorArrow;
+            return kGateCursorPencil;
+        }
         // A press with a selection elsewhere only deselects.
         if (!IsGateSelected(note.pad, note.step) && !SelectedGateNotes().empty()) return kGateCursorArrow;
         if (control) return kGateCursorVelocity;
-        return modifiers.has(VSTGUI::ModifierKey::Alt) ? kGateCursorCopy : kGateCursorMove;
+        return alt ? kGateCursorCopy : kGateCursorMove;
     }
 
     bool GateTravelled(const VSTGUI::CPoint &p) const {
@@ -1407,12 +1429,13 @@ private:
     int GateDragCursor(const VSTGUI::Modifiers &modifiers) const {
         switch (gateMode_) {
             case GateMode::kConsumed: return gateConsumedCursor_;
-            case GateMode::kNotePress: return modifiers.has(VSTGUI::ModifierKey::Alt) ? kGateCursorCopy : kGateCursorMove;
+            case GateMode::kPencil: return kGateCursorPencil;
+            case GateMode::kNotePress: return modifiers.has(VSTGUI::ModifierKey::Alt) ? kGateCursorCopy : kGateCursorMoveDrag;
             case GateMode::kLanePress:
             case GateMode::kLaneDrag: return kGateCursorVelocity;
             case GateMode::kEraser: return kGateCursorEraser;
             case GateMode::kMarquee: return kGateCursorSelect;
-            case GateMode::kMove: return modifiers.has(VSTGUI::ModifierKey::Alt) ? kGateCursorCopy : kGateCursorMove;
+            case GateMode::kMove: return modifiers.has(VSTGUI::ModifierKey::Alt) ? kGateCursorCopy : kGateCursorMoveDrag;
             case GateMode::kResize: return resizeEnd_ ? kGateCursorResizeEnd : kGateCursorResizeStart;
             default: return kGateCursorArrow;
         }
@@ -1931,6 +1954,11 @@ public:
     std::function<void()> onApplySwingOffer;
     std::function<void()> onDismissSwingOffer;
     std::function<void(const std::string &, const std::string &)> onReadout;
+    std::function<void(int cursor)> onCursor;
+
+    void ModifiersChanged(const VSTGUI::Modifiers &modifiers) {
+        if (sceneDragging_) UpdateSceneDragCursor(modifiers);
+    }
 
     void tick(double nowMs) {
         if (state_ == nullptr) return;
@@ -2051,6 +2079,7 @@ public:
             const VSTGUI::CPoint p = event.mousePosition;
             if (!sceneDragging_ && std::hypot(p.x - dragStart_.x, p.y - dragStart_.y) < kSceneDragThreshold) return;
             sceneDragging_ = true;
+            UpdateSceneDragCursor(event.modifiers);
             int target = -1;
             for (int scene = 0; scene < drumsmodel::kSceneCount; ++scene) {
                 if (DL::Scenes::Button(scene).contains(p.x, p.y)) target = scene == pressedScene_ ? -1 : scene;
@@ -2150,11 +2179,24 @@ public:
 private:
     static constexpr double kSceneDragThreshold = 3.0;
 
+    void UpdateSceneDragCursor(const VSTGUI::Modifiers &modifiers) {
+        const int next = modifiers.has(VSTGUI::ModifierKey::Alt)
+                             ? DrumsSequencerPanel::kGateCursorCopy
+                             : DrumsSequencerPanel::kGateCursorMoveDrag;
+        if (next == sceneDragCursor_) return;
+        sceneDragCursor_ = next;
+        if (onCursor) onCursor(next);
+    }
+
     void ResetSceneDrag() {
         const bool dragged = sceneDragging_;
         pressedScene_ = -1;
         sceneDragging_ = false;
         sceneDropTarget_ = -1;
+        if (sceneDragCursor_ != DrumsSequencerPanel::kGateCursorArrow) {
+            sceneDragCursor_ = DrumsSequencerPanel::kGateCursorArrow;
+            if (onCursor) onCursor(DrumsSequencerPanel::kGateCursorArrow);
+        }
         if (dragged) invalid();
     }
 
@@ -2183,6 +2225,7 @@ private:
     int pressedScene_ = -1;
     bool sceneDragging_ = false;
     int sceneDropTarget_ = -1;
+    int sceneDragCursor_ = DrumsSequencerPanel::kGateCursorArrow;
     int lastBlinkPhase_ = -1;
     double lastProgress_ = -2.0;
     double lastMeasure_ = -2.0;

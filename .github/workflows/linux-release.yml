@@ -1,0 +1,92 @@
+# Linux release: one tar.gz holding a VST3 bundle for x86_64 + aarch64 plus
+# the free starter Factory/ library (see tools/prepare_linux_installer).
+# Builds the open-source plug-in + free starter Factory ONLY (the paid Oxo
+# Factory is not in this repo and is packaged locally via
+# tools/prepare_linux_factory_installer).
+# Started by hand: Actions > Linux release > Run workflow, on the release tag
+# or branch. Artifacts: the tar.gz, its .sha256, and (on public repos) a build
+# provenance attestation.
+name: Linux release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+  attestations: write
+
+jobs:
+  build:
+    name: Build ${{ matrix.arch }}
+    strategy:
+      matrix:
+        include:
+          - { arch: x86_64, runner: ubuntu-24.04 }
+          - { arch: aarch64, runner: ubuntu-24.04-arm }
+    runs-on: ${{ matrix.runner }}
+    # The oldest system supported (glibc 2.36): what it builds runs on newer.
+    container: debian:12
+    timeout-minutes: 45
+    steps:
+      - name: Build tools
+        run: |
+          apt-get update -q
+          apt-get install -y -q --no-install-recommends build-essential cmake pkg-config git \
+            ca-certificates libx11-dev libfreetype-dev libxcb1-dev libxcb-util-dev \
+            libxcb-cursor-dev libxcb-keysyms1-dev libxcb-xkb-dev libxkbcommon-dev \
+            libxkbcommon-x11-dev libglib2.0-dev libcairo2-dev libpango1.0-dev libfontconfig1-dev
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - name: Build, check, validate, test
+        run: tools/prepare_linux_installer build
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: bundle-${{ matrix.arch }}
+          path: dist/linux/${{ matrix.arch }}/
+          if-no-files-found: error
+          retention-days: 7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: logs-${{ matrix.arch }}
+          path: |
+            dist/linux/build-${{ matrix.arch }}.log
+            dist/linux/validator-${{ matrix.arch }}.log
+          if-no-files-found: ignore
+          retention-days: 7
+
+  package:
+    name: Package
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: bundle-*
+          path: dist/linux/in
+      - name: Merge and archive
+        id: package
+        run: tools/prepare_linux_installer package dist/linux/in
+      # Build provenance attestations are only available on public repos for
+      # user-owned accounts; skipped automatically until the repo goes public.
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        if: ${{ !github.event.repository.private }}
+        with:
+          subject-path: dist/linux/${{ steps.package.outputs.name }}.tar.gz
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: dist/linux/${{ steps.package.outputs.name }}.tar.gz
+          archive: false
+          if-no-files-found: error
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: dist/linux/${{ steps.package.outputs.name }}.tar.gz.sha256
+          archive: false
+          if-no-files-found: error

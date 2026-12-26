@@ -15,6 +15,11 @@
 #include "OxoWinTheme.h"
 #include "OxoWinUi.h"
 #include "OxoWinUpdateCheck.h"
+#if defined(__linux__)
+#include "OxoLinuxPlatform.h"
+#include "OxoLinuxXdnd.h"
+#include "vstgui/lib/platform/iplatformframe.h"
+#endif
 #include "pluginterfaces/gui/iplugviewcontentscalesupport.h"
 #include "public.sdk/source/vst/vstguieditor.h"
 #include "vstgui/lib/controls/ctextedit.h"
@@ -274,7 +279,7 @@ private:
     void BeginPadDrag(int pad);
     void EndPadDrag();
     bool HandleOwnPadDrop(const VSTGUI::CPoint &where, bool copy);
-    void UpdateOwnPadDragTarget(const VSTGUI::CPoint &where, bool copy);
+    bool UpdateOwnPadDragTarget(const VSTGUI::CPoint &where, bool copy);
     // Engine tabs
     void RenameEngine(int engine);
     void OpenEngineMenu(int engine, const VSTGUI::CRect &tab);
@@ -296,7 +301,7 @@ private:
     void BeginPatternDrag(int pattern);
     void EndPatternDrag();
     int OwnPatternDragTarget(const VSTGUI::CPoint &where) const;
-    void UpdateOwnPatternDragTarget(const VSTGUI::CPoint &where);
+    bool UpdateOwnPatternDragTarget(const VSTGUI::CPoint &where);
     bool HandleOwnPatternDrop(const VSTGUI::CPoint &where, bool copy);
     void RequestInitializeEngine(int engine, int scope = oxo::drums::kEngineInitTrack);
     void SetEngineLevel(int engine, int db);
@@ -656,6 +661,14 @@ private:
     // the other 99.
     void OpenExportImportSubmenu();
     void OnExportImportSubmenuSelection(int index);
+    enum class FileDialogMode { kOpenFile, kSaveFile, kSelectDirectory };
+    struct FileDialogFilter {
+        std::string label;
+        std::string ext;
+    };
+    void RunFileDialog(FileDialogMode mode, const std::string &title, const std::string &initialDir,
+                       const std::string &defaultName, const std::vector<FileDialogFilter> &filters,
+                       std::function<void(const std::filesystem::path &)> onChosen);
     void RunExportCurrentPresetDialog();
     void RunExportAllPresetsDialog();
     void RunImportOnePresetDialog();
@@ -888,11 +901,16 @@ private:
     bool editGroupOpen_ = false;
     // The gate grid's custom cursors (VSTGUI has no eraser and maps
     // kCursorCopy to the arrow on Windows); created on first use.
+    void* gatePencilCursor_ = nullptr;
+    void* gateMoveCursor_ = nullptr;
+    void* gateMoveDragCursor_ = nullptr;
     void* gateEraserCursor_ = nullptr;
     void* gateCopyCursor_ = nullptr;
     void* gateResizeStartCursor_ = nullptr;
     void* gateResizeEndCursor_ = nullptr;
     void* gateZoomCursor_ = nullptr;
+    void* gateFileDragCursor_ = nullptr;
+    void* gateFileCopyCursor_ = nullptr;
     winui::DrumsPadsPanel* padsPanel_ = nullptr;
     winui::DrumsSequencerPanel* sequencerPanel_ = nullptr;
     winui::DrumsSceneBar* sceneBar_ = nullptr;
@@ -1001,6 +1019,169 @@ private:
             if (event.type == VSTGUI::EventType::MouseDown && onMouseDown) onMouseDown(event.mousePosition);
         }
     };
+#if defined(__linux__)
+    struct LinuxDragObserver : VSTGUI::IMouseObserver {
+        VSTGUI::SharedPointer<VSTGUI::IDataPackage> package;
+        std::function<void()> onEnd;
+        std::function<void(VSTGUI::DragOperation, bool outside)> onCursor;
+        oxo::lx::XdndSource xdnd;
+        VSTGUI::CPoint lastPhysPos;
+        VSTGUI::Modifiers lastModifiers;
+        bool active = false;
+        bool inFrame = false;
+        bool entered = false;
+
+        bool Active() const { return active; }
+
+        bool Begin(VSTGUI::CFrame *f, VSTGUI::SharedPointer<VSTGUI::IDataPackage> pkg,
+                   const std::vector<std::string> &paths, std::function<void()> endCb,
+                   std::function<void(VSTGUI::DragOperation, bool outside)> cursorCb = {}) {
+            if (f == nullptr || !pkg || active) return false;
+            package = std::move(pkg);
+            onEnd = std::move(endCb);
+            onCursor = std::move(cursorCb);
+            active = true;
+            inFrame = true;
+            entered = false;
+            xdnd.Start(paths);
+            VSTGUI::CPoint pos;
+            VSTGUI::Modifiers mods;
+            if (auto *platform = f->getPlatformFrame()) {
+                platform->getCurrentMousePosition(pos);
+                platform->getCurrentModifiers(mods);
+            }
+            lastPhysPos = pos;
+            lastModifiers = mods;
+            if (auto target = f->getDropTarget()) {
+                VSTGUI::DragEventData data{package.get(), pos, mods};
+                const auto op = target->onDragEnter(data);
+                entered = true;
+                UpdateCursor(f, op, false);
+            }
+            return true;
+        }
+
+        void ModifiersChanged(VSTGUI::CFrame *f, VSTGUI::Modifiers mods) {
+            if (!active || !inFrame || !entered || f == nullptr) return;
+            lastModifiers = mods;
+            if (auto target = f->getDropTarget()) {
+                const auto op = target->onDragMove(VSTGUI::DragEventData{package.get(), lastPhysPos, mods});
+                UpdateCursor(f, op, false);
+            }
+        }
+
+        void Cancel(VSTGUI::CFrame *f) {
+            if (!active) return;
+            if (f != nullptr && entered) {
+                if (auto target = f->getDropTarget()) {
+                    target->onDragLeave(VSTGUI::DragEventData{package.get(), lastPhysPos, lastModifiers});
+                }
+            }
+            xdnd.Cancel();
+            Finish(f);
+        }
+
+        void Poll() { xdnd.Poll(); }
+
+        void onMouseEntered(VSTGUI::CView *, VSTGUI::CFrame *) override {}
+        void onMouseExited(VSTGUI::CView *, VSTGUI::CFrame *) override {}
+        void onMouseEvent(VSTGUI::MouseEvent &event, VSTGUI::CFrame *f) override {
+            if (!active || f == nullptr) return;
+            if (event.type == VSTGUI::EventType::MouseMove) {
+                event.consumed = true;
+                // CFrame::dispatchMouseMoveEvent passes design coords to mouse
+                // observers; convert back to physical frame pixels so every
+                // IDropTarget receives the same coordinate space as Win32/XDnD.
+                VSTGUI::CPoint phys = event.mousePosition;
+                f->getTransform().transform(phys);
+                lastPhysPos = phys;
+                lastModifiers = event.modifiers;
+                const bool inside = phys.x >= 0.0 && phys.y >= 0.0 &&
+                                    phys.x <= f->getWidth() && phys.y <= f->getHeight();
+                auto target = f->getDropTarget();
+                VSTGUI::DragEventData data{package.get(), phys, event.modifiers};
+                if (inside) {
+                    if (!inFrame) {
+                        xdnd.LeaveExternal();
+                        inFrame = true;
+                        entered = false;
+                    }
+                    VSTGUI::DragOperation op = VSTGUI::DragOperation::None;
+                    if (target) {
+                        if (!entered) {
+                            op = target->onDragEnter(data);
+                            entered = true;
+                        } else {
+                            op = target->onDragMove(data);
+                        }
+                    }
+                    UpdateCursor(f, op, false);
+                } else {
+                    if (inFrame) {
+                        if (target && entered) target->onDragLeave(data);
+                        inFrame = false;
+                        entered = false;
+                    }
+                    const bool accepted = xdnd.UpdateExternal();
+                    UpdateCursor(f, accepted ? VSTGUI::DragOperation::Copy : VSTGUI::DragOperation::None, true);
+                }
+            } else if (event.type == VSTGUI::EventType::MouseUp) {
+                event.consumed = true;
+                // CFrame::dispatchMouseUpEvent passes physical frame pixels
+                // straight to mouse observers (without inverse-transforming).
+                const VSTGUI::CPoint phys = event.mousePosition;
+                lastPhysPos = phys;
+                lastModifiers = event.modifiers;
+                const bool inside = phys.x >= 0.0 && phys.y >= 0.0 &&
+                                    phys.x <= f->getWidth() && phys.y <= f->getHeight();
+                if (inside && inFrame) {
+                    if (auto target = f->getDropTarget()) {
+                        target->onDrop(VSTGUI::DragEventData{package.get(), phys, event.modifiers});
+                    }
+                    xdnd.Cancel();
+                } else {
+                    if (inFrame && entered) {
+                        if (auto target = f->getDropTarget()) {
+                            target->onDragLeave(VSTGUI::DragEventData{package.get(), phys, event.modifiers});
+                        }
+                    }
+                    xdnd.DropExternal();
+                }
+                Finish(f);
+            } else if (event.type == VSTGUI::EventType::MouseCancel) {
+                event.consumed = true;
+                Cancel(f);
+            }
+        }
+
+    private:
+        void UpdateCursor(VSTGUI::CFrame *f, VSTGUI::DragOperation op, bool outside) const {
+            if (onCursor) {
+                onCursor(op, outside);
+                return;
+            }
+            if (op == VSTGUI::DragOperation::Copy) f->setCursor(VSTGUI::kCursorCopy);
+            else if (op == VSTGUI::DragOperation::Move) f->setCursor(VSTGUI::kCursorSizeAll);
+            else f->setCursor(VSTGUI::kCursorNotAllowed);
+        }
+
+        void Finish(VSTGUI::CFrame *f) {
+            if (f != nullptr) f->setCursor(VSTGUI::kCursorDefault);
+            active = false;
+            inFrame = false;
+            entered = false;
+            package = nullptr;
+            onCursor = nullptr;
+            auto cb = std::move(onEnd);
+            onEnd = nullptr;
+            if (cb) cb();
+        }
+    };
+    LinuxDragObserver linuxDrag_;
+    bool StartLinuxDrag(VSTGUI::SharedPointer<VSTGUI::IDataPackage> package,
+                        const std::vector<std::string> &paths, std::function<void()> onEnd,
+                        std::function<void(VSTGUI::DragOperation, bool outside)> onCursor = {});
+#endif
     ClickObserver clickObserver_;
     FocusZone focusZone_ = FocusZone::kNone;
     void NoteClick(const VSTGUI::CPoint &point);
@@ -1199,8 +1380,12 @@ private:
     winui::TipsDialog* tipsDialog_ = nullptr;
     // The confirm/prompt layer and the prompt's field (same CTextEdit trick).
     winui::ModalDialog* modalDialog_ = nullptr;
-#if defined(_WIN32)
+#if defined(_WIN32) || defined(__linux__)
     update::HttpGet updateCheck_;
+#endif
+#if defined(__linux__)
+    oxo::lx::Dialogs linuxDialogs_;
+    winui::LinuxDialogVeil* linuxDialogVeil_ = nullptr;
 #endif
     // The "Checking…" dialog is the one on screen (its result replaces it).
     bool updateCheckDialogOpen_ = false;

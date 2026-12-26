@@ -180,6 +180,13 @@ constexpr auto CursorSizeAllNames = //
     "x11platform cursor tables")
 
 oxo_patch_replace(_x11platform
+"constexpr auto CursorHandNames = //
+	CharPtrArray<4> {\"openhand\", \"hand1\", \"all_scroll\", \"all-scroll\"};"
+"constexpr auto CursorHandNames = //
+	CharPtrArray<4> {\"pointer\", \"hand2\", \"pointing_hand\", \"hand1\"};"
+    "x11platform kCursorHand pointing finger")
+
+oxo_patch_replace(_x11platform
 "			case kCursorCrosshair:
 			case kCursorSizeAll:
 				cursorID = makeCursor (impl->cursorContext, CursorSizeAllNames);

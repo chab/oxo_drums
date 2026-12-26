@@ -346,7 +346,7 @@ public:
                     }
                     context->restoreGlobalState();
                     if (ButtonLit(PressButton::kFactoryBanner)) {
-                        FillRound(context, banner, 5.0, Fade(T.browserText, 0.12));
+                        FillRound(context, FactoryBannerLinkRect(list), 4.0, Fade(T.browserText, 0.14));
                     }
                 }
             }
@@ -431,7 +431,7 @@ public:
         if (files.pointInside(p)) {
             const int row = RowAt(files, (int)model_.files.size(), fileScroll_, p);
             if (row < 0) {
-                if (!right && !filesBusy_ && HasFactoryBanner() && FactoryBannerRect(files).pointInside(p)) {
+                if (!right && !filesBusy_ && HasFactoryBanner() && FactoryBannerLinkRect(files).pointInside(p)) {
                     BeginButtonPress(PressButton::kFactoryBanner, p);
                     event.consumed = true;
                 }
@@ -457,7 +457,7 @@ public:
         UpdateTooltip(p, pressing);
         if (!pressing && !filesBusy_ && pressedButton_ == PressButton::kNone && HasFactoryBanner()) {
             const VSTGUI::CRect files = DL::Browser::kFiles.rect();
-            SetBannerHover(files.pointInside(p) && FactoryBannerRect(files).pointInside(p));
+            SetBannerHover(files.pointInside(p) && FactoryBannerLinkRect(files).pointInside(p));
         } else if (pressedButton_ != PressButton::kFactoryBanner) {
             SetBannerHover(false);
         }
@@ -874,6 +874,10 @@ private:
         const double top = list.top + (double)model_.files.size() * B::kRowHeight + B::kFactoryBannerTopMargin - fileScroll_;
         return VSTGUI::CRect(x, top, x + B::kFactoryBannerWidth, top + B::kFactoryBannerHeight);
     }
+    VSTGUI::CRect FactoryBannerLinkRect(const VSTGUI::CRect &list) const {
+        const VSTGUI::CRect banner = FactoryBannerRect(list);
+        return VSTGUI::CRect(banner.left + 13.0, banner.top + 100.0, banner.left + 173.0, banner.top + 120.0);
+    }
     void SetBannerHover(bool hovering) {
         if (hovering == bannerHover_) return;
         bannerHover_ = hovering;
@@ -931,7 +935,7 @@ private:
         if (button == PressButton::kRefresh) return RefreshZoneRect();
         if (button == PressButton::kFactoryBanner) {
             const VSTGUI::CRect list = DL::Browser::kFiles.rect();
-            VSTGUI::CRect r = FactoryBannerRect(list);
+            VSTGUI::CRect r = FactoryBannerLinkRect(list);
             r.top = std::max(r.top, list.top);
             r.bottom = std::min(r.bottom, list.bottom);
             return r;

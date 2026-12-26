@@ -1761,6 +1761,9 @@ Steinberg::tresult PLUGIN_API OxoDrumsEditorViewWin::onSize(Steinberg::ViewRect*
     if (newSize == nullptr) {
         return Steinberg::kInvalidArgument;
     }
+    if (newSize->getWidth() <= 0 || newSize->getHeight() <= 0) {
+        return kResultTrue;
+    }
     // NOT VSTGUIEditor::onSize: it does frame->setSize(PHYSICAL width/height)
     // while the frame still carries the PREVIOUS zoom transform, and CFrame::
     // setZoom then derives the design size as currentSize / oldZoom. Chained,
@@ -1854,6 +1857,21 @@ void OxoDrumsEditorViewWin::onIdle() {
         if (bits != gateModifierBits_) {
             gateModifierBits_ = bits;
             sequencerPanel_->ModifiersChanged(modifiers);
+        }
+    }
+#elif defined(__linux__)
+    if (sequencerPanel_ != nullptr && frame != nullptr) {
+        if (auto *platform = frame->getPlatformFrame()) {
+            VSTGUI::Modifiers modifiers;
+            if (platform->getCurrentModifiers(modifiers)) {
+                const int bits = (modifiers.has(VSTGUI::ModifierKey::Shift) ? 1 : 0)
+                               | (modifiers.has(VSTGUI::ModifierKey::Control) ? 2 : 0)
+                               | (modifiers.has(VSTGUI::ModifierKey::Alt) ? 4 : 0);
+                if (bits != gateModifierBits_) {
+                    gateModifierBits_ = bits;
+                    sequencerPanel_->ModifiersChanged(modifiers);
+                }
+            }
         }
     }
 #endif

@@ -84,6 +84,9 @@ smtg_enable_vst3_sdk()
 if(SMTG_LINUX AND NOT TARGET vstgui)
     add_subdirectory(${vst3sdk_SOURCE_DIR}/vstgui4 ${PROJECT_BINARY_DIR}/vstgui4)
 endif()
+if(SMTG_LINUX AND TARGET vstgui)
+    include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/PatchLinuxVstgui.cmake")
+endif()
 
 # VSTGUI builds with -Werror; newer clangs surface warnings in its code that
 # we cannot fix upstream. Downgrade them to warnings for the SDK's UI libs.

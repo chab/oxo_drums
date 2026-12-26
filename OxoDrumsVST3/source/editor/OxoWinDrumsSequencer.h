@@ -780,6 +780,7 @@ public:
                 const int index = pressedPattern_;
                 pressedPattern_ = -1;
                 gesture_ = Gesture::kNone;
+                SetGateCursor(kGateCursorArrow);
                 if (onBeginPatternDrag) onBeginPatternDrag(index);
                 return;
             }
@@ -801,7 +802,20 @@ public:
         EndGesture();
         namespace S = DL::Sequencer;
         const VSTGUI::CPoint p = event.mousePosition;
-        SetGateCursor(S::kGrid.contains(p.x, p.y) ? GateHoverCursor(p, event.modifiers)
+        hoverPoint_ = p;
+        hoverInGrid_ = S::kGrid.contains(p.x, p.y);
+        SetGateCursor(hoverInGrid_ ? GateHoverCursor(p, event.modifiers)
+                      : S::kRulerHit.contains(p.x, p.y) ? kGateCursorZoom : kGateCursorArrow);
+    }
+
+    void onMouseEnterEvent(VSTGUI::MouseEnterEvent &event) override {
+        gateCursor_ = -1;
+        if (state_ == nullptr || gesture_ != Gesture::kNone) return;
+        namespace S = DL::Sequencer;
+        const VSTGUI::CPoint p = event.mousePosition;
+        hoverPoint_ = p;
+        hoverInGrid_ = S::kGrid.contains(p.x, p.y);
+        SetGateCursor(hoverInGrid_ ? GateHoverCursor(p, event.modifiers)
                       : S::kRulerHit.contains(p.x, p.y) ? kGateCursorZoom : kGateCursorArrow);
     }
 
@@ -825,6 +839,8 @@ public:
     void onMouseCancelEvent(VSTGUI::MouseCancelEvent &event) override {
         event.consumed = gesture_ != Gesture::kNone;
         EndGesture();
+        hoverInGrid_ = false;
+        SetGateCursor(kGateCursorArrow);
     }
 
     void onMouseWheelEvent(VSTGUI::MouseWheelEvent &event) override {

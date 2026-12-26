@@ -1,0 +1,412 @@
+# Patches for VSTGUI's Linux X11/Cairo backend (third_party/vst3sdk is a
+# read-only submodule, so we compile generated copies into the build tree and
+# swap them into the `vstgui` target, matching the AUv2 patch pattern).
+#
+# Fixes applied:
+# 1. x11platform.cpp / x11frame.cpp: Cairo XCB device lifetime on editor
+#    close/reopen (`CairoGraphicsDeviceFactory::addDevice` kept a reference
+#    forever across `xcb_disconnect()`, leaving a zombie `cairo_xcb_connection_t`
+#    whose freed `xcb_connection_t` triggered cairo-xcb-screen asserts and
+#    pthread_mutex_lock aborts on reopen/resize); reset cached cursor XIDs and
+#    handles in `RunLoop::Impl::exit()`; split `kCursorSizeAll` (4-way move)
+#    from `kCursorCrosshair` (marquee select).
+# 2. x11frame.cpp / x11utils.cpp: clamp/round resize sizes to >= 1 and flush
+#    the window surface before resizing; forward unconsumed X11 KeyPress /
+#    KeyRelease events to the host parent window (keeps DAW Spacebar transport
+#    working when the plugin has focus); implement `Frame::getCurrentModifiers`
+#    via `xcb_query_pointer` so stationary modifier changes update cursors;
+#    remove `XCB_EVENT_MASK_POINTER_MOTION_HINT` + leaked `xcb_get_motion_events`;
+#    destroy child X11 window on `~ChildWindow`.
+
+if(NOT SMTG_LINUX OR NOT TARGET vstgui)
+    return()
+endif()
+
+set(OXO_VSTGUI_LINUX_DIR "${vst3sdk_SOURCE_DIR}/vstgui4/vstgui/lib/platform/linux")
+set(OXO_VSTGUI_PATCH_DIR "${PROJECT_BINARY_DIR}/vstgui_patched")
+file(MAKE_DIRECTORY "${OXO_VSTGUI_PATCH_DIR}")
+
+function(oxo_patch_replace VAR_NAME ANCHOR REPLACEMENT LABEL)
+    string(FIND "${${VAR_NAME}}" "${ANCHOR}" _pos)
+    if(_pos EQUAL -1)
+        message(FATAL_ERROR "[Oxo] Linux VSTGUI patch anchor not found (${LABEL})")
+    endif()
+    string(REPLACE "${ANCHOR}" "${REPLACEMENT}" _out "${${VAR_NAME}}")
+    set(${VAR_NAME} "${_out}" PARENT_SCOPE)
+endfunction()
+
+function(oxo_swap_vstgui_source REL_NAME PATCHED_PATH)
+    get_target_property(_sources vstgui SOURCES)
+    set(_found FALSE)
+    set(_new_sources "")
+    foreach(_src IN LISTS _sources)
+        if(_src STREQUAL "platform/linux/${REL_NAME}" OR _src STREQUAL "${OXO_VSTGUI_LINUX_DIR}/${REL_NAME}")
+            list(APPEND _new_sources "${PATCHED_PATH}")
+            set(_found TRUE)
+        else()
+            list(APPEND _new_sources "${_src}")
+        endif()
+    endforeach()
+    if(NOT _found)
+        message(FATAL_ERROR "[Oxo] platform/linux/${REL_NAME} not found in vstgui target SOURCES")
+    endif()
+    set_target_properties(vstgui PROPERTIES SOURCES "${_new_sources}")
+endfunction()
+
+# ---- 1. x11platform.cpp ------------------------------------------------------
+file(READ "${OXO_VSTGUI_LINUX_DIR}/x11platform.cpp" _x11platform)
+
+oxo_patch_replace(_x11platform
+"	std::array<xcb_cursor_t, CCursorType::kCursorIBeam + 1> cursors {{XCB_CURSOR_NONE}};"
+"	std::array<xcb_cursor_t, CCursorType::kCursorCrosshair + 1> cursors {{XCB_CURSOR_NONE}};"
+    "x11platform cursors array size includes kCursorCrosshair")
+
+oxo_patch_replace(_x11platform
+"		cairo_device_finish (device);
+		cairo_device_destroy (device);
+		device = nullptr;
+
+		if (xcbConnection)
+		{
+			if (xkbUnprocessedState)
+				xkb_state_unref (xkbUnprocessedState);
+			if (xkbState)
+				xkb_state_unref (xkbState);
+			if (xkbKeymap)
+				xkb_keymap_unref (xkbKeymap);
+			if (xkbContext)
+				xkb_context_unref (xkbContext);
+			if (cursorContext)
+			{
+				for (auto c : cursors)
+				{
+					if (c != XCB_CURSOR_NONE)
+						xcb_free_cursor (xcbConnection, c);
+				}
+				xcb_cursor_context_free (cursorContext);
+			}
+
+			xcb_disconnect (xcbConnection);
+		}
+		runLoop->unregisterEventHandler (this);
+		runLoop = nullptr;"
+"		if (device)
+		{
+			cairo_device_finish (device);
+			cairo_device_destroy (device);
+			device = nullptr;
+		}
+
+		if (xcbConnection)
+		{
+			if (xkbUnprocessedState)
+			{
+				xkb_state_unref (xkbUnprocessedState);
+				xkbUnprocessedState = nullptr;
+			}
+			if (xkbState)
+			{
+				xkb_state_unref (xkbState);
+				xkbState = nullptr;
+			}
+			if (xkbKeymap)
+			{
+				xkb_keymap_unref (xkbKeymap);
+				xkbKeymap = nullptr;
+			}
+			if (xkbContext)
+			{
+				xkb_context_unref (xkbContext);
+				xkbContext = nullptr;
+			}
+			if (cursorContext)
+			{
+				for (auto c : cursors)
+				{
+					if (c != XCB_CURSOR_NONE)
+						xcb_free_cursor (xcbConnection, c);
+				}
+				cursors.fill (XCB_CURSOR_NONE);
+				xcb_cursor_context_free (cursorContext);
+				cursorContext = nullptr;
+			}
+
+			xcb_disconnect (xcbConnection);
+			xcbConnection = nullptr;
+		}
+		windowEventHandlerMap.clear ();
+		runLoop->unregisterEventHandler (this);
+		runLoop = nullptr;"
+    "x11platform RunLoop::Impl::exit")
+
+oxo_patch_replace(_x11platform
+"constexpr auto CursorSizeAllNames = //
+	CharPtrArray<4> {\"cross\", \"diamond-cross\", \"cross-reverse\", \"crosshair\"};"
+"constexpr auto CursorCrosshairNames = //
+	CharPtrArray<4> {\"crosshair\", \"cross\", \"tcross\", \"diamond-cross\"};
+constexpr auto CursorSizeAllNames = //
+	CharPtrArray<5> {\"fleur\", \"move\", \"all-scroll\", \"size_all\", \"grab\"};"
+    "x11platform cursor tables")
+
+oxo_patch_replace(_x11platform
+"			case kCursorCrosshair:
+			case kCursorSizeAll:
+				cursorID = makeCursor (impl->cursorContext, CursorSizeAllNames);
+				break;"
+"			case kCursorCrosshair:
+				cursorID = makeCursor (impl->cursorContext, CursorCrosshairNames);
+				break;
+			case kCursorSizeAll:
+				cursorID = makeCursor (impl->cursorContext, CursorSizeAllNames);
+				break;"
+    "x11platform kCursorCrosshair vs kCursorSizeAll")
+
+oxo_patch_replace(_x11platform
+"void RunLoop::setDevice (cairo_device_t* device)
+{
+	if (impl->device != device)
+	{
+		cairo_device_destroy (impl->device);
+		impl->device = cairo_device_reference (device);
+	}
+}"
+"void RunLoop::setDevice (cairo_device_t* device)
+{
+	if (impl->device != device)
+	{
+		if (impl->device)
+			cairo_device_destroy (impl->device);
+		impl->device = device ? cairo_device_reference (device) : nullptr;
+	}
+}"
+    "x11platform RunLoop::setDevice")
+
+set(_x11platform_out "${OXO_VSTGUI_PATCH_DIR}/x11platform.cpp")
+file(WRITE "${_x11platform_out}" "${_x11platform}")
+oxo_swap_vstgui_source("x11platform.cpp" "${_x11platform_out}")
+
+# ---- 2. x11frame.cpp ---------------------------------------------------------
+file(READ "${OXO_VSTGUI_LINUX_DIR}/x11frame.cpp" _x11frame)
+
+oxo_patch_replace(_x11frame
+"#include <unordered_map>"
+"#include <algorithm>
+#include <array>
+#include <cmath>
+#include <unordered_map>"
+    "x11frame includes")
+
+oxo_patch_replace(_x11frame
+"		device =
+			getPlatformFactory ().asLinuxFactory ()->getCairoGraphicsDeviceFactory ().addDevice (
+				cairo_surface_get_device (s));
+		onSizeChanged (window.getSize ());
+	}
+
+	void onSizeChanged (const CPoint& size)
+	{
+		cairo_xcb_surface_set_size (windowSurface, size.x, size.y);
+		backBuffer = Cairo::SurfaceHandle (cairo_surface_create_similar (
+			windowSurface, CAIRO_CONTENT_COLOR_ALPHA, size.x, size.y));
+		backBufferSize.setSize (size);
+		auto cairoDevice = std::static_pointer_cast<CairoGraphicsDevice> (device);
+		drawContext = std::make_shared<CairoGraphicsDeviceContext> (*cairoDevice, backBuffer);
+	}
+
+	void draw (const CInvalidRectList& dirtyRects, IPlatformFrameCallback* frame)
+	{
+		drawContext->beginDraw ();"
+"		auto* cairoDev = cairo_surface_get_device (s);
+		RunLoop::instance ().setDevice (cairoDev);
+		device = std::make_shared<CairoGraphicsDevice> (cairoDev);
+		onSizeChanged (window.getSize ());
+	}
+
+	void onSizeChanged (const CPoint& size)
+	{
+		const int w = std::max (1, static_cast<int> (std::lround (size.x)));
+		const int h = std::max (1, static_cast<int> (std::lround (size.y)));
+		cairo_surface_flush (windowSurface);
+		cairo_xcb_surface_set_size (windowSurface, w, h);
+		backBuffer = Cairo::SurfaceHandle (cairo_surface_create_similar (
+			windowSurface, CAIRO_CONTENT_COLOR_ALPHA, w, h));
+		backBufferSize.setSize (CPoint (w, h));
+		auto cairoDevice = std::static_pointer_cast<CairoGraphicsDevice> (device);
+		drawContext = std::make_shared<CairoGraphicsDeviceContext> (*cairoDevice, backBuffer);
+	}
+
+	void draw (const CInvalidRectList& dirtyRects, IPlatformFrameCallback* frame)
+	{
+		if (!drawContext || dirtyRects.data ().empty ())
+			return;
+		drawContext->beginDraw ();"
+    "x11frame DrawHandler")
+
+oxo_patch_replace(_x11frame
+"	ChildWindow window;
+	DrawHandler drawHandler;
+	DoubleClickDetector doubleClickDetector;
+	IPlatformFrameCallback* frame;
+	std::unique_ptr<GenericOptionMenuTheme> genericOptionMenuTheme;
+	SharedPointer<RedrawTimerHandler> redrawTimer;
+	RectList dirtyRects;
+	CCursorType currentCursor {kCursorDefault};
+	uint32_t pointerGrabed {0};
+	XdndHandler dndHandler;
+
+	//------------------------------------------------------------------------
+	Impl (::Window parent, CPoint size, IPlatformFrameCallback* frame)
+	: window (parent, size), drawHandler (window), frame (frame), dndHandler (&window, frame)
+	{"
+"	xcb_window_t parentWindow {XCB_WINDOW_NONE};
+	ChildWindow window;
+	DrawHandler drawHandler;
+	DoubleClickDetector doubleClickDetector;
+	IPlatformFrameCallback* frame;
+	std::unique_ptr<GenericOptionMenuTheme> genericOptionMenuTheme;
+	SharedPointer<RedrawTimerHandler> redrawTimer;
+	RectList dirtyRects;
+	CCursorType currentCursor {kCursorDefault};
+	uint32_t pointerGrabed {0};
+	std::array<uint64_t, 4> consumedKeys {{0, 0, 0, 0}};
+	XdndHandler dndHandler;
+
+	//------------------------------------------------------------------------
+	Impl (::Window parent, CPoint size, IPlatformFrameCallback* frame)
+	: parentWindow (static_cast<xcb_window_t> (parent)), window (parent, size), drawHandler (window), frame (frame), dndHandler (&window, frame)
+	{"
+    "x11frame Impl members")
+
+oxo_patch_replace(_x11frame
+"	void onEvent (xcb_key_press_event_t& event) override
+	{
+		auto type = (event.response_type & ~0x80);
+		auto keyEvent = RunLoop::instance ().getCurrentKeyEvent ();
+		frame->platformOnEvent (keyEvent);
+	}"
+"	void onEvent (xcb_key_press_event_t& event) override
+	{
+		auto type = (event.response_type & ~0x80);
+		auto keyEvent = RunLoop::instance ().getCurrentKeyEvent ();
+		frame->platformOnEvent (keyEvent);
+		const uint8_t code = event.detail;
+		auto& word = consumedKeys[code >> 6];
+		const uint64_t bit = uint64_t (1) << (code & 63);
+		if (type == XCB_KEY_PRESS)
+		{
+			if (keyEvent.consumed)
+			{
+				word |= bit;
+				return;
+			}
+			word &= ~bit;
+		}
+		else if (type == XCB_KEY_RELEASE)
+		{
+			if ((word & bit) != 0)
+			{
+				word &= ~bit;
+				return;
+			}
+		}
+		if (parentWindow != XCB_WINDOW_NONE)
+		{
+			auto xcb = RunLoop::instance ().getXcbConnection ();
+			if (xcb)
+			{
+				xcb_key_press_event_t fwd = event;
+				fwd.response_type = type;
+				fwd.event = parentWindow;
+				fwd.child = XCB_WINDOW_NONE;
+				const uint32_t mask = (type == XCB_KEY_PRESS) ? XCB_EVENT_MASK_KEY_PRESS
+															  : XCB_EVENT_MASK_KEY_RELEASE;
+				xcb_send_event (xcb, 1, parentWindow, mask, reinterpret_cast<const char*> (&fwd));
+				xcb_flush (xcb);
+			}
+		}
+	}"
+    "x11frame key forwarding")
+
+oxo_patch_replace(_x11frame
+"		frame->platformOnEvent (moveEvent);
+		// make sure we get more motion events
+		auto xcb = RunLoop::instance ().getXcbConnection ();
+		xcb_get_motion_events (xcb, window.getID (), event.time, event.time + 10000000);"
+"		frame->platformOnEvent (moveEvent);"
+    "x11frame remove leaked xcb_get_motion_events")
+
+oxo_patch_replace(_x11frame
+"bool Frame::getCurrentModifiers (Modifiers& modifiers) const
+{
+	return false;
+}"
+"bool Frame::getCurrentModifiers (Modifiers& modifiers) const
+{
+	auto xcb = RunLoop::instance ().getXcbConnection ();
+	if (!xcb)
+		return false;
+	auto cookie = xcb_query_pointer (xcb, getX11WindowID ());
+	auto* reply = xcb_query_pointer_reply (xcb, cookie, nullptr);
+	if (!reply)
+		return false;
+	modifiers.clear ();
+	if (reply->mask & XCB_MOD_MASK_SHIFT)
+		modifiers.add (ModifierKey::Shift);
+	if (reply->mask & XCB_MOD_MASK_CONTROL)
+		modifiers.add (ModifierKey::Control);
+	if (reply->mask & (XCB_MOD_MASK_1 | XCB_MOD_MASK_5))
+		modifiers.add (ModifierKey::Alt);
+	if (reply->mask & XCB_MOD_MASK_4)
+		modifiers.add (ModifierKey::Super);
+	free (reply);
+	return true;
+}"
+    "x11frame Frame::getCurrentModifiers")
+
+set(_x11frame_out "${OXO_VSTGUI_PATCH_DIR}/x11frame.cpp")
+file(WRITE "${_x11frame_out}" "${_x11frame}")
+oxo_swap_vstgui_source("x11frame.cpp" "${_x11frame_out}")
+
+# ---- 3. x11utils.cpp ---------------------------------------------------------
+file(READ "${OXO_VSTGUI_LINUX_DIR}/x11utils.cpp" _x11utils)
+
+oxo_patch_replace(_x11utils
+"#include \"x11utils.h\""
+"#include \"x11utils.h\"
+#include <algorithm>
+#include <cmath>"
+    "x11utils includes")
+
+oxo_patch_replace(_x11utils
+"		XCB_EVENT_MASK_POINTER_MOTION | XCB_EVENT_MASK_POINTER_MOTION_HINT |"
+"		XCB_EVENT_MASK_POINTER_MOTION |"
+    "x11utils remove POINTER_MOTION_HINT")
+
+oxo_patch_replace(_x11utils
+"ChildWindow::~ChildWindow () noexcept {}"
+"ChildWindow::~ChildWindow () noexcept
+{
+	if (auto connection = RunLoop::instance ().getXcbConnection ())
+	{
+		xcb_destroy_window (connection, id);
+		xcb_flush (connection);
+	}
+}"
+    "x11utils ChildWindow destructor")
+
+oxo_patch_replace(_x11utils
+"	uint32_t values[] = {static_cast<uint32_t> (rect.left), static_cast<uint32_t> (rect.top),
+						 static_cast<uint32_t> (rect.getWidth ()),
+						 static_cast<uint32_t> (rect.getHeight ())};"
+"	const uint32_t w = static_cast<uint32_t> (std::max (1l, std::lround (rect.getWidth ())));
+	const uint32_t h = static_cast<uint32_t> (std::max (1l, std::lround (rect.getHeight ())));
+	uint32_t values[] = {static_cast<uint32_t> (std::lround (rect.left)),
+						 static_cast<uint32_t> (std::lround (rect.top)), w, h};"
+    "x11utils ChildWindow::setSize clamp")
+
+set(_x11utils_out "${OXO_VSTGUI_PATCH_DIR}/x11utils.cpp")
+file(WRITE "${_x11utils_out}" "${_x11utils}")
+oxo_swap_vstgui_source("x11utils.cpp" "${_x11utils_out}")
+
+target_include_directories(vstgui PRIVATE "${OXO_VSTGUI_LINUX_DIR}")
+message(STATUS "[Oxo] patched Linux VSTGUI X11 backend (Cairo/XCB lifetime, resize, cursors, host key forwarding)")

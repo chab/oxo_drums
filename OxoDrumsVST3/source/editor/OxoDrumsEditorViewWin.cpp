@@ -11,6 +11,7 @@
 #include "vstgui/lib/cdropsource.h"
 #include "vstgui/lib/cfileselector.h"
 #include "vstgui/lib/cgradient.h"
+#include "vstgui/lib/coffscreencontext.h"
 #include "vstgui/lib/cvstguitimer.h"
 #include "vstgui/lib/controls/ctextlabel.h"
 #include "vstgui/lib/dragging.h"
@@ -1434,7 +1435,8 @@ void PLUGIN_API OxoDrumsEditorViewWin::close() {
     browserSearchFocused_ = false;
 #if defined(__linux__)
     for (void **cursor : {&gatePencilCursor_, &gateMoveCursor_, &gateMoveDragCursor_, &gateEraserCursor_,
-                          &gateCopyCursor_, &gateResizeStartCursor_, &gateResizeEndCursor_, &gateZoomCursor_}) {
+                          &gateCopyCursor_, &gateResizeStartCursor_, &gateResizeEndCursor_, &gateZoomCursor_,
+                          &gateFileDragCursor_, &gateFileCopyCursor_}) {
         if (*cursor != nullptr) {
             VSTGUI::X11::oxoFreeCursor(static_cast<uint32_t>(reinterpret_cast<std::uintptr_t>(*cursor)));
         }
@@ -1454,7 +1456,8 @@ void PLUGIN_API OxoDrumsEditorViewWin::close() {
     }
 #if defined(_WIN32)
     for (void **cursor : {&gatePencilCursor_, &gateMoveCursor_, &gateMoveDragCursor_, &gateEraserCursor_,
-                          &gateCopyCursor_, &gateResizeStartCursor_, &gateResizeEndCursor_, &gateZoomCursor_}) {
+                          &gateCopyCursor_, &gateResizeStartCursor_, &gateResizeEndCursor_, &gateZoomCursor_,
+                          &gateFileDragCursor_, &gateFileCopyCursor_}) {
         if (*cursor != nullptr) DestroyCursor((HCURSOR)*cursor);
         *cursor = nullptr;
     }
@@ -1655,8 +1658,7 @@ private:
             }
             case Kind::kOwnPattern: {
                 const bool valid = h_.ownPatternDragMove && h_.ownPatternDragMove(pos);
-                return valid ? (alt ? VSTGUI::DragOperation::Copy : VSTGUI::DragOperation::Move)
-                             : VSTGUI::DragOperation::None;
+                return (valid && alt) ? VSTGUI::DragOperation::Copy : VSTGUI::DragOperation::Move;
             }
             case Kind::kDocument:
                 if (IsTrackFile() && h_.highlightTrack) h_.highlightTrack(h_.trackAt ? h_.trackAt(pos) : -1);
@@ -1878,10 +1880,10 @@ void OxoDrumsEditorViewWin::onIdle() {
         if (inFront && !processInFront_) RelistBrowser();
         processInFront_ = inFront;
     }
-    if (sequencerPanel_ != nullptr) {
+    if (sequencerPanel_ != nullptr || sceneBar_ != nullptr) {
         // Modifier keys reach no view while the pointer rests: polled here so
-        // the gate grid's cursor follows them (the keyboard state is global,
-        // whoever has the focus).
+        // the gate grid's and scene drag's cursor follows them (the keyboard
+        // state is global, whoever has the focus).
         VSTGUI::Modifiers modifiers;
         int bits = 0;
         if (GetAsyncKeyState(VK_SHIFT) & 0x8000) { bits |= 1; modifiers.add(VSTGUI::ModifierKey::Shift); }
@@ -1889,7 +1891,8 @@ void OxoDrumsEditorViewWin::onIdle() {
         if (GetAsyncKeyState(VK_MENU) & 0x8000) { bits |= 4; modifiers.add(VSTGUI::ModifierKey::Alt); }
         if (bits != gateModifierBits_) {
             gateModifierBits_ = bits;
-            sequencerPanel_->ModifiersChanged(modifiers);
+            if (sequencerPanel_ != nullptr) sequencerPanel_->ModifiersChanged(modifiers);
+            if (sceneBar_ != nullptr) sceneBar_->ModifiersChanged(modifiers);
         }
     }
 #elif defined(__linux__)
@@ -1903,7 +1906,10 @@ void OxoDrumsEditorViewWin::onIdle() {
                 if (bits != gateModifierBits_) {
                     gateModifierBits_ = bits;
                     if (linuxDrag_.Active()) linuxDrag_.ModifiersChanged(frame, modifiers);
-                    else if (sequencerPanel_ != nullptr) sequencerPanel_->ModifiersChanged(modifiers);
+                    else {
+                        if (sequencerPanel_ != nullptr) sequencerPanel_->ModifiersChanged(modifiers);
+                        if (sceneBar_ != nullptr) sceneBar_->ModifiersChanged(modifiers);
+                    }
                 }
             }
         }
@@ -3129,6 +3135,7 @@ void OxoDrumsEditorViewWin::BuildDrumsPanels() {
         if (sceneBar_ != nullptr) sceneBar_->invalid();
     };
     sceneBar_->onReadout = [this](const std::string &name, const std::string &value) { ShowLastChanged(name, value); };
+    sceneBar_->onCursor = [this](int cursor) { SetGateCursor(cursor); };
     frame->addView(sceneBar_);
 
     sequencerPanel_ = new DrumsSequencerPanel(&drums_);
@@ -3308,7 +3315,7 @@ void OxoDrumsEditorViewWin::BuildTopBar() {
     using namespace winui;
     // Build marker so the VM can confirm it runs the latest binary — bump
     // per Windows-visible UI change.
-    frame->addView(MakeLabel(VSTGUI::CRect(6, 0, 120, 8), "win27", Michroma(6.0), kTextLight));
+    frame->addView(MakeLabel(VSTGUI::CRect(6, 0, 120, 8), "win28", Michroma(6.0), kTextLight));
 
     // The wordmark (mac `OxoLogoMark`, `topbar_logo`) at the canvas' left
     // edge; the whole logo rect is the zoom / theme menu's click zone. No
@@ -8783,6 +8790,51 @@ void OxoDrumsEditorViewWin::RunExportMidiDialog(int pattern) {
 // them (Alt = COPY; the frame's drop target knows the session is ours),
 // elsewhere the file goes (a DAW track, Explorer, another instance).
 
+#if !defined(__linux__)
+namespace {
+VSTGUI::SharedPointer<VSTGUI::CBitmap> MakePatternDragBitmap() {
+    auto off = VSTGUI::COffscreenContext::create(VSTGUI::CPoint(32.0, 32.0), 2.0);
+    if (!off) return nullptr;
+    off->beginDraw();
+    winui::BeginSmoothDraw(off.get());
+    off->clearRect(VSTGUI::CRect(0.0, 0.0, 32.0, 32.0));
+    if (auto path = VSTGUI::owned(off->createGraphicsPath())) {
+        path->beginSubpath(VSTGUI::CPoint(5.0, 2.0));
+        path->addLine(VSTGUI::CPoint(20.0, 2.0));
+        path->addLine(VSTGUI::CPoint(27.0, 9.0));
+        path->addLine(VSTGUI::CPoint(27.0, 30.0));
+        path->addLine(VSTGUI::CPoint(5.0, 30.0));
+        path->closeSubpath();
+        off->setFillColor(VSTGUI::CColor(246, 248, 251, 255));
+        off->setFrameColor(VSTGUI::CColor(48, 56, 68, 240));
+        off->setLineWidth(1.5);
+        off->drawGraphicsPath(path, VSTGUI::CDrawContext::kPathFilled);
+        off->drawGraphicsPath(path, VSTGUI::CDrawContext::kPathStroked);
+    }
+    if (auto fold = VSTGUI::owned(off->createGraphicsPath())) {
+        fold->beginSubpath(VSTGUI::CPoint(20.0, 2.0));
+        fold->addLine(VSTGUI::CPoint(20.0, 9.0));
+        fold->addLine(VSTGUI::CPoint(27.0, 9.0));
+        fold->closeSubpath();
+        off->setFillColor(VSTGUI::CColor(214, 222, 232, 255));
+        off->setFrameColor(VSTGUI::CColor(48, 56, 68, 240));
+        off->setLineWidth(1.2);
+        off->drawGraphicsPath(fold, VSTGUI::CDrawContext::kPathFilled);
+        off->drawGraphicsPath(fold, VSTGUI::CDrawContext::kPathStroked);
+    }
+    winui::FillRound(off.get(), VSTGUI::CRect(7.5, 13.0, 24.5, 22.5), 2.0, VSTGUI::CColor(52, 108, 176, 255));
+    off->setFont(winui::SystemBold(7.0));
+    off->setFontColor(VSTGUI::CColor(255, 255, 255, 255));
+    off->drawString("MID", VSTGUI::CRect(7.5, 13.0, 24.5, 22.5), VSTGUI::kCenterText);
+    off->setFrameColor(VSTGUI::CColor(120, 132, 148, 220));
+    off->setLineWidth(1.2);
+    off->drawLine(VSTGUI::CPoint(9.0, 25.5), VSTGUI::CPoint(23.0, 25.5));
+    off->endDraw();
+    return off->getBitmap();
+}
+} // namespace
+#endif
+
 void OxoDrumsEditorViewWin::BeginPatternDrag(int pattern) {
     if (frame == nullptr || sequencerPanel_ == nullptr || patternDragSource_ >= 0) return;
     const std::optional<std::vector<std::uint8_t>> bytes = PatternMidiBytes(pattern);
@@ -8799,10 +8851,21 @@ void OxoDrumsEditorViewWin::BeginPatternDrag(int pattern) {
     const std::string path = storage::GenericPath(file);
     auto package = VSTGUI::CDropSource::create(path.c_str(), (std::uint32_t)path.size() + 1, VSTGUI::IDataPackage::kFilePath);
 #if defined(__linux__)
-    if (!StartLinuxDrag(package, {path}, [this]() { EndPatternDrag(); })) EndPatternDrag();
+    auto dragCursor = [this](VSTGUI::DragOperation op, bool outside) {
+        if (outside && op == VSTGUI::DragOperation::None) {
+            if (frame != nullptr) frame->setCursor(VSTGUI::kCursorNotAllowed);
+            return;
+        }
+        SetGateCursor(op == VSTGUI::DragOperation::Copy
+                          ? winui::DrumsSequencerPanel::kGateCursorFileCopy
+                          : winui::DrumsSequencerPanel::kGateCursorFileDrag);
+    };
+    if (!StartLinuxDrag(package, {path}, [this]() { EndPatternDrag(); }, std::move(dragCursor))) EndPatternDrag();
 #else
     auto callback = VSTGUI::makeOwned<PadDragCallback>([this]() { EndPatternDrag(); });
-    if (!sequencerPanel_->doDrag(VSTGUI::DragDescription(package), callback)) EndPatternDrag();
+    auto bitmap = MakePatternDragBitmap();
+    VSTGUI::DragDescription desc(package, VSTGUI::CPoint(12.0, 12.0), bitmap);
+    if (!sequencerPanel_->doDrag(desc, callback)) EndPatternDrag();
 #endif
 }
 
@@ -9661,6 +9724,29 @@ NativeGateCursor MakeZoomCursor() {
     }, 12, 12);
 }
 
+// Pointer arrow + folded-corner file icon (and optional "+" copy badge):
+// pattern drag cursor matching macOS's file / file + "+" feedback.
+NativeGateCursor MakeFileDragCursor(bool withPlus) {
+    static const std::vector<std::pair<double, double>> arrow = {
+        {1, 1}, {1, 18}, {5, 14}, {8, 21}, {11, 20}, {8, 13}, {13, 13}};
+    return MakeShapeCursor([withPlus](double x, double y) {
+        if (withPlus && x >= 19.0 && x <= 30.0 && y >= 2.0 && y <= 13.0) {
+            const bool plus = (x >= 23.5 && x <= 25.5 && y >= 4.0 && y <= 11.0)
+                           || (y >= 6.5 && y <= 8.5 && x >= 21.0 && x <= 28.0);
+            return plus ? 2 : 1;
+        }
+        if (x >= 13.0 && x <= 27.0 && y >= 14.0 && y <= 30.0) {
+            const double dx = x - 22.0, dy = y - 14.0;
+            if (dx > 0.0 && dy < 5.0 && dx > dy + 0.5) return 0;
+            if ((x >= 21.5 && x <= 22.5 && y <= 19.5) || (y >= 18.5 && y <= 19.5 && x >= 21.5)) return 2;
+            if (x >= 16.0 && x <= 24.0 && (std::abs(y - 22.0) <= 0.65 || std::abs(y - 24.5) <= 0.65
+                                           || std::abs(y - 27.0) <= 0.65)) return 2;
+            return 1;
+        }
+        return InsidePolygon(arrow, x, y) ? 1 : 0;
+    }, 1, 1);
+}
+
 #if defined(__linux__)
 NativeGateCursor LoadLinuxNamedOrFallback(std::initializer_list<const char *> names,
                                           const std::function<NativeGateCursor()> &fallback) {
@@ -9701,7 +9787,9 @@ void OxoDrumsEditorViewWin::SetGateCursor(int cursor) {
         case P::kGateCursorEraser:
         case P::kGateCursorCopy:
         case P::kGateCursorResizeStart:
-        case P::kGateCursorResizeEnd: frame->setCursor(VSTGUI::kCursorDefault); return; // the mac syntax build
+        case P::kGateCursorResizeEnd:
+        case P::kGateCursorFileDrag:
+        case P::kGateCursorFileCopy: frame->setCursor(VSTGUI::kCursorDefault); return; // the mac syntax build
 #else
         case P::kGateCursorPencil:
         case P::kGateCursorMove:
@@ -9710,7 +9798,9 @@ void OxoDrumsEditorViewWin::SetGateCursor(int cursor) {
         case P::kGateCursorEraser:
         case P::kGateCursorCopy:
         case P::kGateCursorResizeStart:
-        case P::kGateCursorResizeEnd: {
+        case P::kGateCursorResizeEnd:
+        case P::kGateCursorFileDrag:
+        case P::kGateCursorFileCopy: {
             void *&slot = cursor == P::kGateCursorPencil       ? gatePencilCursor_
                 : cursor == P::kGateCursorMove                 ? gateMoveCursor_
                 : cursor == P::kGateCursorMoveDrag             ? gateMoveDragCursor_
@@ -9718,7 +9808,9 @@ void OxoDrumsEditorViewWin::SetGateCursor(int cursor) {
                 : cursor == P::kGateCursorEraser               ? gateEraserCursor_
                 : cursor == P::kGateCursorCopy                 ? gateCopyCursor_
                 : cursor == P::kGateCursorResizeStart          ? gateResizeStartCursor_
-                                                               : gateResizeEndCursor_;
+                : cursor == P::kGateCursorResizeEnd            ? gateResizeEndCursor_
+                : cursor == P::kGateCursorFileDrag             ? gateFileDragCursor_
+                                                               : gateFileCopyCursor_;
             if (slot == nullptr) {
 #if defined(__linux__)
                 slot = cursor == P::kGateCursorPencil          ? MakePencilCursor()
@@ -9727,6 +9819,8 @@ void OxoDrumsEditorViewWin::SetGateCursor(int cursor) {
                     : cursor == P::kGateCursorCopy             ? LoadLinuxNamedOrFallback({"dnd-copy", "copy"}, MakeCopyCursor)
                     : cursor == P::kGateCursorZoom             ? MakeZoomCursor()
                     : cursor == P::kGateCursorEraser           ? MakeEraserCursor()
+                    : cursor == P::kGateCursorFileDrag         ? MakeFileDragCursor(false)
+                    : cursor == P::kGateCursorFileCopy         ? MakeFileDragCursor(true)
                                                                : MakeBracketCursor(cursor == P::kGateCursorResizeEnd);
 #else
                 slot = cursor == P::kGateCursorPencil          ? MakePencilCursor()
@@ -9735,6 +9829,8 @@ void OxoDrumsEditorViewWin::SetGateCursor(int cursor) {
                     : cursor == P::kGateCursorZoom             ? MakeZoomCursor()
                     : cursor == P::kGateCursorEraser           ? MakeEraserCursor()
                     : cursor == P::kGateCursorCopy             ? MakeCopyCursor()
+                    : cursor == P::kGateCursorFileDrag         ? MakeFileDragCursor(false)
+                    : cursor == P::kGateCursorFileCopy         ? MakeFileDragCursor(true)
                                                                : MakeBracketCursor(cursor == P::kGateCursorResizeEnd);
 #endif
             }
@@ -10995,8 +11091,9 @@ void OxoDrumsEditorViewWin::BeginBrowserDrag(int index) {
 #if defined(__linux__)
 bool OxoDrumsEditorViewWin::StartLinuxDrag(VSTGUI::SharedPointer<VSTGUI::IDataPackage> package,
                                            const std::vector<std::string> &paths,
-                                           std::function<void()> onEnd) {
-    return linuxDrag_.Begin(frame, std::move(package), paths, std::move(onEnd));
+                                           std::function<void()> onEnd,
+                                           std::function<void(VSTGUI::DragOperation, bool outside)> onCursor) {
+    return linuxDrag_.Begin(frame, std::move(package), paths, std::move(onEnd), std::move(onCursor));
 }
 #endif
 

@@ -219,7 +219,8 @@ public:
 
     enum GateCursor { kGateCursorArrow, kGateCursorPencil, kGateCursorEraser, kGateCursorSelect,
                       kGateCursorMove, kGateCursorMoveDrag, kGateCursorCopy,
-                      kGateCursorVelocity, kGateCursorZoom, kGateCursorResizeStart, kGateCursorResizeEnd };
+                      kGateCursorVelocity, kGateCursorZoom, kGateCursorResizeStart, kGateCursorResizeEnd,
+                      kGateCursorFileDrag, kGateCursorFileCopy };
 
     // 30 Hz: the playhead, the launch fill and the armed tools' blink are
     // the only things that move without an edit.
@@ -1953,6 +1954,11 @@ public:
     std::function<void()> onApplySwingOffer;
     std::function<void()> onDismissSwingOffer;
     std::function<void(const std::string &, const std::string &)> onReadout;
+    std::function<void(int cursor)> onCursor;
+
+    void ModifiersChanged(const VSTGUI::Modifiers &modifiers) {
+        if (sceneDragging_) UpdateSceneDragCursor(modifiers);
+    }
 
     void tick(double nowMs) {
         if (state_ == nullptr) return;
@@ -2073,6 +2079,7 @@ public:
             const VSTGUI::CPoint p = event.mousePosition;
             if (!sceneDragging_ && std::hypot(p.x - dragStart_.x, p.y - dragStart_.y) < kSceneDragThreshold) return;
             sceneDragging_ = true;
+            UpdateSceneDragCursor(event.modifiers);
             int target = -1;
             for (int scene = 0; scene < drumsmodel::kSceneCount; ++scene) {
                 if (DL::Scenes::Button(scene).contains(p.x, p.y)) target = scene == pressedScene_ ? -1 : scene;
@@ -2172,11 +2179,24 @@ public:
 private:
     static constexpr double kSceneDragThreshold = 3.0;
 
+    void UpdateSceneDragCursor(const VSTGUI::Modifiers &modifiers) {
+        const int next = modifiers.has(VSTGUI::ModifierKey::Alt)
+                             ? DrumsSequencerPanel::kGateCursorCopy
+                             : DrumsSequencerPanel::kGateCursorMoveDrag;
+        if (next == sceneDragCursor_) return;
+        sceneDragCursor_ = next;
+        if (onCursor) onCursor(next);
+    }
+
     void ResetSceneDrag() {
         const bool dragged = sceneDragging_;
         pressedScene_ = -1;
         sceneDragging_ = false;
         sceneDropTarget_ = -1;
+        if (sceneDragCursor_ != DrumsSequencerPanel::kGateCursorArrow) {
+            sceneDragCursor_ = DrumsSequencerPanel::kGateCursorArrow;
+            if (onCursor) onCursor(DrumsSequencerPanel::kGateCursorArrow);
+        }
         if (dragged) invalid();
     }
 
@@ -2205,6 +2225,7 @@ private:
     int pressedScene_ = -1;
     bool sceneDragging_ = false;
     int sceneDropTarget_ = -1;
+    int sceneDragCursor_ = DrumsSequencerPanel::kGateCursorArrow;
     int lastBlinkPhase_ = -1;
     double lastProgress_ = -2.0;
     double lastMeasure_ = -2.0;

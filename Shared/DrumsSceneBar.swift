@@ -28,6 +28,9 @@ struct DrumsSceneBar: View {
     @Bindable var drums: DrumsStore
     @Environment(\.oxoTheme) private var theme
     @State private var lastTap: (scene: Int, time: Date)?
+#if os(macOS)
+    @State private var flagMonitor: Any?
+#endif
 
     private typealias L = DrumsL.Scenes
     private static let doubleClickSeconds = 0.35
@@ -90,6 +93,9 @@ struct DrumsSceneBar: View {
                 }
             }
         }
+#if os(macOS)
+        .onDisappear { endSceneDragCursor() }
+#endif
     }
 
     /// SCENE CHIP DRAG, inside the view (no file): click = the chip's tap on
@@ -102,6 +108,9 @@ struct DrumsSceneBar: View {
                 if drums.sceneDragSource != scene {
                     guard hypot(value.translation.width, value.translation.height) >= Self.sceneDragThreshold else { return }
                     drums.sceneDragSource = scene
+#if os(macOS)
+                    beginSceneDragCursor()
+#endif
                 }
                 let rect = L.button(scene)
                 let point = CGPoint(x: rect.x + value.location.x, y: rect.y + value.location.y)
@@ -109,7 +118,7 @@ struct DrumsSceneBar: View {
                 let next = target == scene ? nil : target
                 if drums.dropTargetScene != next { drums.dropTargetScene = next }
 #if os(macOS)
-                (next != nil && Self.optionHeld ? NSCursor.dragCopy : NSCursor.arrow).set()
+                Self.applySceneDragCursor()
 #endif
             }
             .onEnded { _ in
@@ -121,7 +130,7 @@ struct DrumsSceneBar: View {
                 drums.sceneDragSource = nil
                 drums.dropTargetScene = nil
 #if os(macOS)
-                NSCursor.arrow.set()
+                endSceneDragCursor()
 #endif
                 if let target { drums.dropScene(scene, onto: target, copy: Self.optionHeld) }
             }
@@ -130,6 +139,27 @@ struct DrumsSceneBar: View {
     private static let sceneDragThreshold: CGFloat = 3
 #if os(macOS)
     private static var optionHeld: Bool { NSEvent.modifierFlags.contains(.option) }
+
+    private static func applySceneDragCursor() {
+        (optionHeld ? NSCursor.dragCopy : NSCursor.closedHand).set()
+    }
+
+    private func beginSceneDragCursor() {
+        Self.applySceneDragCursor()
+        guard flagMonitor == nil else { return }
+        flagMonitor = NSEvent.addLocalMonitorForEvents(matching: .flagsChanged) { event in
+            Self.applySceneDragCursor()
+            return event
+        }
+    }
+
+    private func endSceneDragCursor() {
+        if let monitor = flagMonitor {
+            NSEvent.removeMonitor(monitor)
+            flagMonitor = nil
+        }
+        NSCursor.arrow.set()
+    }
 #else
     private static var optionHeld: Bool { false }
 #endif

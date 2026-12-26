@@ -909,6 +909,8 @@ private:
     void* gateResizeStartCursor_ = nullptr;
     void* gateResizeEndCursor_ = nullptr;
     void* gateZoomCursor_ = nullptr;
+    void* gateFileDragCursor_ = nullptr;
+    void* gateFileCopyCursor_ = nullptr;
     winui::DrumsPadsPanel* padsPanel_ = nullptr;
     winui::DrumsSequencerPanel* sequencerPanel_ = nullptr;
     winui::DrumsSceneBar* sceneBar_ = nullptr;
@@ -1021,6 +1023,7 @@ private:
     struct LinuxDragObserver : VSTGUI::IMouseObserver {
         VSTGUI::SharedPointer<VSTGUI::IDataPackage> package;
         std::function<void()> onEnd;
+        std::function<void(VSTGUI::DragOperation, bool outside)> onCursor;
         oxo::lx::XdndSource xdnd;
         VSTGUI::CPoint lastPhysPos;
         VSTGUI::Modifiers lastModifiers;
@@ -1031,10 +1034,12 @@ private:
         bool Active() const { return active; }
 
         bool Begin(VSTGUI::CFrame *f, VSTGUI::SharedPointer<VSTGUI::IDataPackage> pkg,
-                   const std::vector<std::string> &paths, std::function<void()> endCb) {
+                   const std::vector<std::string> &paths, std::function<void()> endCb,
+                   std::function<void(VSTGUI::DragOperation, bool outside)> cursorCb = {}) {
             if (f == nullptr || !pkg || active) return false;
             package = std::move(pkg);
             onEnd = std::move(endCb);
+            onCursor = std::move(cursorCb);
             active = true;
             inFrame = true;
             entered = false;
@@ -1051,7 +1056,7 @@ private:
                 VSTGUI::DragEventData data{package.get(), pos, mods};
                 const auto op = target->onDragEnter(data);
                 entered = true;
-                UpdateCursor(f, op);
+                UpdateCursor(f, op, false);
             }
             return true;
         }
@@ -1061,7 +1066,7 @@ private:
             lastModifiers = mods;
             if (auto target = f->getDropTarget()) {
                 const auto op = target->onDragMove(VSTGUI::DragEventData{package.get(), lastPhysPos, mods});
-                UpdateCursor(f, op);
+                UpdateCursor(f, op, false);
             }
         }
 
@@ -1110,7 +1115,7 @@ private:
                             op = target->onDragMove(data);
                         }
                     }
-                    UpdateCursor(f, op);
+                    UpdateCursor(f, op, false);
                 } else {
                     if (inFrame) {
                         if (target && entered) target->onDragLeave(data);
@@ -1118,7 +1123,7 @@ private:
                         entered = false;
                     }
                     const bool accepted = xdnd.UpdateExternal();
-                    f->setCursor(accepted ? VSTGUI::kCursorCopy : VSTGUI::kCursorNotAllowed);
+                    UpdateCursor(f, accepted ? VSTGUI::DragOperation::Copy : VSTGUI::DragOperation::None, true);
                 }
             } else if (event.type == VSTGUI::EventType::MouseUp) {
                 event.consumed = true;
@@ -1150,7 +1155,11 @@ private:
         }
 
     private:
-        static void UpdateCursor(VSTGUI::CFrame *f, VSTGUI::DragOperation op) {
+        void UpdateCursor(VSTGUI::CFrame *f, VSTGUI::DragOperation op, bool outside) const {
+            if (onCursor) {
+                onCursor(op, outside);
+                return;
+            }
             if (op == VSTGUI::DragOperation::Copy) f->setCursor(VSTGUI::kCursorCopy);
             else if (op == VSTGUI::DragOperation::Move) f->setCursor(VSTGUI::kCursorSizeAll);
             else f->setCursor(VSTGUI::kCursorNotAllowed);
@@ -1162,6 +1171,7 @@ private:
             inFrame = false;
             entered = false;
             package = nullptr;
+            onCursor = nullptr;
             auto cb = std::move(onEnd);
             onEnd = nullptr;
             if (cb) cb();
@@ -1169,7 +1179,8 @@ private:
     };
     LinuxDragObserver linuxDrag_;
     bool StartLinuxDrag(VSTGUI::SharedPointer<VSTGUI::IDataPackage> package,
-                        const std::vector<std::string> &paths, std::function<void()> onEnd);
+                        const std::vector<std::string> &paths, std::function<void()> onEnd,
+                        std::function<void(VSTGUI::DragOperation, bool outside)> onCursor = {});
 #endif
     ClickObserver clickObserver_;
     FocusZone focusZone_ = FocusZone::kNone;

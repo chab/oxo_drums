@@ -18,6 +18,7 @@
 #if defined(__linux__)
 #include "OxoLinuxPlatform.h"
 #include "OxoLinuxXdnd.h"
+#include "vstgui/lib/platform/iplatformframe.h"
 #endif
 #include "pluginterfaces/gui/iplugviewcontentscalesupport.h"
 #include "public.sdk/source/vst/vstguieditor.h"
@@ -278,7 +279,7 @@ private:
     void BeginPadDrag(int pad);
     void EndPadDrag();
     bool HandleOwnPadDrop(const VSTGUI::CPoint &where, bool copy);
-    void UpdateOwnPadDragTarget(const VSTGUI::CPoint &where, bool copy);
+    bool UpdateOwnPadDragTarget(const VSTGUI::CPoint &where, bool copy);
     // Engine tabs
     void RenameEngine(int engine);
     void OpenEngineMenu(int engine, const VSTGUI::CRect &tab);
@@ -300,7 +301,7 @@ private:
     void BeginPatternDrag(int pattern);
     void EndPatternDrag();
     int OwnPatternDragTarget(const VSTGUI::CPoint &where) const;
-    void UpdateOwnPatternDragTarget(const VSTGUI::CPoint &where);
+    bool UpdateOwnPatternDragTarget(const VSTGUI::CPoint &where);
     bool HandleOwnPatternDrop(const VSTGUI::CPoint &where, bool copy);
     void RequestInitializeEngine(int engine, int scope = oxo::drums::kEngineInitTrack);
     void SetEngineLevel(int engine, int db);
@@ -1021,6 +1022,8 @@ private:
         VSTGUI::SharedPointer<VSTGUI::IDataPackage> package;
         std::function<void()> onEnd;
         oxo::lx::XdndSource xdnd;
+        VSTGUI::CPoint lastPhysPos;
+        VSTGUI::Modifiers lastModifiers;
         bool active = false;
         bool inFrame = false;
         bool entered = false;
@@ -1037,9 +1040,15 @@ private:
             entered = false;
             xdnd.Start(paths);
             VSTGUI::CPoint pos;
-            f->getCurrentMouseLocation(pos);
+            VSTGUI::Modifiers mods;
+            if (auto *platform = f->getPlatformFrame()) {
+                platform->getCurrentMousePosition(pos);
+                platform->getCurrentModifiers(mods);
+            }
+            lastPhysPos = pos;
+            lastModifiers = mods;
             if (auto target = f->getDropTarget()) {
-                VSTGUI::DragEventData data{package.get(), pos, VSTGUI::Modifiers{}};
+                VSTGUI::DragEventData data{package.get(), pos, mods};
                 const auto op = target->onDragEnter(data);
                 entered = true;
                 UpdateCursor(f, op);
@@ -1047,13 +1056,20 @@ private:
             return true;
         }
 
+        void ModifiersChanged(VSTGUI::CFrame *f, VSTGUI::Modifiers mods) {
+            if (!active || !inFrame || !entered || f == nullptr) return;
+            lastModifiers = mods;
+            if (auto target = f->getDropTarget()) {
+                const auto op = target->onDragMove(VSTGUI::DragEventData{package.get(), lastPhysPos, mods});
+                UpdateCursor(f, op);
+            }
+        }
+
         void Cancel(VSTGUI::CFrame *f) {
             if (!active) return;
             if (f != nullptr && entered) {
                 if (auto target = f->getDropTarget()) {
-                    VSTGUI::CPoint pos;
-                    f->getCurrentMouseLocation(pos);
-                    target->onDragLeave(VSTGUI::DragEventData{package.get(), pos, VSTGUI::Modifiers{}});
+                    target->onDragLeave(VSTGUI::DragEventData{package.get(), lastPhysPos, lastModifiers});
                 }
             }
             xdnd.Cancel();
@@ -1068,12 +1084,17 @@ private:
             if (!active || f == nullptr) return;
             if (event.type == VSTGUI::EventType::MouseMove) {
                 event.consumed = true;
-                const double zoom = f->getZoom() > 0.0 ? f->getZoom() : 1.0;
-                const bool inside = event.mousePosition.x >= 0.0 && event.mousePosition.y >= 0.0 &&
-                                    event.mousePosition.x <= f->getWidth() / zoom &&
-                                    event.mousePosition.y <= f->getHeight() / zoom;
+                // CFrame::dispatchMouseMoveEvent passes design coords to mouse
+                // observers; convert back to physical frame pixels so every
+                // IDropTarget receives the same coordinate space as Win32/XDnD.
+                VSTGUI::CPoint phys = event.mousePosition;
+                f->getTransform().transform(phys);
+                lastPhysPos = phys;
+                lastModifiers = event.modifiers;
+                const bool inside = phys.x >= 0.0 && phys.y >= 0.0 &&
+                                    phys.x <= f->getWidth() && phys.y <= f->getHeight();
                 auto target = f->getDropTarget();
-                VSTGUI::DragEventData data{package.get(), event.mousePosition, event.modifiers};
+                VSTGUI::DragEventData data{package.get(), phys, event.modifiers};
                 if (inside) {
                     if (!inFrame) {
                         xdnd.LeaveExternal();
@@ -1101,19 +1122,22 @@ private:
                 }
             } else if (event.type == VSTGUI::EventType::MouseUp) {
                 event.consumed = true;
-                const double zoom = f->getZoom() > 0.0 ? f->getZoom() : 1.0;
-                const bool inside = event.mousePosition.x >= 0.0 && event.mousePosition.y >= 0.0 &&
-                                    event.mousePosition.x <= f->getWidth() / zoom &&
-                                    event.mousePosition.y <= f->getHeight() / zoom;
+                // CFrame::dispatchMouseUpEvent passes physical frame pixels
+                // straight to mouse observers (without inverse-transforming).
+                const VSTGUI::CPoint phys = event.mousePosition;
+                lastPhysPos = phys;
+                lastModifiers = event.modifiers;
+                const bool inside = phys.x >= 0.0 && phys.y >= 0.0 &&
+                                    phys.x <= f->getWidth() && phys.y <= f->getHeight();
                 if (inside && inFrame) {
                     if (auto target = f->getDropTarget()) {
-                        target->onDrop(VSTGUI::DragEventData{package.get(), event.mousePosition, event.modifiers});
+                        target->onDrop(VSTGUI::DragEventData{package.get(), phys, event.modifiers});
                     }
                     xdnd.Cancel();
                 } else {
                     if (inFrame && entered) {
                         if (auto target = f->getDropTarget()) {
-                            target->onDragLeave(VSTGUI::DragEventData{package.get(), event.mousePosition, event.modifiers});
+                            target->onDragLeave(VSTGUI::DragEventData{package.get(), phys, event.modifiers});
                         }
                     }
                     xdnd.DropExternal();

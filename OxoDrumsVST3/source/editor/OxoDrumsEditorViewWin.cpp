@@ -1508,7 +1508,7 @@ public:
         std::function<int(const VSTGUI::CPoint &)> padAt;
         std::function<void(int pad)> highlightPad;      // -1 = none
         std::function<bool()> ownPadDragActive;
-        std::function<void(const VSTGUI::CPoint &, bool copy)> ownPadDragMove;
+        std::function<bool(const VSTGUI::CPoint &, bool copy)> ownPadDragMove;
         std::function<bool(const VSTGUI::CPoint &, bool copy)> ownPadDrop;
         std::function<void(const std::string &)> loadDocument;
         std::function<void(int pad, const std::vector<std::string> &)> loadAudio;
@@ -1529,12 +1529,12 @@ public:
         // A PATTERNS chip of this editor being dragged (BeginPatternDrag):
         // another chip = SWAP (Alt = COPY), nothing else takes it.
         std::function<bool()> ownPatternDragActive;
-        std::function<void(const VSTGUI::CPoint &)> ownPatternDragMove;
+        std::function<bool(const VSTGUI::CPoint &)> ownPatternDragMove;
         std::function<bool(const VSTGUI::CPoint &, bool copy)> ownPatternDrop;
     };
 
-    EditorDropTarget(VSTGUI::SharedPointer<VSTGUI::IDropTarget> inner, Handlers handlers)
-        : inner_(std::move(inner)), h_(std::move(handlers)) {}
+    EditorDropTarget(VSTGUI::CFrame *frame, VSTGUI::SharedPointer<VSTGUI::IDropTarget> inner, Handlers handlers)
+        : frame_(frame), inner_(std::move(inner)), h_(std::move(handlers)) {}
 
     VSTGUI::DragOperation onDragEnter(VSTGUI::DragEventData data) override {
         Classify(data);
@@ -1554,6 +1554,7 @@ public:
         if (h_.highlightTrack) h_.highlightTrack(-1);
         if (h_.highlightPattern) h_.highlightPattern(-1);
         if (kind_ == Kind::kOwnPad && h_.ownPadDragMove) h_.ownPadDragMove(VSTGUI::CPoint(-1, -1), false);
+        if (kind_ == Kind::kOwnPattern && h_.ownPatternDragMove) h_.ownPatternDragMove(VSTGUI::CPoint(-1, -1));
         kind_ = Kind::kNone;
     }
     bool onDrop(VSTGUI::DragEventData data) override {
@@ -1563,20 +1564,21 @@ public:
         if (h_.highlightPattern) h_.highlightPattern(-1);
         const Kind kind = kind_;
         kind_ = Kind::kNone;
+        const VSTGUI::CPoint pos = ToDesign(data.pos);
         const bool alt = data.modifiers.has(VSTGUI::ModifierKey::Alt);
         switch (kind) {
             case Kind::kOwnPad:
-                return h_.ownPadDrop && h_.ownPadDrop(data.pos, alt);
+                return h_.ownPadDrop && h_.ownPadDrop(pos, alt);
             case Kind::kOwnPattern:
-                return h_.ownPatternDrop && h_.ownPatternDrop(data.pos, alt);
+                return h_.ownPatternDrop && h_.ownPatternDrop(pos, alt);
             case Kind::kMidi: {
-                const int pattern = h_.patternAt ? h_.patternAt(data.pos) : -1;
+                const int pattern = h_.patternAt ? h_.patternAt(pos) : -1;
                 if (pattern < 0) return false;
                 if (h_.importMidi) h_.importMidi(paths_.front(), pattern);
                 return true;
             }
             case Kind::kDocument: {
-                const int track = IsTrackFile() && h_.trackAt ? h_.trackAt(data.pos) : -1;
+                const int track = IsTrackFile() && h_.trackAt ? h_.trackAt(pos) : -1;
                 if (track >= 0) {
                     if (h_.loadTrack) h_.loadTrack(paths_.front(), track);
                 } else if (h_.loadDocument) {
@@ -1586,7 +1588,7 @@ public:
             }
             case Kind::kAudioOnPad:
             case Kind::kEditorAudio: {
-                const int pad = PadTarget(kind, data.pos);
+                const int pad = PadTarget(kind, pos);
                 if (pad < 0) return false;
                 if (h_.loadAudio) h_.loadAudio(pad, paths_);
                 return true;
@@ -1598,6 +1600,12 @@ public:
 
 private:
     enum class Kind { kNone, kOwnPad, kOwnPattern, kDocument, kAudioOnPad, kEditorAudio, kMidi };
+
+    VSTGUI::CPoint ToDesign(const VSTGUI::CPoint &pos) const {
+        VSTGUI::CPoint p = pos;
+        if (frame_ != nullptr) frame_->getTransform().inverse().transform(p);
+        return p;
+    }
 
     // The pad a drop of `kind` lands on at `pos` (-1 = none).
     int PadTarget(Kind kind, const VSTGUI::CPoint &pos) const {
@@ -1637,25 +1645,30 @@ private:
     }
 
     VSTGUI::DragOperation Track(const VSTGUI::DragEventData &data) {
+        const VSTGUI::CPoint pos = ToDesign(data.pos);
         const bool alt = data.modifiers.has(VSTGUI::ModifierKey::Alt);
         switch (kind_) {
-            case Kind::kOwnPad:
-                if (h_.ownPadDragMove) h_.ownPadDragMove(data.pos, alt);
-                return alt ? VSTGUI::DragOperation::Copy : VSTGUI::DragOperation::Move;
-            case Kind::kOwnPattern:
-                if (h_.ownPatternDragMove) h_.ownPatternDragMove(data.pos);
-                return alt ? VSTGUI::DragOperation::Copy : VSTGUI::DragOperation::Move;
+            case Kind::kOwnPad: {
+                const bool valid = h_.ownPadDragMove && h_.ownPadDragMove(pos, alt);
+                return valid ? (alt ? VSTGUI::DragOperation::Copy : VSTGUI::DragOperation::Move)
+                             : VSTGUI::DragOperation::None;
+            }
+            case Kind::kOwnPattern: {
+                const bool valid = h_.ownPatternDragMove && h_.ownPatternDragMove(pos);
+                return valid ? (alt ? VSTGUI::DragOperation::Copy : VSTGUI::DragOperation::Move)
+                             : VSTGUI::DragOperation::None;
+            }
             case Kind::kDocument:
-                if (IsTrackFile() && h_.highlightTrack) h_.highlightTrack(h_.trackAt ? h_.trackAt(data.pos) : -1);
+                if (IsTrackFile() && h_.highlightTrack) h_.highlightTrack(h_.trackAt ? h_.trackAt(pos) : -1);
                 return VSTGUI::DragOperation::Copy;
             case Kind::kMidi: {
-                const int pattern = h_.patternAt ? h_.patternAt(data.pos) : -1;
+                const int pattern = h_.patternAt ? h_.patternAt(pos) : -1;
                 if (h_.highlightPattern) h_.highlightPattern(pattern);
                 return pattern >= 0 ? VSTGUI::DragOperation::Copy : VSTGUI::DragOperation::None;
             }
             case Kind::kAudioOnPad:
             case Kind::kEditorAudio: {
-                const int pad = PadTarget(kind_, data.pos);
+                const int pad = PadTarget(kind_, pos);
                 if (h_.highlightPad) h_.highlightPad(pad);
                 if (pad >= 0) {
                     if (innerEntered_ && inner_) { inner_->onDragLeave(data); innerEntered_ = false; }
@@ -1679,6 +1692,7 @@ private:
                kind == storage::DocumentKind::kTrack;
     }
 
+    VSTGUI::CFrame *frame_ = nullptr;
     VSTGUI::SharedPointer<VSTGUI::IDropTarget> inner_;
     Handlers h_;
     Kind kind_ = Kind::kNone;
@@ -1724,7 +1738,7 @@ void OxoDrumsEditorViewWin::InstallDocumentDropTarget() {
         if (padsPanel_ != nullptr) padsPanel_->invalid();
     };
     handlers.ownPadDragActive = [this]() { return padDragSource_ >= 0; };
-    handlers.ownPadDragMove = [this](const VSTGUI::CPoint &p, bool copy) { UpdateOwnPadDragTarget(p, copy); };
+    handlers.ownPadDragMove = [this](const VSTGUI::CPoint &p, bool copy) { return UpdateOwnPadDragTarget(p, copy); };
     handlers.ownPadDrop = [this](const VSTGUI::CPoint &p, bool copy) { return HandleOwnPadDrop(p, copy); };
     handlers.loadDocument = [this](const std::string &path) { LoadDocumentFromFile(storage::PathFromUtf8(path)); };
     handlers.loadAudio = [this](int pad, const std::vector<std::string> &paths) {
@@ -1760,9 +1774,9 @@ void OxoDrumsEditorViewWin::InstallDocumentDropTarget() {
         ImportMidiFile(storage::PathFromUtf8(path), pattern);
     };
     handlers.ownPatternDragActive = [this]() { return patternDragSource_ >= 0; };
-    handlers.ownPatternDragMove = [this](const VSTGUI::CPoint &p) { UpdateOwnPatternDragTarget(p); };
+    handlers.ownPatternDragMove = [this](const VSTGUI::CPoint &p) { return UpdateOwnPatternDragTarget(p); };
     handlers.ownPatternDrop = [this](const VSTGUI::CPoint &p, bool copy) { return HandleOwnPatternDrop(p, copy); };
-    auto *wrapper = new EditorDropTarget(inner, std::move(handlers));
+    auto *wrapper = new EditorDropTarget(frame, inner, std::move(handlers));
     // Owned by the attribute (beforeDelete forgets it with the frame).
     frame->setAttribute(kFrameDropTargetAttribute, static_cast<VSTGUI::IDropTarget *>(wrapper));
 }
@@ -1879,7 +1893,7 @@ void OxoDrumsEditorViewWin::onIdle() {
         }
     }
 #elif defined(__linux__)
-    if (sequencerPanel_ != nullptr && frame != nullptr) {
+    if (frame != nullptr) {
         if (auto *platform = frame->getPlatformFrame()) {
             VSTGUI::Modifiers modifiers;
             if (platform->getCurrentModifiers(modifiers)) {
@@ -1888,7 +1902,8 @@ void OxoDrumsEditorViewWin::onIdle() {
                                | (modifiers.has(VSTGUI::ModifierKey::Alt) ? 4 : 0);
                 if (bits != gateModifierBits_) {
                     gateModifierBits_ = bits;
-                    sequencerPanel_->ModifiersChanged(modifiers);
+                    if (linuxDrag_.Active()) linuxDrag_.ModifiersChanged(frame, modifiers);
+                    else if (sequencerPanel_ != nullptr) sequencerPanel_->ModifiersChanged(modifiers);
                 }
             }
         }
@@ -3287,7 +3302,7 @@ void OxoDrumsEditorViewWin::BuildTopBar() {
     using namespace winui;
     // Build marker so the VM can confirm it runs the latest binary — bump
     // per Windows-visible UI change.
-    frame->addView(MakeLabel(VSTGUI::CRect(6, 0, 120, 8), "win25", Michroma(6.0), kTextLight));
+    frame->addView(MakeLabel(VSTGUI::CRect(6, 0, 120, 8), "win26", Michroma(6.0), kTextLight));
 
     // The wordmark (mac `OxoLogoMark`, `topbar_logo`) at the canvas' left
     // edge; the whole logo rect is the zoom / theme menu's click zone. No
@@ -8484,8 +8499,8 @@ void OxoDrumsEditorViewWin::EndPadDrag() {
     EndPressNote(pad);
 }
 
-void OxoDrumsEditorViewWin::UpdateOwnPadDragTarget(const VSTGUI::CPoint &where, bool copy) {
-    if (padDragSource_ < 0) return;
+bool OxoDrumsEditorViewWin::UpdateOwnPadDragTarget(const VSTGUI::CPoint &where, bool copy) {
+    if (padDragSource_ < 0) return false;
     const int target = DL::Pads::PadAt(where.x, where.y);
     const int next = target == padDragSource_ ? -1 : target;
     if (drums_.dropTargetPad != next || drums_.padDragCopy != copy) {
@@ -8493,6 +8508,7 @@ void OxoDrumsEditorViewWin::UpdateOwnPadDragTarget(const VSTGUI::CPoint &where, 
         drums_.padDragCopy = copy;
         if (padsPanel_ != nullptr) padsPanel_->invalid();
     }
+    return next >= 0;
 }
 
 // Release over a pad of ours: SWAP the two pads or COPY the source over the
@@ -8791,11 +8807,13 @@ int OxoDrumsEditorViewWin::OwnPatternDragTarget(const VSTGUI::CPoint &where) con
     return -1;
 }
 
-void OxoDrumsEditorViewWin::UpdateOwnPatternDragTarget(const VSTGUI::CPoint &where) {
+bool OxoDrumsEditorViewWin::UpdateOwnPatternDragTarget(const VSTGUI::CPoint &where) {
     const int target = OwnPatternDragTarget(where);
-    if (drums_.dropTargetPattern == target) return;
-    drums_.dropTargetPattern = target;
-    if (sequencerPanel_ != nullptr) sequencerPanel_->invalid();
+    if (drums_.dropTargetPattern != target) {
+        drums_.dropTargetPattern = target;
+        if (sequencerPanel_ != nullptr) sequencerPanel_->invalid();
+    }
+    return target >= 0;
 }
 
 // Release over another chip of ours: SWAP (a swap touching the pattern shown

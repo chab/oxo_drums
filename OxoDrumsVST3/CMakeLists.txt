@@ -373,6 +373,7 @@ else()
     find_package(X11 REQUIRED)
     target_sources(OxoDrumsVST3 PRIVATE source/editor/OxoLinuxXdnd.cpp)
     target_link_libraries(OxoDrumsVST3 PRIVATE sdk vstgui X11::X11)
+    target_compile_options(OxoDrumsVST3 PRIVATE $<$<CXX_COMPILER_ID:GNU>:-Wno-psabi>)
 endif()
 
 if(SMTG_MAC AND XCODE AND SMTG_ENABLE_AUV2_BUILDS)

@@ -2423,11 +2423,14 @@ public:
                 return VSTGUI::kMouseEventHandled;
             }
             if (submenuPanel_.pointInside(where)) return VSTGUI::kMouseEventHandled;
-            submenuItems_.clear();
-            invalid();
             if (!panel_.pointInside(where)) {
+                submenuItems_.clear();
                 hide();
                 return VSTGUI::kMouseDownEventHandledButDontNeedMovedOrUpEvents;
+            }
+            if (RowAt(items_, panel_, columns_, where) != submenuParent_) {
+                submenuItems_.clear();
+                invalid();
             }
             // Fall through: the click may also press a parent row.
         }

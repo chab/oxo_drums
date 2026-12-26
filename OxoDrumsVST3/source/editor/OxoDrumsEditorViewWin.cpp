@@ -2852,10 +2852,16 @@ void OxoDrumsEditorViewWin::BuildUi() {
         VSTGUI::CRect(0, 0, kDesignWidth, kDesignHeight), kDropdownScale, winui::T.dialogAccent);
     dropdown_->onSelect = [this](int index) { OnDropdownSelection(index); };
     dropdown_->onSelectSubmenu = [this](int index) {
-        if (dropdownKind_ == DropdownKind::kPadMenu) OnChokeSubmenuSelection(index);
-        else if (!browserTrackSubmenu_.empty()) OnBrowserTrackSubmenuSelection(index);
-        else if (uiSizeSubmenuOpen_) ApplyZoomStep(index);
-        else OnExportImportSubmenuSelection(index);
+        const DropdownKind kind = dropdownKind_;
+        dropdownKind_ = DropdownKind::kNone;
+        if (kind == DropdownKind::kPadMenu) OnChokeSubmenuSelection(index);
+        else if (kind == DropdownKind::kBrowserRowMenu) OnBrowserTrackSubmenuSelection(index);
+        else if (kind == DropdownKind::kMenu && uiSizeSubmenuOpen_) {
+            uiSizeSubmenuOpen_ = false;
+            ApplyZoomStep(index);
+        } else if (kind == DropdownKind::kMenu) {
+            OnExportImportSubmenuSelection(index);
+        }
     };
     frame->addView(dropdown_);
     // The SAVE dialog (Simple's preset dialog in SAVE mode, one library
@@ -3302,7 +3308,7 @@ void OxoDrumsEditorViewWin::BuildTopBar() {
     using namespace winui;
     // Build marker so the VM can confirm it runs the latest binary — bump
     // per Windows-visible UI change.
-    frame->addView(MakeLabel(VSTGUI::CRect(6, 0, 120, 8), "win26", Michroma(6.0), kTextLight));
+    frame->addView(MakeLabel(VSTGUI::CRect(6, 0, 120, 8), "win27", Michroma(6.0), kTextLight));
 
     // The wordmark (mac `OxoLogoMark`, `topbar_logo`) at the canvas' left
     // edge; the whole logo rect is the zoom / theme menu's click zone. No
@@ -4578,7 +4584,12 @@ void OxoDrumsEditorViewWin::OnDropdownSelection(int index) {
                 case PadMenuAction::kPaste: PastePadFromClipboard(pad); return;
                 case PadMenuAction::kCopyWithEvents: CopyPadToClipboard(pad, true); return;
                 case PadMenuAction::kPasteWithEvents: PastePadFromClipboard(pad, true); return;
-                case PadMenuAction::kChoke: OpenChokeSubmenu(index); return;
+                case PadMenuAction::kChoke:
+                    // The pad menu stays open under the submenu, so it is still
+                    // the list a later hover/click or submenu pick answers from.
+                    dropdownKind_ = DropdownKind::kPadMenu;
+                    OpenChokeSubmenu(index);
+                    return;
                 case PadMenuAction::kStop: StopPads(mask); return;
                 case PadMenuAction::kSavePad: OpenSaveDialog(storage::DocumentKind::kPad, info.name); return;
                 case PadMenuAction::kSaveKit:
@@ -8328,21 +8339,27 @@ void OxoDrumsEditorViewWin::OpenChokeSubmenu(int parentIndex) {
         if (current == -2) current = g;
         else if (current != g) current = -1;
     }
+    const int perColumn = drumsmodel::kChokeGroupCount / 2;
     std::vector<winui::DropdownList::Item> items;
-    for (int group = 1; group <= drumsmodel::kChokeGroupCount; ++group) {
-        items.push_back({"Group " + std::to_string(group), group == current});
+    for (int row = 0; row < perColumn; ++row) {
+        for (int col = 0; col < 2; ++col) {
+            const int group = col * perColumn + row + 1;
+            items.push_back({"Group " + std::to_string(group), group == current});
+        }
     }
     items.push_back({"OFF", current == 0});
-    items.push_back({"", false, false, /*separator*/ false});
-    items.back().enabled = false;
+    items.back().fullWidth = true;
     dropdown_->showSubmenu(parentIndex, std::move(items), 200.0, 2);
 }
 
 void OxoDrumsEditorViewWin::OnChokeSubmenuSelection(int index) {
     if (index < 0) return;
-    const int group = index < drumsmodel::kChokeGroupCount ? index + 1 : 0;
+    const int perColumn = drumsmodel::kChokeGroupCount / 2;
+    const int group = index < drumsmodel::kChokeGroupCount
+                          ? (index % 2) * perColumn + (index / 2) + 1
+                          : 0;
     const std::uint16_t mask = menuPadMask_ != 0 ? menuPadMask_ : (std::uint16_t)(1u << menuPad_);
-    if (PadMaskCount(mask) > 1) {
+    if (hooks_.patternEdit != nullptr) {
         EditPadsParamMask(mask, OxoDrumsPadParamChokeGroup, OxoDrumsPadParamAbsolute, group);
         return;
     }

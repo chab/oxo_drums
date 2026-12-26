@@ -900,6 +900,9 @@ private:
     bool editGroupOpen_ = false;
     // The gate grid's custom cursors (VSTGUI has no eraser and maps
     // kCursorCopy to the arrow on Windows); created on first use.
+    void* gatePencilCursor_ = nullptr;
+    void* gateMoveCursor_ = nullptr;
+    void* gateMoveDragCursor_ = nullptr;
     void* gateEraserCursor_ = nullptr;
     void* gateCopyCursor_ = nullptr;
     void* gateResizeStartCursor_ = nullptr;

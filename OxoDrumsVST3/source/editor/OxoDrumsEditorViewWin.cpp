@@ -25,9 +25,18 @@
 #include <filesystem>
 #elif defined(__linux__)
 #include "pluginterfaces/gui/iplugview.h"
+#include "vstgui/lib/platform/iplatformframe.h"
 #include "vstgui/lib/platform/linux/linuxfactory.h"
 #include "vstgui/lib/platform/platform_x11.h"
+#include <cstdint>
 #include <filesystem>
+
+namespace VSTGUI::X11 {
+uint32_t oxoLoadNamedCursor(const char* const* names, size_t count);
+uint32_t oxoCreateShapeCursor(const uint8_t* pixels, uint16_t size, uint16_t hotX, uint16_t hotY);
+void oxoFreeCursor(uint32_t cursorId);
+void oxoSetCustomFrameCursor(VSTGUI::IPlatformFrame* platformFrame, uint32_t cursorId);
+} // namespace VSTGUI::X11
 #endif
 
 #include <algorithm>
@@ -1423,6 +1432,15 @@ void PLUGIN_API OxoDrumsEditorViewWin::close() {
     if (browserSearchEdit_ != nullptr) browserSearchEdit_->onFocusChanged = nullptr;
     browserSearchEdit_ = nullptr;
     browserSearchFocused_ = false;
+#if defined(__linux__)
+    for (void **cursor : {&gatePencilCursor_, &gateMoveCursor_, &gateMoveDragCursor_, &gateEraserCursor_,
+                          &gateCopyCursor_, &gateResizeStartCursor_, &gateResizeEndCursor_, &gateZoomCursor_}) {
+        if (*cursor != nullptr) {
+            VSTGUI::X11::oxoFreeCursor(static_cast<uint32_t>(reinterpret_cast<std::uintptr_t>(*cursor)));
+        }
+        *cursor = nullptr;
+    }
+#endif
     if (frame != nullptr) {
         frame->unregisterKeyboardHook(this);
         frame->unregisterMouseObserver(&helpTipZones_);
@@ -1435,7 +1453,8 @@ void PLUGIN_API OxoDrumsEditorViewWin::close() {
         frame = nullptr;
     }
 #if defined(_WIN32)
-    for (void **cursor : {&gateEraserCursor_, &gateCopyCursor_, &gateResizeStartCursor_, &gateResizeEndCursor_, &gateZoomCursor_}) {
+    for (void **cursor : {&gatePencilCursor_, &gateMoveCursor_, &gateMoveDragCursor_, &gateEraserCursor_,
+                          &gateCopyCursor_, &gateResizeStartCursor_, &gateResizeEndCursor_, &gateZoomCursor_}) {
         if (*cursor != nullptr) DestroyCursor((HCURSOR)*cursor);
         *cursor = nullptr;
     }
@@ -9432,18 +9451,21 @@ void OxoDrumsEditorViewWin::EditGroup(int phase) {
     PatternEditSelected(OxoDrumsPatternEditGroup, phase);
 }
 
-#if defined(_WIN32)
+#if defined(_WIN32) || defined(__linux__)
 namespace {
+
+using NativeGateCursor = void *;
 
 // A monochrome 32 x 32 cursor rasterized from a shape test (0 = outside,
 // 1 = white, 2 = black): the shape's edge is black, its inside as tested.
-HCURSOR MakeShapeCursor(const std::function<int(double, double)> &shape, int hotX, int hotY) {
+NativeGateCursor MakeShapeCursor(const std::function<int(double, double)> &shape, int hotX, int hotY) {
     constexpr int kSize = 32;
+    auto at = [&](int x, int y) { return x >= 0 && y >= 0 && x < kSize && y < kSize ? shape(x + 0.5, y + 0.5) : 0; };
+#if defined(_WIN32)
     BYTE andPlane[kSize * kSize / 8];
     BYTE xorPlane[kSize * kSize / 8];
     std::memset(andPlane, 0xFF, sizeof andPlane);
     std::memset(xorPlane, 0x00, sizeof xorPlane);
-    auto at = [&](int x, int y) { return x >= 0 && y >= 0 && x < kSize && y < kSize ? shape(x + 0.5, y + 0.5) : 0; };
     for (int y = 0; y < kSize; ++y) {
         for (int x = 0; x < kSize; ++x) {
             const int value = at(x, y);
@@ -9455,7 +9477,21 @@ HCURSOR MakeShapeCursor(const std::function<int(double, double)> &shape, int hot
             if (!edge && value == 1) xorPlane[index] = (BYTE)(xorPlane[index] | bit);
         }
     }
-    return CreateCursor(GetModuleHandleW(nullptr), hotX, hotY, kSize, kSize, andPlane, xorPlane);
+    return (NativeGateCursor)CreateCursor(GetModuleHandleW(nullptr), hotX, hotY, kSize, kSize, andPlane, xorPlane);
+#else
+    uint8_t pixels[kSize * kSize];
+    std::memset(pixels, 0, sizeof pixels);
+    for (int y = 0; y < kSize; ++y) {
+        for (int x = 0; x < kSize; ++x) {
+            const int value = at(x, y);
+            if (value == 0) continue;
+            const bool edge = at(x - 1, y) == 0 || at(x + 1, y) == 0 || at(x, y - 1) == 0 || at(x, y + 1) == 0;
+            pixels[y * kSize + x] = (!edge && value == 1) ? 1u : 2u;
+        }
+    }
+    const uint32_t cid = VSTGUI::X11::oxoCreateShapeCursor(pixels, kSize, (uint16_t)hotX, (uint16_t)hotY);
+    return reinterpret_cast<NativeGateCursor>(static_cast<std::uintptr_t>(cid));
+#endif
 }
 
 bool InsidePolygon(const std::vector<std::pair<double, double>> &points, double x, double y) {
@@ -9467,9 +9503,73 @@ bool InsidePolygon(const std::vector<std::pair<double, double>> &points, double 
     return inside;
 }
 
+double DistToSegment(double px, double py, double ax, double ay, double bx, double by) {
+    const double dx = bx - ax, dy = by - ay;
+    const double len2 = dx * dx + dy * dy;
+    const double t = len2 > 0.0 ? std::clamp(((px - ax) * dx + (py - ay) * dy) / len2, 0.0, 1.0) : 0.0;
+    return std::hypot(px - (ax + dx * t), py - (ay + dy * t));
+}
+
+// Tilted 45-degree pencil pointing bottom-left, hot spot at the lead tip.
+NativeGateCursor MakePencilCursor() {
+    return MakeShapeCursor([](double x, double y) {
+        constexpr double tipX = 5.0, tipY = 26.0, k = 0.70710678118654752;
+        const double u = ((x - tipX) - (y - tipY)) * k;
+        const double v = ((x - tipX) + (y - tipY)) * k;
+        if (u < 0.0 || u > 23.0) return 0;
+        if (u < 5.5) {
+            if (std::abs(v) > u * (2.6 / 5.5)) return 0;
+            return u < 2.2 ? 2 : 1;
+        }
+        if (u > 21.0) {
+            return std::hypot(u - 21.0, v) <= 2.6 ? 1 : 0;
+        }
+        if (std::abs(v) > 2.6) return 0;
+        return (u >= 18.2 && u <= 19.8) ? 2 : 1;
+    }, 5, 26);
+}
+
+// Open grab hand: spread fingers + thumb, hot spot at palm centre.
+NativeGateCursor MakeOpenHandCursor() {
+    return MakeShapeCursor([](double x, double y) {
+        const bool f1 = DistToSegment(x, y, 10.6, 8.0, 11.4, 15.5) <= 1.55;
+        const bool f2 = DistToSegment(x, y, 14.2, 6.2, 14.4, 15.0) <= 1.55;
+        const bool f3 = DistToSegment(x, y, 17.8, 7.0, 17.6, 15.0) <= 1.55;
+        const bool f4 = DistToSegment(x, y, 21.2, 10.2, 20.4, 16.5) <= 1.45;
+        const bool thumb = DistToSegment(x, y, 6.8, 15.2, 10.8, 20.0) <= 1.65;
+        const bool palm = x >= 10.2 && x <= 21.5 && y >= 14.8 && y <= 23.5
+            && std::hypot((x - 15.8) / 5.8, (y - 19.2) / 5.0) <= 1.05;
+        const bool wrist = x >= 11.8 && x <= 20.2 && y >= 22.0 && y <= 25.0;
+        if (!(f1 || f2 || f3 || f4 || thumb || palm || wrist)) return 0;
+        if (y >= 9.0 && y <= 14.6) {
+            if (std::abs(x - 12.5) < 0.55 || std::abs(x - 16.0) < 0.55 || std::abs(x - 19.5) < 0.55) return 2;
+        }
+        return 1;
+    }, 16, 16);
+}
+
+// Closed grab hand (curled fist), hot spot at centre.
+NativeGateCursor MakeClosedHandCursor() {
+    return MakeShapeCursor([](double x, double y) {
+        const bool k1 = DistToSegment(x, y, 11.0, 12.2, 11.2, 16.0) <= 1.8;
+        const bool k2 = DistToSegment(x, y, 14.2, 11.4, 14.2, 16.0) <= 1.8;
+        const bool k3 = DistToSegment(x, y, 17.4, 11.6, 17.4, 16.0) <= 1.8;
+        const bool k4 = DistToSegment(x, y, 20.4, 12.6, 20.2, 16.5) <= 1.7;
+        const bool thumb = DistToSegment(x, y, 8.6, 15.6, 11.2, 19.4) <= 1.65;
+        const bool palm = x >= 10.0 && x <= 21.8 && y >= 14.0 && y <= 22.4
+            && std::hypot((x - 15.9) / 6.0, (y - 18.2) / 4.8) <= 1.05;
+        const bool wrist = x >= 11.8 && x <= 20.0 && y >= 21.0 && y <= 24.0;
+        if (!(k1 || k2 || k3 || k4 || thumb || palm || wrist)) return 0;
+        if (y >= 11.5 && y <= 15.5) {
+            if (std::abs(x - 12.6) < 0.55 || std::abs(x - 15.8) < 0.55 || std::abs(x - 18.9) < 0.55) return 2;
+        }
+        return 1;
+    }, 16, 16);
+}
+
 // An eraser tilted 45 degrees (white body, black rubber end), hot spot at
 // the rubber's tip.
-HCURSOR MakeEraserCursor() {
+NativeGateCursor MakeEraserCursor() {
     return MakeShapeCursor([](double x, double y) {
         const double cx = 17.0, cy = 14.0, k = 0.70710678118654752;
         const double u = ((x - cx) - (y - cy)) * k; // along the body (towards the top-right)
@@ -9480,7 +9580,7 @@ HCURSOR MakeEraserCursor() {
 }
 
 // The arrow with a "+" box: the copy cursor.
-HCURSOR MakeCopyCursor() {
+NativeGateCursor MakeCopyCursor() {
     static const std::vector<std::pair<double, double>> arrow = {
         {1, 1}, {1, 18}, {5, 14}, {8, 21}, {11, 20}, {8, 13}, {13, 13}};
     return MakeShapeCursor([](double x, double y) {
@@ -9494,7 +9594,7 @@ HCURSOR MakeCopyCursor() {
 
 // NOTE LENGTH (Live's): "[" over a note's start, "]" over its end, a black
 // bracket in a white band (black rim), hot spot on the bar (= the edge).
-HCURSOR MakeBracketCursor(bool end) {
+NativeGateCursor MakeBracketCursor(bool end) {
     const double bar = end ? 15.0 : 17.0;   // the bar's left x (2 px wide)
     const double tipX = end ? 12.0 : 17.0;  // the serifs' left x (5 px wide)
     auto core = [=](double x, double y, double grow) {
@@ -9512,7 +9612,7 @@ HCURSOR MakeBracketCursor(bool end) {
 // Magnifying glass (mac `AudioEditorPointerBridge.Host.zoomCursor`): white ring
 // and 45-degree handle with black rim and transparent lens interior, hot spot
 // at the lens centre.
-HCURSOR MakeZoomCursor() {
+NativeGateCursor MakeZoomCursor() {
     return MakeShapeCursor([](double x, double y) {
         constexpr double cx = 12.5, cy = 12.5, k = 0.70710678118654752;
         const double dx = x - cx, dy = y - cy;
@@ -9526,52 +9626,98 @@ HCURSOR MakeZoomCursor() {
     }, 12, 12);
 }
 
+#if defined(__linux__)
+NativeGateCursor LoadLinuxNamedOrFallback(std::initializer_list<const char *> names,
+                                          const std::function<NativeGateCursor()> &fallback) {
+    std::vector<const char *> list(names.begin(), names.end());
+    const uint32_t id = VSTGUI::X11::oxoLoadNamedCursor(list.data(), list.size());
+    if (id != 0) return reinterpret_cast<NativeGateCursor>(static_cast<std::uintptr_t>(id));
+    return fallback();
+}
+#endif
+
 } // namespace
 #endif
 
 // The gate grid's pointer (DrumsSequencerPanel::GateCursor): VSTGUI's
-// cursors where they exist, our own eraser / copy / bracket / zoom cursors
-// otherwise (set on the frame window's class like VSTGUI does, + at once).
+// cursors where they exist, our own pencil / hand / eraser / copy / bracket /
+// zoom cursors otherwise.
 void OxoDrumsEditorViewWin::SetGateCursor(int cursor) {
     if (frame == nullptr) return;
     using P = winui::DrumsSequencerPanel;
+    auto applyStandard = [this](VSTGUI::CCursorType type) {
+        frame->setCursor(type);
+#if defined(_WIN32)
+        if (auto *platform = frame->getPlatformFrame()) {
+            if (HWND window = (HWND)platform->getPlatformRepresentation()) {
+                if (HCURSOR cur = (HCURSOR)GetClassLongPtrW(window, GCLP_HCURSOR)) ::SetCursor(cur);
+            }
+        }
+#endif
+    };
     switch (cursor) {
-        case P::kGateCursorSelect: frame->setCursor(VSTGUI::kCursorCrosshair); return;
-        case P::kGateCursorMove: frame->setCursor(VSTGUI::kCursorSizeAll); return;
-        case P::kGateCursorVelocity: frame->setCursor(VSTGUI::kCursorVSize); return;
-#if !defined(_WIN32)
-        case P::kGateCursorZoom: frame->setCursor(VSTGUI::kCursorVSize); return; // the mac syntax build
-        case P::kGateCursorEraser: frame->setCursor(VSTGUI::kCursorNotAllowed); return; // the mac syntax build
-        case P::kGateCursorCopy: frame->setCursor(VSTGUI::kCursorCopy); return;
+        case P::kGateCursorSelect: applyStandard(VSTGUI::kCursorCrosshair); return;
+        case P::kGateCursorVelocity: applyStandard(VSTGUI::kCursorVSize); return;
+#if !defined(_WIN32) && !defined(__linux__)
+        case P::kGateCursorPencil:
+        case P::kGateCursorMove:
+        case P::kGateCursorMoveDrag:
+        case P::kGateCursorZoom:
+        case P::kGateCursorEraser:
+        case P::kGateCursorCopy:
         case P::kGateCursorResizeStart:
-        case P::kGateCursorResizeEnd: frame->setCursor(VSTGUI::kCursorHSize); return;
+        case P::kGateCursorResizeEnd: frame->setCursor(VSTGUI::kCursorDefault); return; // the mac syntax build
 #else
+        case P::kGateCursorPencil:
+        case P::kGateCursorMove:
+        case P::kGateCursorMoveDrag:
         case P::kGateCursorZoom:
         case P::kGateCursorEraser:
         case P::kGateCursorCopy:
         case P::kGateCursorResizeStart:
         case P::kGateCursorResizeEnd: {
-            void *&slot = cursor == P::kGateCursorZoom        ? gateZoomCursor_
-                : cursor == P::kGateCursorEraser              ? gateEraserCursor_
-                : cursor == P::kGateCursorCopy                ? gateCopyCursor_
-                : cursor == P::kGateCursorResizeStart         ? gateResizeStartCursor_
-                                                              : gateResizeEndCursor_;
+            void *&slot = cursor == P::kGateCursorPencil       ? gatePencilCursor_
+                : cursor == P::kGateCursorMove                 ? gateMoveCursor_
+                : cursor == P::kGateCursorMoveDrag             ? gateMoveDragCursor_
+                : cursor == P::kGateCursorZoom                 ? gateZoomCursor_
+                : cursor == P::kGateCursorEraser               ? gateEraserCursor_
+                : cursor == P::kGateCursorCopy                 ? gateCopyCursor_
+                : cursor == P::kGateCursorResizeStart          ? gateResizeStartCursor_
+                                                               : gateResizeEndCursor_;
             if (slot == nullptr) {
-                slot = cursor == P::kGateCursorZoom   ? MakeZoomCursor()
-                    : cursor == P::kGateCursorEraser  ? MakeEraserCursor()
-                    : cursor == P::kGateCursorCopy    ? MakeCopyCursor()
-                                                      : MakeBracketCursor(cursor == P::kGateCursorResizeEnd);
+#if defined(__linux__)
+                slot = cursor == P::kGateCursorPencil          ? MakePencilCursor()
+                    : cursor == P::kGateCursorMove             ? LoadLinuxNamedOrFallback({"grab", "openhand"}, MakeOpenHandCursor)
+                    : cursor == P::kGateCursorMoveDrag         ? LoadLinuxNamedOrFallback({"grabbing", "closedhand"}, MakeClosedHandCursor)
+                    : cursor == P::kGateCursorCopy             ? LoadLinuxNamedOrFallback({"dnd-copy", "copy"}, MakeCopyCursor)
+                    : cursor == P::kGateCursorZoom             ? MakeZoomCursor()
+                    : cursor == P::kGateCursorEraser           ? MakeEraserCursor()
+                                                               : MakeBracketCursor(cursor == P::kGateCursorResizeEnd);
+#else
+                slot = cursor == P::kGateCursorPencil          ? MakePencilCursor()
+                    : cursor == P::kGateCursorMove             ? MakeOpenHandCursor()
+                    : cursor == P::kGateCursorMoveDrag         ? MakeClosedHandCursor()
+                    : cursor == P::kGateCursorZoom             ? MakeZoomCursor()
+                    : cursor == P::kGateCursorEraser           ? MakeEraserCursor()
+                    : cursor == P::kGateCursorCopy             ? MakeCopyCursor()
+                                                               : MakeBracketCursor(cursor == P::kGateCursorResizeEnd);
+#endif
             }
             VSTGUI::IPlatformFrame *platform = frame->getPlatformFrame();
-            HWND window = platform != nullptr ? (HWND)platform->getPlatformRepresentation() : nullptr;
-            if (slot == nullptr || window == nullptr) { frame->setCursor(VSTGUI::kCursorDefault); return; }
+            if (slot == nullptr || platform == nullptr) { frame->setCursor(VSTGUI::kCursorDefault); return; }
+#if defined(_WIN32)
+            HWND window = (HWND)platform->getPlatformRepresentation();
+            if (window == nullptr) { frame->setCursor(VSTGUI::kCursorDefault); return; }
             SetClassLongPtrW(window, GCLP_HCURSOR, (LONG_PTR)slot);
             ::SetCursor((HCURSOR)slot);
+#else
+            VSTGUI::X11::oxoSetCustomFrameCursor(platform, static_cast<uint32_t>(reinterpret_cast<std::uintptr_t>(slot)));
+#endif
             return;
         }
 #endif
         default:
-            frame->setCursor(VSTGUI::kCursorDefault);
+            applyStandard(VSTGUI::kCursorDefault);
             return;
     }
 }

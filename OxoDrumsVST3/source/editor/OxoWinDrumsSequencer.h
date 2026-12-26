@@ -217,7 +217,8 @@ public:
     // A control's value for the readout strip (name, value).
     std::function<void(const std::string &, const std::string &)> onReadout;
 
-    enum GateCursor { kGateCursorArrow, kGateCursorEraser, kGateCursorSelect, kGateCursorMove, kGateCursorCopy,
+    enum GateCursor { kGateCursorArrow, kGateCursorPencil, kGateCursorEraser, kGateCursorSelect,
+                      kGateCursorMove, kGateCursorMoveDrag, kGateCursorCopy,
                       kGateCursorVelocity, kGateCursorZoom, kGateCursorResizeStart, kGateCursorResizeEnd };
 
     // 30 Hz: the playhead, the launch fill and the armed tools' blink are
@@ -1405,15 +1406,19 @@ private:
         if (state_->lastStepMode != drumsmodel::LastStepMode::kOff || !GateCellAt(p, pad, step)) return kGateCursorArrow;
         if (modifiers.has(VSTGUI::ModifierKey::Shift)) return kGateCursorSelect;
         const bool control = modifiers.has(VSTGUI::ModifierKey::Control);
+        const bool alt = modifiers.has(VSTGUI::ModifierKey::Alt);
         GateResizeGrab grab;
-        if (!control && !modifiers.has(VSTGUI::ModifierKey::Alt) && GateResizeAt(p, grab))
+        if (!control && !alt && GateResizeAt(p, grab))
             return grab.end ? kGateCursorResizeEnd : kGateCursorResizeStart;
         drumsmodel::GateNote note;
-        if (!GateNoteAt(p, note)) return kGateCursorArrow;
+        if (!GateNoteAt(p, note)) {
+            if (control || alt || !SelectedGateNotes().empty()) return kGateCursorArrow;
+            return kGateCursorPencil;
+        }
         // A press with a selection elsewhere only deselects.
         if (!IsGateSelected(note.pad, note.step) && !SelectedGateNotes().empty()) return kGateCursorArrow;
         if (control) return kGateCursorVelocity;
-        return modifiers.has(VSTGUI::ModifierKey::Alt) ? kGateCursorCopy : kGateCursorMove;
+        return alt ? kGateCursorCopy : kGateCursorMove;
     }
 
     bool GateTravelled(const VSTGUI::CPoint &p) const {
@@ -1423,12 +1428,13 @@ private:
     int GateDragCursor(const VSTGUI::Modifiers &modifiers) const {
         switch (gateMode_) {
             case GateMode::kConsumed: return gateConsumedCursor_;
-            case GateMode::kNotePress: return modifiers.has(VSTGUI::ModifierKey::Alt) ? kGateCursorCopy : kGateCursorMove;
+            case GateMode::kPencil: return kGateCursorPencil;
+            case GateMode::kNotePress: return modifiers.has(VSTGUI::ModifierKey::Alt) ? kGateCursorCopy : kGateCursorMoveDrag;
             case GateMode::kLanePress:
             case GateMode::kLaneDrag: return kGateCursorVelocity;
             case GateMode::kEraser: return kGateCursorEraser;
             case GateMode::kMarquee: return kGateCursorSelect;
-            case GateMode::kMove: return modifiers.has(VSTGUI::ModifierKey::Alt) ? kGateCursorCopy : kGateCursorMove;
+            case GateMode::kMove: return modifiers.has(VSTGUI::ModifierKey::Alt) ? kGateCursorCopy : kGateCursorMoveDrag;
             case GateMode::kResize: return resizeEnd_ ? kGateCursorResizeEnd : kGateCursorResizeStart;
             default: return kGateCursorArrow;
         }

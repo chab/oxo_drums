@@ -62,6 +62,35 @@ oxo_patch_replace(_x11platform
     "x11platform cursors array size includes kCursorCrosshair")
 
 oxo_patch_replace(_x11platform
+"		auto screen = xcb_aux_get_screen (xcbConnection, screenNo);
+		xcb_cursor_context_new (xcbConnection, screen, &cursorContext);"
+"		auto screen = xcb_aux_get_screen (xcbConnection, screenNo);
+		xcb_cursor_context_new (xcbConnection, screen, &cursorContext);
+		gOxoCursorContext = cursorContext;
+		gOxoRootWindow = screen ? screen->root : XCB_WINDOW_NONE;"
+    "x11platform capture cursor context & root")
+
+oxo_patch_replace(_x11platform
+"#include <array>"
+"#include <array>
+#include <vector>"
+    "x11platform includes")
+
+oxo_patch_replace(_x11platform
+"namespace X11 {
+
+//------------------------------------------------------------------------
+namespace {"
+"namespace X11 {
+
+static xcb_cursor_context_t* gOxoCursorContext = nullptr;
+static xcb_window_t gOxoRootWindow = XCB_WINDOW_NONE;
+
+//------------------------------------------------------------------------
+namespace {"
+    "x11platform custom cursor globals")
+
+oxo_patch_replace(_x11platform
 "		cairo_device_finish (device);
 		cairo_device_destroy (device);
 		device = nullptr;
@@ -130,6 +159,8 @@ oxo_patch_replace(_x11platform
 				xcb_cursor_context_free (cursorContext);
 				cursorContext = nullptr;
 			}
+			gOxoCursorContext = nullptr;
+			gOxoRootWindow = XCB_WINDOW_NONE;
 
 			xcb_disconnect (xcbConnection);
 			xcbConnection = nullptr;
@@ -178,8 +209,80 @@ oxo_patch_replace(_x11platform
 			cairo_device_destroy (impl->device);
 		impl->device = device ? cairo_device_reference (device) : nullptr;
 	}
+}
+
+uint32_t oxoLoadNamedCursor (const char* const* names, size_t count)
+{
+	if (!gOxoCursorContext || !names)
+		return XCB_CURSOR_NONE;
+	for (size_t i = 0; i < count; ++i)
+	{
+		if (names[i])
+		{
+			auto id = xcb_cursor_load_cursor (gOxoCursorContext, names[i]);
+			if (id != XCB_CURSOR_NONE)
+				return id;
+		}
+	}
+	return XCB_CURSOR_NONE;
+}
+
+uint32_t oxoCreateShapeCursor (const uint8_t* pixels, uint16_t size, uint16_t hotX, uint16_t hotY)
+{
+	auto* xcb = RunLoop::instance ().getXcbConnection ();
+	if (!xcb || !pixels || size == 0 || gOxoRootWindow == XCB_WINDOW_NONE)
+		return XCB_CURSOR_NONE;
+	const auto* setup = xcb_get_setup (xcb);
+	const bool msb = setup && setup->bitmap_format_bit_order == XCB_IMAGE_ORDER_MSB_FIRST;
+	const uint32_t stride = (size + 7u) / 8u;
+	std::vector<uint8_t> srcBits (stride * size, 0);
+	std::vector<uint8_t> maskBits (stride * size, 0);
+	for (uint16_t y = 0; y < size; ++y)
+	{
+		for (uint16_t x = 0; x < size; ++x)
+		{
+			const uint8_t v = pixels[y * size + x];
+			if (v == 0)
+				continue;
+			const uint32_t idx = y * stride + (x >> 3);
+			const uint8_t bit = msb ? static_cast<uint8_t> (0x80u >> (x & 7u))
+									: static_cast<uint8_t> (1u << (x & 7u));
+			maskBits[idx] |= bit;
+			if (v == 1)
+				srcBits[idx] |= bit;
+		}
+	}
+	xcb_pixmap_t srcPm = xcb_generate_id (xcb);
+	xcb_pixmap_t maskPm = xcb_generate_id (xcb);
+	xcb_gcontext_t gc = xcb_generate_id (xcb);
+	xcb_create_pixmap (xcb, 1, srcPm, gOxoRootWindow, size, size);
+	xcb_create_pixmap (xcb, 1, maskPm, gOxoRootWindow, size, size);
+	const uint32_t gcVals[2] = {1u, 0u};
+	xcb_create_gc (xcb, gc, srcPm, XCB_GC_FOREGROUND | XCB_GC_BACKGROUND, gcVals);
+	xcb_put_image (xcb, XCB_IMAGE_FORMAT_XY_BITMAP, srcPm, gc, size, size, 0, 0, 0, 1,
+				   static_cast<uint32_t> (srcBits.size ()), srcBits.data ());
+	xcb_put_image (xcb, XCB_IMAGE_FORMAT_XY_BITMAP, maskPm, gc, size, size, 0, 0, 0, 1,
+				   static_cast<uint32_t> (maskBits.size ()), maskBits.data ());
+	xcb_cursor_t cid = xcb_generate_id (xcb);
+	xcb_create_cursor (xcb, cid, srcPm, maskPm, 0xFFFF, 0xFFFF, 0xFFFF, 0, 0, 0, hotX, hotY);
+	xcb_free_gc (xcb, gc);
+	xcb_free_pixmap (xcb, srcPm);
+	xcb_free_pixmap (xcb, maskPm);
+	xcb_flush (xcb);
+	return cid;
+}
+
+void oxoFreeCursor (uint32_t cursorId)
+{
+	if (cursorId == XCB_CURSOR_NONE)
+		return;
+	if (auto* xcb = RunLoop::instance ().getXcbConnection ())
+	{
+		xcb_free_cursor (xcb, cursorId);
+		xcb_flush (xcb);
+	}
 }"
-    "x11platform RunLoop::setDevice")
+    "x11platform RunLoop::setDevice + custom cursor helpers")
 
 set(_x11platform_out "${OXO_VSTGUI_PATCH_DIR}/x11platform.cpp")
 file(WRITE "${_x11platform_out}" "${_x11platform}")
@@ -193,6 +296,8 @@ oxo_patch_replace(_x11frame
 "#include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstdint>
+#include <functional>
 #include <unordered_map>"
     "x11frame includes")
 
@@ -267,6 +372,7 @@ oxo_patch_replace(_x11frame
 	SharedPointer<RedrawTimerHandler> redrawTimer;
 	RectList dirtyRects;
 	CCursorType currentCursor {kCursorDefault};
+	xcb_cursor_t customCursor {XCB_CURSOR_NONE};
 	uint32_t pointerGrabed {0};
 	std::array<uint64_t, 4> consumedKeys {{0, 0, 0, 0}};
 	XdndHandler dndHandler;
@@ -274,8 +380,126 @@ oxo_patch_replace(_x11frame
 	//------------------------------------------------------------------------
 	Impl (::Window parent, CPoint size, IPlatformFrameCallback* frame)
 	: parentWindow (static_cast<xcb_window_t> (parent)), window (parent, size), drawHandler (window), frame (frame), dndHandler (&window, frame)
-	{"
+	{
+		gOxoFrameCursorSetters[window.getID ()] = [this] (uint32_t cid) { setCustomCursor (cid); };"
     "x11frame Impl members")
+
+oxo_patch_replace(_x11frame
+"struct Frame::Impl : IFrameEventHandler"
+"static std::unordered_map<uint32_t, std::function<void (uint32_t)>> gOxoFrameCursorSetters;
+
+struct Frame::Impl : IFrameEventHandler"
+    "x11frame gOxoFrameCursorSetters map")
+
+oxo_patch_replace(_x11frame
+"	~Impl () noexcept { RunLoop::instance ().unregisterWindowEventHandler (window.getID ()); }"
+"	~Impl () noexcept
+	{
+		gOxoFrameCursorSetters.erase (window.getID ());
+		RunLoop::instance ().unregisterWindowEventHandler (window.getID ());
+	}"
+    "x11frame Impl destructor erase gOxoFrameCursorSetters")
+
+oxo_patch_replace(_x11frame
+"	void setCursor (CCursorType cursor)
+	{
+		if (currentCursor == cursor)
+			return;
+		currentCursor = cursor;
+		setCursorInternal (cursor);
+	}
+
+	//------------------------------------------------------------------------
+	void setCursorInternal (CCursorType cursor)
+	{
+		auto xcb = RunLoop::instance ().getXcbConnection ();
+		xcb_params_cw_t params;
+		params.cursor = RunLoop::instance ().getCursorID (cursor);
+		xcb_aux_change_window_attributes (xcb, window.getID (), XCB_CW_CURSOR, &params);
+		xcb_aux_sync (xcb);
+		xcb_flush (xcb);
+	}"
+"	void setCursor (CCursorType cursor)
+	{
+		if (customCursor == XCB_CURSOR_NONE && currentCursor == cursor)
+			return;
+		customCursor = XCB_CURSOR_NONE;
+		currentCursor = cursor;
+		setCursorInternal (cursor);
+	}
+
+	//------------------------------------------------------------------------
+	void setCustomCursor (xcb_cursor_t cursorId)
+	{
+		if (cursorId == XCB_CURSOR_NONE)
+		{
+			setCursor (kCursorDefault);
+			return;
+		}
+		if (customCursor == cursorId)
+			return;
+		customCursor = cursorId;
+		setCursorIdInternal (cursorId);
+	}
+
+	//------------------------------------------------------------------------
+	void setCursorIdInternal (xcb_cursor_t cursorId)
+	{
+		auto xcb = RunLoop::instance ().getXcbConnection ();
+		if (!xcb)
+			return;
+		xcb_params_cw_t params;
+		params.cursor = cursorId;
+		xcb_aux_change_window_attributes (xcb, window.getID (), XCB_CW_CURSOR, &params);
+		xcb_aux_sync (xcb);
+		xcb_flush (xcb);
+	}
+
+	//------------------------------------------------------------------------
+	void setCursorInternal (CCursorType cursor)
+	{
+		setCursorIdInternal (RunLoop::instance ().getCursorID (cursor));
+	}"
+    "x11frame custom cursor support")
+
+oxo_patch_replace(_x11frame
+"		else
+		{
+			setCursorInternal (currentCursor);
+		}"
+"		else if (customCursor != XCB_CURSOR_NONE)
+		{
+			setCursorIdInternal (customCursor);
+		}
+		else
+		{
+			setCursorInternal (currentCursor);
+		}"
+    "x11frame restore custom cursor on enter")
+
+oxo_patch_replace(_x11frame
+"bool Frame::setMouseCursor (CCursorType type)
+{
+	impl->setCursor (type);
+	return true;
+}"
+"bool Frame::setMouseCursor (CCursorType type)
+{
+	impl->setCursor (type);
+	return true;
+}
+
+void oxoSetCustomFrameCursor (IPlatformFrame* platformFrame, uint32_t cursorId)
+{
+	if (!platformFrame)
+		return;
+	const uint32_t wid =
+		static_cast<uint32_t> (reinterpret_cast<std::uintptr_t> (platformFrame->getPlatformRepresentation ()));
+	auto it = gOxoFrameCursorSetters.find (wid);
+	if (it != gOxoFrameCursorSetters.end ())
+		it->second (cursorId);
+}"
+    "x11frame oxoSetCustomFrameCursor")
 
 oxo_patch_replace(_x11frame
 "	void onEvent (xcb_key_press_event_t& event) override

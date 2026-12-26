@@ -93,6 +93,13 @@ endif()
 if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
     if(TARGET vstgui)
         target_compile_options(vstgui PRIVATE -Wno-error)
+        if(SMTG_LINUX)
+            target_compile_options(vstgui PRIVATE
+                -Wno-cpp
+                -Wno-deprecated-declarations
+                $<$<CXX_COMPILER_ID:GNU>:-Wno-psabi>
+            )
+        endif()
     endif()
     if(TARGET vstgui_uidescription)
         target_compile_options(vstgui_uidescription PRIVATE -Wno-error)

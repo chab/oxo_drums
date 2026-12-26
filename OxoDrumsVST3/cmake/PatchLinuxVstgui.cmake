@@ -408,5 +408,79 @@ set(_x11utils_out "${OXO_VSTGUI_PATCH_DIR}/x11utils.cpp")
 file(WRITE "${_x11utils_out}" "${_x11utils}")
 oxo_swap_vstgui_source("x11utils.cpp" "${_x11utils_out}")
 
+# ---- 4. cairographicscontext.cpp ---------------------------------------------
+file(READ "${OXO_VSTGUI_LINUX_DIR}/cairographicscontext.cpp" _cairoctx)
+
+oxo_patch_replace(_cairoctx
+"bool CairoGraphicsDeviceContext::drawArc (CRect rect, double startAngle1, double endAngle2,
+										  PlatformGraphicsDrawStyle drawStyle) const
+{
+	impl->doInContext ([&] () {
+		CPoint center = rect.getCenter ();
+		cairo_translate (impl->context, center.x, center.y);
+		cairo_scale (impl->context, 2.0 / rect.getWidth (), 2.0 / rect.getHeight ());
+		cairo_arc (impl->context, 0, 0, 1, startAngle1, endAngle2);
+		impl->draw (drawStyle);
+	});
+	return true;
+}
+
+//------------------------------------------------------------------------
+bool CairoGraphicsDeviceContext::drawEllipse (CRect rect, PlatformGraphicsDrawStyle drawStyle) const
+{
+	impl->doInContext ([&] () {
+		CPoint center = rect.getCenter ();
+		cairo_translate (impl->context, center.x, center.y);
+		cairo_scale (impl->context, 2.0 / rect.getWidth (), 2.0 / rect.getHeight ());
+		cairo_arc (impl->context, 0, 0, 1, 0, 2 * M_PI);
+		impl->draw (drawStyle);
+	});
+	return true;
+}"
+"bool CairoGraphicsDeviceContext::drawArc (CRect rect, double startAngle1, double endAngle2,
+										  PlatformGraphicsDrawStyle drawStyle) const
+{
+	impl->doInContext ([&] () {
+		const double rx = rect.getWidth () * 0.5;
+		const double ry = rect.getHeight () * 0.5;
+		if (rx <= 0. || ry <= 0.)
+			return;
+		CPoint center = rect.getCenter ();
+		cairo_matrix_t matrix;
+		cairo_get_matrix (impl->context, &matrix);
+		cairo_translate (impl->context, center.x, center.y);
+		cairo_scale (impl->context, rx, ry);
+		cairo_arc (impl->context, 0, 0, 1, startAngle1 * (M_PI / 180.), endAngle2 * (M_PI / 180.));
+		cairo_set_matrix (impl->context, &matrix);
+		impl->draw (drawStyle);
+	});
+	return true;
+}
+
+//------------------------------------------------------------------------
+bool CairoGraphicsDeviceContext::drawEllipse (CRect rect, PlatformGraphicsDrawStyle drawStyle) const
+{
+	impl->doInContext ([&] () {
+		const double rx = rect.getWidth () * 0.5;
+		const double ry = rect.getHeight () * 0.5;
+		if (rx <= 0. || ry <= 0.)
+			return;
+		CPoint center = rect.getCenter ();
+		cairo_matrix_t matrix;
+		cairo_get_matrix (impl->context, &matrix);
+		cairo_translate (impl->context, center.x, center.y);
+		cairo_scale (impl->context, rx, ry);
+		cairo_arc (impl->context, 0, 0, 1, 0, 2 * M_PI);
+		cairo_set_matrix (impl->context, &matrix);
+		impl->draw (drawStyle);
+	});
+	return true;
+}"
+    "cairographicscontext drawArc/drawEllipse scale & CTM restore")
+
+set(_cairoctx_out "${OXO_VSTGUI_PATCH_DIR}/cairographicscontext.cpp")
+file(WRITE "${_cairoctx_out}" "${_cairoctx}")
+oxo_swap_vstgui_source("cairographicscontext.cpp" "${_cairoctx_out}")
+
 target_include_directories(vstgui PRIVATE "${OXO_VSTGUI_LINUX_DIR}")
-message(STATUS "[Oxo] patched Linux VSTGUI X11 backend (Cairo/XCB lifetime, resize, cursors, host key forwarding)")
+message(STATUS "[Oxo] patched Linux VSTGUI X11/Cairo backend (Cairo/XCB lifetime, drawEllipse/drawArc, resize, cursors, host key forwarding)")

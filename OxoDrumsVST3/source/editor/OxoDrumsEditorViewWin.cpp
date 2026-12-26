@@ -1429,8 +1429,9 @@ void PLUGIN_API OxoDrumsEditorViewWin::close() {
         frame->unregisterMouseObserver(&clickObserver_);
         clickObserver_.onMouseDown = nullptr;
         helpTipZones_.reset();
+        // CFrame::close() calls forget() itself (cframe.cpp); calling forget()
+        // again double-decrements a freed CFrame and corrupts the heap.
         frame->close();
-        frame->forget();
         frame = nullptr;
     }
 #if defined(_WIN32)

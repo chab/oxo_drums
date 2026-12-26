@@ -19,7 +19,7 @@ DEF_CLASS2(INLINE_UID_FROM_FUID(oxo::kOxoDrumsProcessorUID),
            stringPluginName,
            Vst::kDistributable,
            Vst::PlugType::kInstrumentDrum,
-           "1.0.0",
+           "1.1.0",
            kVstVersionString,
            oxo::OxoDrumsProcessor::createInstance)
 
@@ -29,7 +29,7 @@ DEF_CLASS2(INLINE_UID_FROM_FUID(oxo::kOxoDrumsControllerUID),
            stringPluginName "Controller",
            0,
            "",
-           "1.0.0",
+           "1.1.0",
            kVstVersionString,
            oxo::OxoDrumsController::createInstance)
 

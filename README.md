@@ -4,7 +4,7 @@
 
 A free, open-source drum machine and HD sampler built as a modern alternative to FXpansion Geist, discontinued when the company was sold to ROLI. The UI layout and general workflow are inspired by Geist, but nothing else was used: no audio modeling or code disassembly/decompilation. Geist files can be imported, but presets are always saved in Oxo Drums formats (`.oxd`, `.oxdtrack`, `.oxdkit`, `.oxdpad`).
 
-Formats: macOS 14+ (VST3 + AUv2), Windows 10+ x64 (VST3), iPad (AUv3), Linux (VST3, Coming soon)
+Formats: macOS 14+ (VST3 + AUv2), Windows 10+ x64 (VST3), iPad (AUv3), Linux x86_64 / aarch64 (VST3)
 
 **Main differences from Geist:**
 - "Engines" become "Tracks". The classic MPC vocabulary makes more sense in a drum machine.
@@ -42,7 +42,7 @@ Official builds are published on the Oxo Music website:
 - macOS 14+ (VST3 + AU, signed and notarized): <https://oxo-music.com/products/oxo_drums>
 - Windows 10+ x64 (VST3): <https://oxo-music.com/products/oxo_drums>
 - iPad (AUv3): <https://apps.apple.com/app/id6849868363>
-- Linux (VST3): Coming soon
+- Linux (VST3): <https://oxo-music.com/products/oxo_drums>
 
 ## Factory content
 
@@ -64,6 +64,10 @@ We probably spent more time building and tuning the factory library than the plu
 | | Free Factory library | `C:\ProgramData\Oxo Music\Oxo Drums\Factory` |
 | | Full Oxo Factory library | `C:\ProgramData\Oxo Music\Oxo Drums\Oxo Factory`<sup>*</sup> |
 | | User library | `Documents\Oxo Music\Oxo Drums\`<sup>**</sup> |
+| **Linux** | App data | `~/.config/Oxo Music/Oxo Drums/` (`$XDG_CONFIG_HOME`) |
+| | Free Factory library | `~/.local/share/Oxo Music/Oxo Drums/Factory` (or `/usr/local/share/...`) |
+| | Full Oxo Factory library | `~/.local/share/Oxo Music/Oxo Drums/Oxo Factory`<sup>*</sup> (or `/usr/local/share/...`) |
+| | User library | `~/Documents/Oxo Music/Oxo Drums/`<sup>**</sup> |
 
 <sup>*</sup> When `Oxo Factory` is installed, it takes precedence and the free `Factory` folder is ignored.<br>
 <sup>**</sup> User library path is customizable in the plugin settings.
@@ -128,6 +132,30 @@ mkdir "C:\ProgramData\Oxo Music\Oxo Drums"
 mklink /D "C:\ProgramData\Oxo Music\Oxo Drums\Factory" "%CD%\Shared\Resources\Factory"
 ```
 
+### Linux (VST3, x86_64 / aarch64)
+
+Needs CMake 3.25+, a C++20 compiler (GCC 12+ or Clang 15+), `pkg-config`, and the VSTGUI Linux development packages. On Debian / Ubuntu:
+
+```sh
+sudo apt install build-essential cmake pkg-config \
+  libx11-dev libfreetype-dev libxcb1-dev libxcb-util-dev libxcb-cursor-dev \
+  libxcb-keysyms1-dev libxcb-xkb-dev libxkbcommon-dev libxkbcommon-x11-dev \
+  libglib2.0-dev libcairo2-dev libpango1.0-dev libfontconfig1-dev
+```
+
+```sh
+./build_linux.sh   # builds, validates, and installs OxoDrums.vst3 into ~/.vst3
+```
+
+Pass `--no-install` to skip installing, or `--skip-validator` to skip the Steinberg VST3 validator.
+
+For local development, point the plugin at the repository's starter `Factory` folder:
+
+```sh
+mkdir -p "$HOME/.local/share/Oxo Music/Oxo Drums"
+ln -s "$PWD/Shared/Resources/Factory" "$HOME/.local/share/Oxo Music/Oxo Drums/Factory"
+```
+
 ### Tests
 
 All core C++ unit test suites build and run directly on macOS / POSIX with `make`:
@@ -164,6 +192,15 @@ tools\prepare_win_installer.cmd
 
 Builds Release x64 with static CRT, runs the VST3 validator, and packages the WiX `.msi` installer and `.zip`. Optional Authenticode signing is configured via `OXO_WIN_SIGN_SHA1` or `OXO_WIN_SIGN_PFX` (see comments at the top of the script). Also built by `.github/workflows/windows-release.yml`.
 
+### Linux (.tar.gz)
+
+```sh
+tools/prepare_linux_installer build                                                     # dist/linux/<arch>/OxoDrums.vst3
+tools/prepare_linux_installer package --arches "$(uname -m)" "dist/linux/$(uname -m)"   # dist/linux/OxoDrums-<version>-<build>-Linux.tar.gz
+```
+
+Builds Release with static `libstdc++`/`libgcc`, checks exported symbols and the `glibc` ceiling (`OXO_MAX_GLIBC`, default `2.36` — build on Debian 12 for wide compatibility), runs the VST3 validator and all C++ test suites, and packages `OxoDrums.vst3` with the starter `Factory/` library and `install.sh`. Omit `--arches` and pass both `x86_64` and `aarch64` build folders to produce a universal bundle. Also built by `.github/workflows/linux-release.yml`.
+
 ## Repository layout
 
 | Path | Contents |
@@ -173,7 +210,7 @@ Builds Release x64 with static CRT, runs the VST3 validator, and packages the Wi
 | `DrumsCore/` | Drum machine engine & document layer (`oxo::drums`): `DrumsPlayEngine`, `PadSequencer`, JSON document codec, sample file resolution, FLAC reader, Geist importer |
 | `OxoDrumsAudioUnit/` | Shared DSP kernel, document host/engine, Swift/C++ bridge, and iPad AUv3 extension |
 | `Shared/` | SwiftUI editor (macOS VST3/AUv2 and iPad AUv3), themes, Audio Editor, EQ view, starter `Resources/Factory/` |
-| `OxoDrumsVST3/` | VST3 plugin (+ AUv2 wrapper), CMake project, macOS Swift bridge, and Windows VSTGUI editor |
+| `OxoDrumsVST3/` | VST3 plugin (+ AUv2 wrapper), CMake project, macOS Swift bridge, and Windows / Linux VSTGUI editor |
 | `OxoDrums/` + `OxoDrums.xcodeproj` | iPad standalone host app and AUv3 Xcode project |
 | `EngineCoreTests/`, `StepsEngineCoreTests/`, `DrumsCoreTests/`, `GeistImportTests/` | Unit test suites |
 | `tools/` | Installers, Geist/ALS conversion scripts, pack & FLAC utilities, render CPU benchmark |
@@ -189,12 +226,12 @@ If you distribute your own builds, give them **their own identity** so they can 
 |---|---|
 | **VST3 class UIDs** | `OxoDrumsVST3/source/OxoDrumsCIDs.h` (`kOxoDrumsProcessorUID`, `kOxoDrumsControllerUID` — generate fresh ones with `uuidgen`) |
 | **VST3 name & vendor** | `OxoDrumsVST3/source/OxoDrumsEntry.cpp` (`stringPluginName`, `BEGIN_FACTORY_DEF`) |
-| **Bundle names & IDs** | `OxoDrumsVST3/CMakeLists.txt` (`PACKAGE_NAME`, `BUNDLE_NAME`, `BUNDLE_IDENTIFIER`), `OxoDrums.xcodeproj` (`PRODUCT_BUNDLE_IDENTIFIER`, `INFOPLIST_KEY_CFBundleDisplayName`), plus `build_vst3.sh` / `build_windows.bat` if you rename the bundle |
+| **Bundle names & IDs** | `OxoDrumsVST3/CMakeLists.txt` (`PACKAGE_NAME`, `BUNDLE_NAME`, `BUNDLE_IDENTIFIER`), `OxoDrums.xcodeproj` (`PRODUCT_BUNDLE_IDENTIFIER`, `INFOPLIST_KEY_CFBundleDisplayName`), plus `build_vst3.sh` / `build_windows.bat` / `build_linux.sh` if you rename the bundle |
 | **Audio Unit codes & names** | `OxoDrumsVST3/resource/au-info.plist` (macOS AUv2) and `OxoDrumsAudioUnit/Info.plist` (iPad AUv3) — `manufacturer`, `subtype`, `name` (4-char codes; all-lowercase manufacturer codes are reserved by Apple) |
 | **Defaults suite & iPad App Group** | `OxoDrums/OxoDrums.entitlements`, `OxoDrumsAudioUnit/OxoDrumsAudioUnit.entitlements`, `Shared/OxoStorage.swift`, `Shared/MIDIMappings.swift`, `Shared/OxoSimpleModel.swift`, `OxoDrumsAudioUnit/Common/Utility/SampleLibrary.swift`, and `OxoDrumsVST3/source/OxoDrumsEditorView.mm` (`kDefaultsSuiteName`) |
-| **Storage & factory folders** | `Shared/OxoStorage.swift` and `Shared/DrumsLibrary.swift` (macOS); `OxoDrumsVST3/source/editor/OxoWinStorage.h` (Windows) |
+| **Storage & factory folders** | `Shared/OxoStorage.swift` and `Shared/DrumsLibrary.swift` (macOS); `OxoDrumsVST3/source/editor/OxoWinStorage.h` (Windows); `DrumsCore/SampleFiles.hpp` (all platforms / Linux) |
 | **Update check & links** | `Shared/DrumsUpdateCheck.swift`, `OxoDrumsVST3/source/editor/OxoWinUpdateCheck.h`, and About/browser URLs in `Shared/OxoSimpleRootView.swift`, `Shared/DrumsBrowserView.swift`, `OxoDrumsVST3/source/editor/OxoDrumsEditorViewWin.cpp`, `OxoDrumsVST3/source/editor/OxoWinUi.h` |
-| **Installers** (if packaging) | `tools/prepare_mac_installer` + `tools/mac_installer/distribution.xml` (package IDs and paths); `tools/win_installer/oxo_drums.wxs` (generate a new `UpgradeCode` GUID, update `Name`, `Manufacturer`, and paths) + `tools/prepare_win_installer.cmd` |
+| **Installers** (if packaging) | `tools/prepare_mac_installer` + `tools/mac_installer/distribution.xml` (package IDs and paths); `tools/win_installer/oxo_drums.wxs` (generate a new `UpgradeCode` GUID, update `Name`, `Manufacturer`, and paths) + `tools/prepare_win_installer.cmd`; `tools/prepare_linux_installer` + `tools/linux_installer/` |
 | **iPad signing team** | `Identity.local.xcconfig` (`DEVELOPMENT_TEAM`) |
 
 Also replace the branding and non-MIT assets:
